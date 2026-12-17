@@ -477,10 +477,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
 
 [[package]]
-name = "freefall-client-core"
+name = "opendive-client-core"
 version = "0.3.0"
 dependencies = [
- "freefall-protocol",
+ "opendive-protocol",
  "getrandom",
  "serde",
  "serde_json",
@@ -488,30 +488,30 @@ dependencies = [
 ]
 
 [[package]]
-name = "freefall-gate"
+name = "opendive-gate"
 version = "0.3.0"
 dependencies = [
  "fancy-regex",
- "freefall-lines",
- "freefall-pycompat",
+ "opendive-lines",
+ "opendive-pycompat",
  "regex",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "freefall-lines"
+name = "opendive-lines"
 version = "0.3.0"
 dependencies = [
- "freefall-pycompat",
+ "opendive-pycompat",
  "serde_json",
 ]
 
 [[package]]
-name = "freefall-linux"
+name = "opendive-linux"
 version = "0.3.0"
 dependencies = [
- "freefall-client-core",
+ "opendive-client-core",
  "jpeg-encoder",
  "pipewire",
  "serde",
@@ -521,7 +521,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "freefall-protocol"
+name = "opendive-protocol"
 version = "0.3.0"
 dependencies = [
  "serde",
@@ -529,17 +529,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "freefall-pycompat"
+name = "opendive-pycompat"
 version = "0.3.0"
 dependencies = [
  "fancy-regex",
 ]
 
 [[package]]
-name = "freefall-windows"
+name = "opendive-windows"
 version = "0.3.0"
 dependencies = [
- "freefall-client-core",
+ "opendive-client-core",
  "windows",
 ]
 

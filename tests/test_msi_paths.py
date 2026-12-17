@@ -18,7 +18,13 @@ def test_msi_uses_literal_checkout_paths(tmp_path, checkout):
     script = root / SCRIPT
     script.parent.mkdir(parents=True)
     shutil.copyfile(Path(__file__).resolve().parents[1] / SCRIPT, script)
-    exe = root / "clients/target/release/freefall-windows.exe"
+    # The build checks the client's imports and stages the cursor/icon assets.
+    (root / "scripts/ci").mkdir(parents=True, exist_ok=True)
+    (root / "scripts/ci/check_msi.py").write_text("import sys; sys.exit(0)\n", encoding="utf-8")
+    (root / "assets").mkdir(parents=True, exist_ok=True)
+    for asset in ("opendive-cursor.cur", "opendive.ico"):
+        (root / "assets" / asset).write_bytes(b"fixture")
+    exe = root / "clients/target/release/opendive-windows.exe"
     exe.parent.mkdir(parents=True)
     exe.write_bytes(b"fixture")
     stage = script.parent / "out/stage"
@@ -30,8 +36,8 @@ def test_msi_uses_literal_checkout_paths(tmp_path, checkout):
     $ErrorActionPreference = 'Stop'
     function cargo {
         $global:LASTEXITCODE = 0
-        $exe = Join-Path $env:CHECKOUT 'clients\target\release\freefall-windows.exe'
-        @{ reason = 'compiler-artifact'; target = @{ name = 'freefall-windows' }; executable = $exe } |
+        $exe = Join-Path $env:CHECKOUT 'clients\target\release\opendive-windows.exe'
+        @{ reason = 'compiler-artifact'; target = @{ name = 'opendive-windows' }; executable = $exe } |
             ConvertTo-Json -Compress
     }
     function Invoke-WebRequest { throw 'stopped before download' }

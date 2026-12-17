@@ -1,5 +1,5 @@
 //! The line grammar: one command per line, parsed as soon as its newline
-//! arrives. Port of `freefall/commands.py` (parse_line, LineParser, the
+//! arrives. Port of `opendive/commands.py` (parse_line, LineParser, the
 //! 0-1000 grid), output for output: the same Command or Rejected, the same
 //! canonical line, the same reason text (`tests/parity.rs`).
 //!
@@ -9,9 +9,9 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use freefall_pycompat::pattern::Flags;
-use freefall_pycompat::re::{PyRe, group};
-use freefall_pycompat::text::{self, is_printable, len, lower, prefix, repr, round, strip, suffix};
+use opendive_pycompat::pattern::Flags;
+use opendive_pycompat::re::{PyRe, group};
+use opendive_pycompat::text::{self, is_printable, len, lower, prefix, repr, round, strip, suffix};
 use serde_json::{Map, Value, json};
 
 use crate::draw;

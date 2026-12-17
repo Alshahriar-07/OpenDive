@@ -14,8 +14,8 @@ import hashlib
 import sys
 from pathlib import Path
 
-INSTALLERS = ("Freefall-macOS.dmg", "Freefall-linux-x86_64.AppImage", "Freefall-windows-x64.msi")
-ALLOWED = frozenset(INSTALLERS + ("freefall.rb", "freefall-sbom.spdx.json", "SHA256SUMS"))
+INSTALLERS = ("OpenDive-macOS.dmg", "OpenDive-linux-x86_64.AppImage", "OpenDive-windows-x64.msi", "OpenDive-windows-x64.exe")
+ALLOWED = frozenset(INSTALLERS + ("opendive.rb", "opendive-sbom.spdx.json", "SHA256SUMS"))
 
 
 def sha256(path: Path) -> str:

@@ -1,0 +1,24 @@
+<!--
+  OpenDive for Windows: the .exe bootstrapper that installs the MSI.
+  Built by build-msi.ps1 after the MSI, with WiX Burn.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+  <Bundle
+      Name="OpenDive"
+      Version="$(var.Version)"
+      Manufacturer="Eagox Studio"
+      UpgradeCode="B7E4D2C1-9A3F-4E6B-8C2D-1F5A7B9C3D4E"
+      IconSourceFile="$(var.IconPath)"
+      AboutUrl="https://github.com/walidboulanouar/opendive">
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication
+          LicenseUrl=""
+          SuppressOptionsUI="yes"
+          Theme="hyperlinkLicense" />
+    </BootstrapperApplication>
+    <Chain>
+      <MsiPackage SourceFile="$(var.MsiPath)" Compressed="yes" Vital="yes" />
+    </Chain>
+  </Bundle>
+</Wix>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="340 250 640 640" width="256" height="256" xmlns:c2pa="http://c2pa.org/manifest">
+<defs><linearGradient id="a" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#e8e9ee"/><stop offset="1" stop-color="#989ca8"/></linearGradient>
+<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4d55"/><stop offset="1" stop-color="#aeb1ba"/></linearGradient></defs>
+<path id="o" fill="url(#a)" stroke="#16171a" stroke-width="26" paint-order="stroke" d="M356 330C348 285 395 254 440 270L930 498C968 516 965 570 925 588L732 667L620 835C595 868 540 868 524 825Z"/>
+<path fill="url(#b)" d="M470 450C470 400 520 372 565 393L765 520C792 538 790 568 765 582L655 650L610 690C585 710 550 708 538 678L475 490Z"/>
+<path fill="#16171a" d="M508 420L765 540C780 555 770 565 745 575L680 603C660 612 645 630 630 660C615 685 590 685 582 660Z"/>
+<path fill="#fff" d="M785 558C770 590 705 590 680 625L580 730C625 735 690 690 730 667Z"/></svg>

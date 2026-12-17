@@ -1,3 +1,3 @@
 fn main() {
-    std::process::exit(freefall_windows::main());
+    std::process::exit(opendive_windows::main());
 }

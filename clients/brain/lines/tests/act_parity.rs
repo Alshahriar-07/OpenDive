@@ -11,11 +11,11 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use freefall_lines::draw::DrawBudget;
-use freefall_lines::elements::{ElementStore, ElementTable, clean_text, element_role, parse_table};
-use freefall_lines::events::{HeldState, OsEvent, PlanError, plan_events, release_all};
-use freefall_lines::keys::{KEY_NAMES, MODIFIER_FLAGS, key_code};
-use freefall_lines::mapping::Mapping;
+use opendive_lines::draw::DrawBudget;
+use opendive_lines::elements::{ElementStore, ElementTable, clean_text, element_role, parse_table};
+use opendive_lines::events::{HeldState, OsEvent, PlanError, plan_events, release_all};
+use opendive_lines::keys::{KEY_NAMES, MODIFIER_FLAGS, key_code};
+use opendive_lines::mapping::Mapping;
 use serde_json::{Map, Value, json};
 
 fn act() -> Value {

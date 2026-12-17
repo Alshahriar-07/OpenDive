@@ -1,35 +1,35 @@
-/* Freefall site. No web fonts, no scripts: system fonts, light and dark. */
+/* OpenDive site. No web fonts, no scripts: system fonts, light and dark. */
 :root {
-  --bg: #fbfaf8;
+  --bg: #f5f6f7;
   --surface: #ffffff;
-  --ink: #16171b;
-  --muted: #5d6069;
-  --line: #e7e4df;
-  --accent: #ec5a2c;
+  --ink: #16181c;
+  --muted: #5b6068;
+  --line: #e2e4e8;
+  --accent: #2b2e34;
   --accent-ink: #ffffff;
-  --code-bg: #16171b;
-  --code-ink: #f2f1ee;
-  --mark: #fff1ea;
+  --code-bg: #16181c;
+  --code-ink: #f2f3f5;
+  --mark: #e9ecef;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111215;
-    --surface: #17181c;
-    --ink: #eeedea;
-    --muted: #a3a5ad;
-    --line: #2a2c32;
-    --accent: #ff7a45;
-    --accent-ink: #16171b;
-    --code-bg: #0b0c0e;
-    --code-ink: #eeedea;
-    --mark: #2a1a13;
+    --bg: #111214;
+    --surface: #181a1d;
+    --ink: #eef0f2;
+    --muted: #a4a8b0;
+    --line: #2b2e33;
+    --accent: #d5d9df;
+    --accent-ink: #16181c;
+    --code-bg: #0b0c0d;
+    --code-ink: #eef0f2;
+    --mark: #24272c;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #111215; --surface: #17181c; --ink: #eeedea; --muted: #a3a5ad; --line: #2a2c32;
-  --accent: #ff7a45; --accent-ink: #16171b; --code-bg: #0b0c0e; --code-ink: #eeedea; --mark: #2a1a13;
+  --bg: #111214; --surface: #181a1d; --ink: #eef0f2; --muted: #a4a8b0; --line: #2b2e33;
+  --accent: #d5d9df; --accent-ink: #16181c; --code-bg: #0b0c0d; --code-ink: #eef0f2; --mark: #24272c;
   color-scheme: dark;
 }
 

@@ -21,8 +21,8 @@ from pathlib import Path
 
 import pytest
 
-import freefall.server as server
-from freefall.config import Config
+import opendive.server as server
+from opendive.config import Config
 
 from ws_test_server import socket_dir
 
