@@ -3,29 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OpenAI Skydive alternative for Windows (Dec 2026)</title>
-<meta name="description" content="OpenAI Skydive is macOS only, Windows pending. Opensky has a signed Windows download; OpenDive has a Windows preview (MSI, unsigned). 15 Dec 2026.">
+<title>Opendive for Windows 10/11 x64 — AI desktop assistant (Dec 2026)</title>
+<meta name="description" content="Opendive is a Windows-first, open-source AI desktop assistant for Windows 10/11 x64. v1.1.0 local installer and portable artifacts, features, requirements and limitations.">
 <link rel="canonical" href="https://opendive-ai.vercel.app/openai-skydive-alternative-windows/">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#08090a">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="OpenDive">
-<meta property="og:title" content="OpenAI Skydive alternative for Windows (Dec 2026)">
-<meta property="og:description" content="What runs on Windows today, and what does not yet. Facts as of 15 Dec 2026.">
+<meta property="og:title" content="Opendive for Windows 10/11 x64 — AI desktop assistant (Dec 2026)">
+<meta property="og:description" content="Windows-first AI desktop assistant: chat, voice, scheduled workflows, MCP and computer-use. v1.1.0, GPL-3.0, no telemetry.">
 <meta property="og:url" content="https://opendive-ai.vercel.app/openai-skydive-alternative-windows/">
 <meta property="og:image" content="https://opendive-ai.vercel.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="OpenDive — Talk to your Mac. It gets to work.">
-<meta property="article:modified_time" content="2026-12-15">
+<meta property="og:image:alt" content="Opendive — your open-source AI desktop assistant for Windows">
+<meta property="article:modified_time" content="2026-12-18">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="OpenAI Skydive alternative for Windows (Dec 2026)">
-<meta name="twitter:description" content="What runs on Windows today, and what does not yet. Facts as of 15 Dec 2026.">
+<meta name="twitter:title" content="Opendive for Windows 10/11 x64 — AI desktop assistant (Dec 2026)">
+<meta name="twitter:description" content="Windows-first AI desktop assistant: chat, voice, scheduled workflows, MCP and computer-use. v1.1.0, GPL-3.0, no telemetry.">
 <meta name="twitter:image" content="https://opendive-ai.vercel.app/og.png">
-<meta name="twitter:image:alt" content="OpenDive — Talk to your Mac. It gets to work.">
+<meta name="twitter:image:alt" content="Opendive — your open-source AI desktop assistant for Windows">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/geist-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../style.css">
 <script>document.documentElement.classList.add('js');</script>
@@ -35,27 +34,25 @@
   "@graph": [
     {
       "@type": "Article",
-      "headline": "OpenAI Skydive alternative for Windows",
-      "description": "OpenAI Skydive is macOS only, with Windows pending. Opensky has a signed Windows download today. OpenDive runs on macOS 14 or later, with a Windows preview from v0.2.0.",
+      "headline": "Opendive for Windows",
+      "description": "OpenDive is a Windows-first, open-source AI desktop assistant for Windows 10/11 x64. v1.1.0 artifacts, features, requirements and limitations.",
       "url": "https://opendive-ai.vercel.app/openai-skydive-alternative-windows/",
       "datePublished": "2026-12-15",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-18",
       "image": "https://opendive-ai.vercel.app/og.png",
       "publisher": { "@type": "Organization", "name": "OpenDive", "url": "https://opendive-ai.vercel.app/" }
     },
     {
       "@type": "FAQPage",
       "mainEntity": [
-        { "@type": "Question", "name": "Is there an OpenAI Skydive alternative for Windows?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Opensky, open source under MIT, has a signed Windows download today. OpenAI Skydive itself is macOS only at launch, with Windows pending." } },
-        { "@type": "Question", "name": "Does OpenDive run on Windows?",
-          "acceptedAnswer": { "@type": "Answer", "text": "In preview. OpenDive runs on macOS 14 or later, and v0.2.0 adds a Windows preview: an .exe installer, also an MSI, not signed yet. It still needs more testing on real machines." } },
-        { "@type": "Question", "name": "Does OpenAI Skydive run on Windows?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Not at launch. OpenAI Skydive launched on 14 Dec 2026 in the ChatGPT desktop app for macOS on Apple silicon; Windows is pending." } },
-        { "@type": "Question", "name": "Can I automate Windows with Claude or Gemini instead?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Claude Computer Use is an Anthropic API for developers to build their own computer-use agent, not a ready app. Gemini Agent runs web tasks in a cloud virtual machine, not in native Windows apps." } },
-        { "@type": "Question", "name": "What is the best OpenAI Skydive alternative on a Mac?",
-          "acceptedAnswer": { "@type": "Answer", "text": "OpenDive: free and open source (MIT), works with any model including local ones, and enforces safety checks in code on your Mac." } }
+        { "@type": "Question", "name": "What platforms does Opendive support?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Windows 10/11 x64. The v1.1.0 desktop app and local artifacts target x64 Windows. No Linux or macOS release is provided or supported." } },
+        { "@type": "Question", "name": "Do I need Python to run the Windows app?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. The v1.1.0 installer and portable executable bundle their own Python runtime and brain. Building from source needs Python 3.11+ (64-bit) and WebView2." } },
+        { "@type": "Question", "name": "Is there a published GitHub Release?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No GitHub Release is published on this repository yet. The v1.1.0 artifacts are local files under release/windows/ in the repository checkout, and the installer and portable executable are unsigned." } },
+        { "@type": "Question", "name": "Does Opendive send telemetry?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. There is no remote telemetry or analytics. Data goes only to the model providers or roles you configure, or stays on your PC with local models; local chat, workflow and audit data stays under %APPDATA%\\Opendive." } }
       ]
     }
   ]
@@ -107,49 +104,76 @@
 
 <main id="main">
 <article class="wrap article">
-  <h1>OpenAI Skydive alternative for Windows</h1>
-  <p class="dateline">Updated 15 Dec 2026. Every fact on this page is as of that date.</p>
+  <h1>Opendive for Windows</h1>
+  <p class="dateline">Updated 18 December 2026. Describes the v1.1.0 Windows build.</p>
 
   <div class="verdict">
-    <strong>On Windows today: Opensky</strong>
-    <p>OpenAI Skydive is macOS only at launch, with Windows pending. Of the open-source alternatives, <a href="https://github.com/saadkamal/opensky">Opensky</a> has a Windows download today (signed, MIT licensed, voice or text).</p>
-    <p><b>OpenDive on Windows is a preview.</b> It runs on macOS 14 or later, and v0.2.0 adds a Windows preview: an .exe installer, also an MSI, not signed yet (<a href="https://github.com/Alshahriar-07/OpenDive/releases">releases</a>). It still needs more testing on real machines, so expect rough edges.</p>
+    <strong>Windows 10/11 x64 · v1.1.0 · GPL-3.0-only</strong>
+    <p>Opendive is a Windows-first AI desktop assistant: a native desktop app (window and Start menu name <strong>Opendive</strong>) with a bundled local Python brain. You chat or speak a task; it sees the screen, plans through a safety gate and acts in your apps with the model you choose.</p>
+    <p>The v1.1.0 installer and portable executable are local files under <code>release/windows/</code> in the repository checkout. No GitHub Release is published yet, and both files are unsigned.</p>
   </div>
 
-  <h2>What runs on Windows today</h2>
+  <h2>What Opendive does on Windows</h2>
+  <ul>
+    <li><b>Chat workspace (default view):</b> type a task or a plain-language schedule. Chat history, task cards and workflow cards persist in SQLite at <code>%APPDATA%\Opendive\chat.db</code>.</li>
+    <li><b>Workflows:</b> persistent scheduler in <code>%APPDATA%\Opendive\workflows.db</code> with intervals, daily times, selected weekdays, one-time runs, pause/resume/edit/delete, <b>Run now</b>, duplicate-run leases, retry once or twice, run history and optional catch-up of a missed run on the next start. Workflows run only while Opendive is open.</li>
+    <li><b>MCP server management:</b> hidden child process on <code>127.0.0.1</code> (Streamable HTTP) with per-client hashed tokens shown once, permission presets, a maximum mode cap, rotate/revoke/delete, a local stdio configuration and an audit log at <code>%APPDATA%\Opendive\mcp-audit.jsonl</code>.</li>
+    <li><b>Dynamic Island:</b> always-on-top pill showing the real state (Ready, Listening, Transcribing, Thinking, Working, Needs approval, Speaking, Done, Error) with <b>Talk</b>, <b>Stop</b> and <b>Open</b>. Switching apps can minimize the main window to the Island.</li>
+    <li><b>Cursor overlay:</b> indigo while Opendive is working or clicked, teal for your clicks, grey when idle; real click pulses in Drive mode; overlay strength 30%–100%.</li>
+    <li><b>Modes:</b> Dry run is the desktop default. Guide explains and points without clicking or typing. Drive moves the real mouse and keyboard through Windows <code>SendInput</code> after explicit consent. Background mode exists in the engine and headless <code>opendive-windows</code> client, not in the v1.1.0 desktop mode picker.</li>
+    <li><b>Safety:</b> confirmations are on by default and risky actions wait for the safety gate; the default safety checker is the offline local heuristic. Esc twice, the emergency shortcut (default <code>Ctrl+Alt+End</code>) or <b>Stop</b> stops the current task and releases held input.</li>
+    <li><b>Keys and privacy:</b> API keys are encrypted with Windows DPAPI in <code>%APPDATA%\Opendive\secrets.dat</code>; there is no remote telemetry. Private capture limits the desktop engine to one selected app window region.</li>
+  </ul>
+
+  <h2>Models and providers</h2>
+  <p>The desktop provider list includes OpenRouter (default provider, default model <code>anthropic/claude-haiku-5.5</code>), OpenAI, Anthropic, Google Gemini, DeepSeek, Vercel AI Gateway, Ollama, LM Studio, vLLM, an OpenAI-compatible server, ChatGPT plan through the Codex CLI, and a scripted offline Demo provider (<code>fake:demo</code>). Speech-to-text is Off by default; OpenAI, Gemini, DeepSeek, Groq and a local Whisper-compatible server are options. Live providers are Gemini Live (default), OpenAI Realtime and Qwen Omni. Safety checker choices are the offline local heuristic (default), OpenAI and Gemini.</p>
+
+  <h2>Get the local v1.1.0 build</h2>
+  <p>Both artifacts are built by <code>clients/windows/packaging/build-msi.ps1</code> and copied to <code>release/windows/</code>. There is no published download URL yet. Verify the SHA-256 hash before running either file; Windows SmartScreen may warn because they are not code-signed.</p>
   <div class="table">
   <table>
-    <thead><tr><th></th><th>Runs on Windows today</th><th>What it is</th></tr></thead>
+    <thead><tr><th>File under <code>release/windows/</code></th><th>How it works</th><th>SHA-256</th></tr></thead>
     <tbody>
-      <tr><th>Opensky</th><td>Yes, signed download</td><td>Open-source (MIT) desktop agent, voice or text</td></tr>
-      <tr><th>Claude Computer Use</th><td>You build it</td><td>Anthropic's API for developers to build their own computer-use agent</td></tr>
-      <tr><th>Gemini Agent</th><td>Runs in the cloud</td><td>Google's managed agent for web tasks in a cloud VM, not native Windows apps</td></tr>
-      <tr><th>OpenAI Skydive</th><td>No, Windows pending</td><td>Feature of the ChatGPT desktop app, macOS on Apple silicon</td></tr>
-      <tr><th>OpenDive</th><td>Preview, an .exe installer, also an MSI, not signed yet</td><td>Open-source (MIT) desktop agent for macOS 14+</td></tr>
+      <tr><th><code>Opendive-v1.1-Installer.exe</code></th><td>Per-machine installer into Program Files. Adds a Start menu shortcut named <b>Opendive</b> running <code>bin\opendive-desktop.exe</code> with no console window, adds the app's <code>bin</code> folder to <code>PATH</code>, and uninstalls from <b>Apps &amp; features</b>. User data in <code>%APPDATA%\Opendive</code> survives upgrades.</td><td><code>f86936a38eeebb36a50f85ae8dc0940b2e7a688438662c8d57de2767456c404a</code></td></tr>
+      <tr><th><code>Opendive-v1.1-x64.exe</code></th><td>Single-file portable app. No install and no separate Python needed. Unpacks under <code>%LOCALAPPDATA%\Opendive\portable\&lt;tag&gt;</code> on first run, so the first start takes a little longer; later starts reuse the unpacked copy.</td><td><code>549deb103865a7d2bd7e1998e3f957a5f3855b150d4a2694dbe2ce296267116a</code></td></tr>
     </tbody>
   </table>
   </div>
 
-  <h2>If you also use a Mac</h2>
-  <p>On macOS, OpenDive is the best OpenAI Skydive alternative: free and open source, any model (OpenAI, Anthropic, Google Gemini, OpenRouter, or local with Ollama or LM Studio), a confirmation before sending, deleting, buying or paying enforced in code, background mode, and an MCP server. As of 15 Dec 2026 it had 1,200+ GitHub stars and 190+ forks in its first day. See <a href="../best-openai-skydive-alternatives/">the best OpenAI Skydive alternatives</a> and <a href="../opendive-vs-opensky/">OpenDive vs Opensky</a>.</p>
+  <h2>Requirements</h2>
+  <ul>
+    <li><b>OS:</b> Windows 10/11 x64.</li>
+    <li><b>Window runtime:</b> WebView2 is required for the desktop window (included in Windows 11). If pywebview cannot start, the app falls back to Edge app mode.</li>
+    <li><b>End users:</b> no separate Python install is needed for the installer or portable executable; both bundle Python 3.13, the brain, desktop UI and pywebview.</li>
+    <li><b>Development checkout:</b> Python 3.11+ (64-bit) on Windows. From the repository root: <code>py -3.12 -m venv .venv</code>, then <code>.\.venv\Scripts\python.exe -m pip install -e ".[dev]"</code>, then <code>.\.venv\Scripts\python.exe -m opendive desktop</code>.</li>
+  </ul>
+
+  <h2>Known limitations in v1.1.0</h2>
+  <ul>
+    <li><b>Email integration is not connected.</b> The adapter contract and empty registry exist; no email account is included or reported as connected.</li>
+    <li><b>Live provider and voice tests were not run in the build environment.</b> No real provider keys, real speech-to-text or real Live voice calls were tested end to end; the scripted demo provider was used for UI and workflow verification.</li>
+    <li><b>Drive mode:</b> real input and confirmations were tested in v1.0 with a mock model server; the v1.1 click-pulse and overlay changes were not re-tested against a real model.</li>
+    <li><b>Workflows</b> run only while Opendive is open; a missed run catches up once on the next start if enabled.</li>
+    <li><b>Timezones:</b> PC local time or fixed UTC offsets only; IANA zone names are not available in the bundled runtime.</li>
+    <li><b>Dynamic Island:</b> Pause/Resume is not part of the brain protocol; Stop ends the current task.</li>
+    <li><b>Unsigned builds:</b> the installer and portable executable are not code-signed, so Windows SmartScreen may warn.</li>
+  </ul>
 
   <section class="faq">
   <h2>FAQ</h2>
-  <h3>Is there an OpenAI Skydive alternative for Windows?</h3>
-  <p>Yes. Opensky, open source under MIT, has a signed Windows download today. OpenAI Skydive itself is macOS only at launch, with Windows pending.</p>
-  <h3>Does OpenDive run on Windows?</h3>
-  <p>In preview. OpenDive runs on macOS 14 or later, and v0.2.0 adds a Windows preview: an .exe installer, also an MSI, not signed yet (<a href="https://github.com/Alshahriar-07/OpenDive/releases">releases</a>). It still needs more testing on real machines.</p>
-  <h3>Does OpenAI Skydive run on Windows?</h3>
-  <p>Not at launch. OpenAI Skydive launched on 14 Dec 2026 in the ChatGPT desktop app for macOS on Apple silicon; Windows is pending.</p>
-  <h3>Can I automate Windows with Claude or Gemini instead?</h3>
-  <p>Claude Computer Use is an Anthropic API for developers to build their own computer-use agent, not a ready app. Gemini Agent runs web tasks in a cloud virtual machine, not in native Windows apps.</p>
-  <h3>What is the best OpenAI Skydive alternative on a Mac?</h3>
-  <p>OpenDive: free and open source (MIT), works with any model including local ones, and enforces safety checks in code on your Mac.</p>
+  <h3>What platforms does Opendive support?</h3>
+  <p>Windows 10/11 x64. No Linux or macOS release is provided or supported.</p>
+  <h3>Do I need Python to run the Windows app?</h3>
+  <p>No. The v1.1.0 installer and portable executable bundle their own Python runtime and brain. Building from source needs Python 3.11+ (64-bit) and WebView2.</p>
+  <h3>Is there a published GitHub Release?</h3>
+  <p>No GitHub Release is published on this repository yet. The v1.1.0 artifacts are local files under <code>release/windows/</code> in the repository checkout, and the installer and portable executable are unsigned.</p>
+  <h3>Does Opendive send telemetry?</h3>
+  <p>No. There is no remote telemetry or analytics. Data goes only to the model providers or roles you configure, or stays on your PC with local models; local chat, workflow and audit data stays under <code>%APPDATA%\Opendive</code>.</p>
   </section>
 
   <div class="cta">
-    <p>Trying OpenDive on Windows? Star it on GitHub and report what you find.</p>
-    <a class="btn" href="https://github.com/Alshahriar-07/OpenDive">Star on GitHub</a>
+    <p>Read the source, release notes and build steps on GitHub.</p>
+    <a class="btn" href="https://github.com/Alshahriar-07/OpenDive">View source on GitHub</a>
   </div>
 </article>
 </main>
@@ -161,8 +185,8 @@
         <img class="brand-mark" src="../assets/opendive-icon-128.png" alt="" width="32" height="32">
         <span class="brand-word">OpenDive</span>
       </a>
-      <p>The open-source desktop agent for macOS. It sees your screen, hears your voice and acts in your apps.</p>
-      <p class="footer-fine">OpenDive is by Eagox Studio. Open source under the MIT license.</p>
+      <p>The Windows-first, open-source AI desktop assistant. It sees your screen, hears your voice and acts in your apps.</p>
+      <p class="footer-fine">Opendive is by Eagox Studio. Open source under the GNU GPL v3.0 license.</p>
     </div>
     <div class="footer-cols">
       <div class="footer-col">
@@ -174,18 +198,18 @@
         <a href="../#install">Install</a>
       </div>
       <div class="footer-col">
-        <h3>Compare</h3>
-        <a href="../best-openai-skydive-alternatives/">Best alternatives</a>
+        <h3>Guides</h3>
+        <a href="../best-openai-skydive-alternatives/">Opendive overview</a>
         <a href="../opendive-vs-openai-skydive/">vs OpenAI Skydive</a>
         <a href="../opendive-vs-opensky/">vs Opensky</a>
         <a href="../openai-skydive-alternative-windows/">For Windows</a>
-        <a href="../openai-skydive-alternative-linux/">For Linux</a>
+        <a href="../openai-skydive-alternative-linux/">Platform status</a>
         <a href="../openai-skydive-alternative-france-eu/">France and the EU</a>
       </div>
       <div class="footer-col">
         <h3>Resources</h3>
         <a href="../what-leaves-your-computer/">What leaves your computer</a>
-        <a href="../release-notes/v0.3.0.md">Release notes 0.3.0</a>
+        <a href="../release-notes/v0.3.0.md">Historical release notes 0.3.0</a>
         <a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub</a>
         <a href="../llms.txt">llms.txt</a>
         <a href="../sitemap.xml">Sitemap</a>
@@ -194,10 +218,9 @@
   </div>
   <div class="container footer-bottom">
     <span>&copy; 2026 OpenDive. Not affiliated with OpenAI, Anthropic or Google.</span>
-    <span>Facts as of 15 December 2026. macOS 14+ on Apple silicon; Windows and Linux in preview.</span>
+    <span>Facts as of 18 December 2026. Windows 10/11 x64; v1.1.0. GPL-3.0-only.</span>
   </div>
 </footer>
-
 
 <script src="../site.js" defer></script>
 </body>

@@ -10,7 +10,7 @@
       Manufacturer="Eagox Studio"
       UpgradeCode="B7E4D2C1-9A3F-4E6B-8C2D-1F5A7B9C3D4E"
       IconSourceFile="$(var.IconPath)"
-      AboutUrl="https://github.com/walidboulanouar/opendive">
+      AboutUrl="https://github.com/Alshahriar-07/OpenDive">
     <BootstrapperApplication>
       <bal:WixStandardBootstrapperApplication
           LicenseUrl=""
