@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "opendive"
-version = "1.1.0"
+version = "1.2.0"
 description = "Open-source, model-agnostic AI desktop assistant for Windows"
 readme = "README.md"
 license = { text = "GPL-3.0-only" }
@@ -115,7 +115,7 @@ where = ["src"]
 # tested_models.json: the providers catalog. update_keys.json: public keys that
 # sign the update manifest (design: src/opendive/update.py).
 opendive = ["tested_models.json", "update_keys.json", "model_picks.json",
-            "desktop/web/*.html", "desktop/web/*.css", "desktop/web/*.js", "desktop/web/fonts/*"]
+            "desktop/web/*.html", "desktop/web/*.css", "desktop/web/*.js", "desktop/web/*.png", "desktop/web/*.ico", "desktop/web/fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -441,8 +441,10 @@ class DesktopServer:
                 key = str(body.get("key") or "").strip()
                 if key:
                     self.library.save_key(entry.id, key)
-                if not self.library.primary():
+                primary = self.library.primary()
+                if self.engine.active_provider is None and primary is not None and primary.id == entry.id:
                     self._apply_active_provider(entry)
+                    self.engine.update_settings(self.engine.settings, brain_changed=True)
                 self.publish({"type": "providers", "data": self._providers_payload()})
                 return JSONResponse({"ok": True, "entry": entry.public(self.engine.secrets), **self._providers_payload()})
             if action == "update":

@@ -62,6 +62,8 @@ def _icon_path() -> str | None:
     # Source checkout layout.
     repo = Path(__file__).resolve().parents[3]
     candidates.append(repo / "clients" / "windows" / "packaging" / "out" / "stage" / "assets" / "opendive.ico")
+    candidates.append(repo / "assets" / "opendive.ico")
+    candidates.append(repo / "assets-logo" / "icon.ico")
     candidates.append(repo / "app" / "Assets.xcassets" / "AppIcon.appiconset" / "icon_512.png")
     for c in candidates:
         try:

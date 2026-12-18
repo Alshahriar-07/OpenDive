@@ -11,8 +11,8 @@ fn main() {
     res.set("FileDescription", "Opendive");
     res.set("CompanyName", "Eagox Studio");
     res.set("LegalCopyright", "MIT License");
-    res.set("FileVersion", "1.1.0.0");
-    res.set("ProductVersion", "1.1.0");
+    res.set("FileVersion", "1.2.0.0");
+    res.set("ProductVersion", "1.2.0");
     if let Err(e) = res.compile() {
         println!("cargo:warning=could not compile Windows resources: {e}");
     }

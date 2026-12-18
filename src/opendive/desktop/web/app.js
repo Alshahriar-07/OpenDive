@@ -1871,7 +1871,7 @@ function renderAbout() {
   const wrap = h('div', { class: 'set-section' });
   const hero = h('div', { class: 'set-group' },
     h('div', { class: 'about-hero' },
-      h('div', { class: 'about-logo' }, h('div', { html: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c3.2 3.4 4.8 6.6 4.8 9.7a4.8 4.8 0 0 1-9.6 0c0-3.1 1.6-6.3 4.8-9.7Z"/><path d="M12 21v-4"/></svg>' })),
+      h('div', { class: 'about-logo' }, h('img', { src: '/assets/brand-128.png', alt: 'Opendive', width: 48, height: 48 })),
       h('div', null, h('h2', { text: 'Opendive Desktop' }), h('p', { text: 'Version ' + (snap.version || '1.1.0') + ' · Windows' })),
     ),
   );
