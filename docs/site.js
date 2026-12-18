@@ -1,870 +1,493 @@
-/* ==========================================================================
-   OpenDive — shared site interactions + interactive product stage
-   No dependencies. Transform/opacity motion. Respects prefers-reduced-motion.
-   ========================================================================== */
+/* Opendive site interactions. No dependencies. Scroll scenes run on requestAnimationFrame (60 fps)
+   and switch to a static layout when the visitor prefers reduced motion. */
 (function () {
   'use strict';
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  var seg = function (p, a, b) { return clamp((p - a) / (b - a), 0, 1); };
+  var lerp = function (a, b, t) { return a + (b - a) * t; };
+  var easeIO = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
 
-  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var $ = function (sel, root) { return (root || document).querySelector(sel); };
-  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
-
-  /* Header scroll state ---------------------------------------------------- */
+  /* Header and mobile menu */
   var header = $('[data-header]');
   if (header) {
-    var onScroll = function () {
-      header.classList.toggle('is-scrolled', window.scrollY > 8);
-    };
+    var onScroll = function () { header.classList.toggle('is-scrolled', window.scrollY > 8); };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-  }
-
-  /* Mobile navigation ------------------------------------------------------ */
-  var menuToggle = $('[data-menu-toggle]');
-  var mobileNav = $('[data-mobile-nav]');
-  if (menuToggle && header) {
+    var toggle = $('[data-menu-toggle]');
     var setNav = function (open) {
       header.classList.toggle('nav-open', open);
-      menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      if (toggle) {
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      }
     };
-    var closeNav = function () { setNav(false); };
-    menuToggle.addEventListener('click', function () {
-      setNav(!header.classList.contains('nav-open'));
-    });
-    if (mobileNav) {
-      mobileNav.addEventListener('click', function (e) {
-        if (e.target.closest('a')) closeNav();
+    if (toggle) toggle.addEventListener('click', function () { setNav(!header.classList.contains('nav-open')); });
+    header.addEventListener('click', function (e) { if (e.target.closest('.mobile-nav a')) setNav(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setNav(false); });
+    window.addEventListener('resize', function () { if (window.innerWidth > 960) setNav(false); });
+  }
+
+  /* Dynamic Island: a pill that morphs between app states */
+  var GL = {
+    listening: '<svg viewBox="0 0 24 24" class="g-bars" fill="currentColor"><rect x="2.5" y="5" width="3.4" height="14" rx="1.7"/><rect x="7.7" y="3" width="3.4" height="18" rx="1.7"/><rect x="12.9" y="6" width="3.4" height="12" rx="1.7"/><rect x="18.1" y="8" width="3.4" height="8" rx="1.7"/></svg>',
+    thinking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9" opacity=".25"/><path class="g-spin" d="M12 3a9 9 0 0 1 9 9"/></svg>',
+    working: '<svg viewBox="0 0 24 24" fill="currentColor"><path class="g-move" d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg>',
+    approval: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="4" width="4.5" height="16" rx="1.6"/><rect x="14" y="4" width="4.5" height="16" rx="1.6"/></svg>',
+    done: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="g-check" d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.6h.01"/></svg>'
+  };
+  var LB = {
+    listening: 'Listening', thinking: 'Reading your screen', working: 'Working on your screen',
+    approval: 'Waiting for your approval', done: 'Done', error: 'Needs your attention'
+  };
+  function makeIsland(el) {
+    el.innerHTML = '<span class="glyph"></span><span class="lbl"></span>';
+    var g = el.firstChild, l = el.lastChild, cur = null;
+    return {
+      set: function (state) {
+        if (state === cur) return;
+        var first = cur === null;
+        cur = state;
+        g.innerHTML = GL[state];
+        l.textContent = LB[state];
+        var prev = el.offsetWidth;
+        el.style.width = 'auto';
+        var next = el.offsetWidth;
+        if (first || reduce) { el.style.width = next + 'px'; return; }
+        el.style.width = prev + 'px';
+        void el.offsetWidth;
+        el.style.width = next + 'px';
+      }
+    };
+  }
+  var islands = {};
+  $$('[data-island]').forEach(function (el) {
+    islands[el.getAttribute('data-cycle')] = makeIsland(el);
+  });
+  var ORDER = ['listening', 'thinking', 'working', 'approval', 'done'];
+  function cycle(isl, onStep) {
+    var i = 0;
+    isl.set(ORDER[0]);
+    if (reduce) return { stop: function () {} };
+    var id = window.setInterval(function () {
+      i = (i + 1) % ORDER.length;
+      isl.set(ORDER[i]);
+      if (onStep) onStep(ORDER[i]);
+    }, 2400);
+    return { stop: function () { window.clearInterval(id); } };
+  }
+  if (islands.hero) cycle(islands.hero);
+
+  /* Island demo with buttons */
+  var stateBox = $('[data-island-states]');
+  if (stateBox && islands.demo) {
+    var sbtn = $$('button', stateBox);
+    var mark = function (s) { sbtn.forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-state') === s ? 'true' : 'false'); }); };
+    var auto = cycle(islands.demo, mark);
+    sbtn.forEach(function (b) {
+      b.addEventListener('click', function () {
+        auto.stop();
+        var s = b.getAttribute('data-state');
+        islands.demo.set(s);
+        mark(s);
       });
-    }
-    document.addEventListener('click', function (e) {
-      if (header.classList.contains('nav-open') && !header.contains(e.target)) closeNav();
-    });
-    window.addEventListener('resize', function () {
-      if (window.innerWidth > 960) closeNav();
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && header.classList.contains('nav-open')) closeNav();
     });
   }
 
-  /* Scroll reveals --------------------------------------------------------- */
-  var revealEls = $$('[data-reveal]');
-  if (revealEls.length && 'IntersectionObserver' in window && !reduceMotion) {
-    document.documentElement.classList.add('reveal-ready');
-    var revealObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          revealObserver.unobserve(entry.target);
+  /* Hero screenshot flattens as it scrolls into view */
+  var frame = $('[data-frame]');
+  if (frame && !reduce) {
+    var ticking = false;
+    var rise = function () {
+      ticking = false;
+      var r = frame.getBoundingClientRect();
+      var t = clamp((window.innerHeight - r.top) / (window.innerHeight * 0.8), 0, 1);
+      var e = 1 - Math.pow(1 - t, 3);
+      frame.style.setProperty('--rx', ((1 - e) * 16).toFixed(2) + 'deg');
+      frame.style.setProperty('--sc', (0.9 + 0.1 * e).toFixed(4));
+    };
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(rise); } }, { passive: true });
+    window.addEventListener('resize', rise);
+    rise();
+  }
+
+  /* Pinned scene: scroll drives a simulated Windows desktop */
+  var scene = $('[data-scene]');
+  if (scene) {
+    var desk = $('[data-desk]', scene), deskIn = $('[data-desk-in]', scene);
+    var capEls = $$('.cap', scene), barEls = $$('.prog i', scene);
+    var rows = $$('[data-row]', scene), sts = $$('[data-st]', scene), paid = $$('[data-paid]', scene);
+    var empty = $('[data-empty]', scene), bks = $$('[data-bk]', scene);
+    var scan = $('[data-scan]', scene), dim = $('[data-dim]', scene), dlg = $('[data-dlg]', scene);
+    var bubble = $('[data-bubble]', scene), cursor = $('[data-cur]', scene), btn = $('[data-btn]', scene);
+    var sIsl = islands.scene;
+    var TEXT = 'Move this week’s invoices to the Paid folder.';
+    var W = [[0, 820, 520], [0.3, 820, 520], [0.42, 98, 226], [0.48, 98, 278], [0.54, 98, 330], [0.6, 98, 382], [0.68, 541, 140], [0.84, 566, 324], [0.95, 700, 470]];
+    var CLICKS = [[0.42, 98, 226], [0.48, 98, 278], [0.54, 98, 330], [0.6, 98, 382], [0.68, 541, 140], [0.84, 566, 324]];
+    var rips = CLICKS.map(function (c) {
+      var d = document.createElement('div');
+      d.className = 'rip';
+      d.style.left = c[1] + 'px';
+      d.style.top = c[2] + 'px';
+      deskIn.appendChild(d);
+      return d;
+    });
+    var RANGES = [[0, 0.2], [0.2, 0.38], [0.38, 0.7], [0.7, 0.88], [0.88, 1]];
+    var lastCap = -1, lastState = '', lastText = null;
+
+    var fit = function () {
+      var w = Math.min(960, window.innerWidth - 24);
+      var capsH = $('.caps', scene).offsetHeight;
+      var availH = window.innerHeight - 52 - capsH - 28 * 2 - 6 - 28;
+      var s = Math.max(0.3, Math.min(w / 960, availH / 600));
+      if (scene.classList.contains('is-static')) s = w / 960;
+      deskIn.style.transform = 'scale(' + s + ')';
+      desk.style.width = (960 * s) + 'px';
+      desk.style.height = (600 * s) + 'px';
+    };
+
+    var render = function (p) {
+      /* captions and progress */
+      var ci = 0;
+      for (var i = 0; i < RANGES.length; i++) if (p >= RANGES[i][0]) ci = i;
+      if (ci !== lastCap) {
+        lastCap = ci;
+        capEls.forEach(function (c, k) { c.classList.toggle('on', k === ci); });
+      }
+      barEls.forEach(function (b, k) { b.style.width = (seg(p, RANGES[k][0], RANGES[k][1]) * 100).toFixed(1) + '%'; });
+
+      /* island state */
+      var st = p < 0.2 ? 'listening' : p < 0.38 ? 'thinking' : p < 0.7 ? 'working' : p < 0.85 ? 'approval' : p < 0.9 ? 'working' : 'done';
+      if (st !== lastState) { lastState = st; if (sIsl) sIsl.set(st); }
+
+      /* transcript */
+      var n = Math.floor(seg(p, 0.03, 0.17) * TEXT.length);
+      var txt = TEXT.slice(0, n);
+      if (txt !== lastText) { lastText = txt; bubble.textContent = txt || '\u00a0'; }
+      bubble.style.opacity = (seg(p, 0.01, 0.03) * (1 - seg(p, 0.19, 0.23))).toFixed(3);
+
+      /* scan band and brackets */
+      scan.style.transform = 'translateY(' + lerp(-90, 600, seg(p, 0.2, 0.36)).toFixed(1) + 'px)';
+      scan.style.opacity = (seg(p, 0.2, 0.215) * (1 - seg(p, 0.35, 0.37))).toFixed(3);
+      bks.forEach(function (b, k) {
+        b.style.opacity = (seg(p, 0.22 + k * 0.03, 0.25 + k * 0.03) * (1 - seg(p, 0.4, 0.44))).toFixed(3);
+      });
+
+      /* cursor along waypoints */
+      var x = W[0][1], y = W[0][2];
+      for (var j = 0; j < W.length - 1; j++) {
+        if (p >= W[j][0] && p < W[j + 1][0]) {
+          var u = easeIO((p - W[j][0]) / (W[j + 1][0] - W[j][0]));
+          var dx = W[j + 1][1] - W[j][1], dy = W[j + 1][2] - W[j][2];
+          var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+          var off = dist > 200 ? Math.sin(Math.PI * u) * dist * 0.12 : 0;
+          x = W[j][1] + dx * u + (-dy / dist) * off;
+          y = W[j][2] + dy * u + (dx / dist) * off;
+          break;
+        }
+      }
+      if (p >= W[W.length - 1][0]) { x = W[W.length - 1][1]; y = W[W.length - 1][2]; }
+      var press = 1;
+      CLICKS.forEach(function (c, k) {
+        var dt = p - c[0];
+        if (dt > -0.008 && dt < 0.012) press = 0.82;
+        var rp = rips[k];
+        if (dt >= 0 && dt < 0.035) {
+          var kk = dt / 0.035;
+          rp.style.opacity = (1 - kk).toFixed(3);
+          rp.style.transform = 'scale(' + (0.4 + 1.4 * kk).toFixed(3) + ')';
+        } else rp.style.opacity = 0;
+      });
+      cursor.style.opacity = seg(p, 0.28, 0.33).toFixed(3);
+      cursor.style.transform = 'translate(' + (x - 5).toFixed(1) + 'px,' + (y - 5).toFixed(1) + 'px) scale(' + press + ')';
+
+      /* rows, button, dialog */
+      rows.forEach(function (r, k) {
+        r.classList.toggle('sel', p >= CLICKS[k][0]);
+        var done = p >= 0.88 + k * 0.012;
+        r.classList.toggle('gone', done);
+        var s = done ? 'Paid' : 'Unpaid';
+        if (sts[k].textContent !== s) sts[k].textContent = s;
+      });
+      btn.classList.toggle('press', p >= 0.67 && p < 0.71);
+      var v = seg(p, 0.7, 0.735) * (1 - seg(p, 0.845, 0.875));
+      dlg.style.opacity = v.toFixed(3);
+      dlg.style.transform = 'translateY(' + ((1 - v) * 14).toFixed(1) + 'px) scale(' + (0.96 + 0.04 * v).toFixed(3) + ')';
+      dim.style.opacity = v.toFixed(3);
+
+      /* files arrive in the Paid folder */
+      paid.forEach(function (d, k) {
+        var m = seg(p, 0.88 + k * 0.012, 0.93 + k * 0.012);
+        d.style.opacity = m.toFixed(3);
+        d.style.transform = 'translateX(' + (-30 * (1 - m)).toFixed(1) + 'px)';
+      });
+      empty.style.opacity = (1 - seg(p, 0.88, 0.9)).toFixed(3);
+    };
+
+    if (reduce) {
+      scene.classList.add('is-static');
+      fit();
+      render(1);
+      window.addEventListener('resize', fit);
+    } else {
+      var target = 0, now = 0, active = true, running = false;
+      var calc = function () {
+        var r = scene.getBoundingClientRect();
+        var total = scene.offsetHeight - window.innerHeight;
+        target = clamp(-r.top / total, 0, 1);
+      };
+      var loop = function () {
+        running = true;
+        calc();
+        var d = target - now;
+        if (Math.abs(d) < 0.0004) now = target; else now += d * 0.14;
+        render(now);
+        if (active || now !== target) requestAnimationFrame(loop); else running = false;
+      };
+      new IntersectionObserver(function (en) {
+        active = en[0].isIntersecting;
+        if (active && !running) requestAnimationFrame(loop);
+      }, { rootMargin: '120px 0px' }).observe(scene);
+      window.addEventListener('resize', function () { fit(); });
+      fit();
+      render(0);
+      requestAnimationFrame(loop);
+    }
+  }
+
+  /* Screenshot showcase */
+  var showcase = $('[data-showcase]');
+  if (showcase && !showcase.hasAttribute('data-modes')) {
+    var tabs = $$('[data-shot-tab]', showcase), screen = $('[data-shot-screen]', showcase);
+    var image = $('[data-shot-image]', showcase), title = $('[data-shot-title]', showcase), desc = $('[data-shot-desc]', showcase);
+    var current = 0, timer = null;
+    var pick = function (index, focus) {
+      if (index < 0) index = tabs.length - 1;
+      if (index >= tabs.length) index = 0;
+      var tab = tabs[index];
+      current = index;
+      tabs.forEach(function (t, i) {
+        t.setAttribute('aria-selected', i === index ? 'true' : 'false');
+        t.setAttribute('tabindex', i === index ? '0' : '-1');
+      });
+      if (focus) tab.focus();
+      var apply = function () {
+        image.setAttribute('src', tab.getAttribute('data-src'));
+        image.setAttribute('alt', tab.getAttribute('data-alt') || '');
+        title.textContent = tab.getAttribute('data-title') || '';
+        desc.textContent = tab.getAttribute('data-desc') || '';
+      };
+      if (reduce) { apply(); return; }
+      window.clearTimeout(timer);
+      screen.classList.add('is-switching');
+      timer = window.setTimeout(function () {
+        apply();
+        var done = function () { screen.classList.remove('is-switching'); };
+        if (image.complete) done(); else { image.addEventListener('load', done, { once: true }); window.setTimeout(done, 900); }
+      }, 160);
+    };
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { pick(i); });
+      tab.addEventListener('keydown', function (e) {
+        var nx = null;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nx = i + 1;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nx = i - 1;
+        else if (e.key === 'Home') nx = 0;
+        else if (e.key === 'End') nx = tabs.length - 1;
+        if (nx !== null) { e.preventDefault(); pick(nx, true); }
+      });
+    });
+    tabs.forEach(function (t) { var im = new Image(); im.src = t.getAttribute('data-src'); });
+  }
+
+  /* Control modes */
+  var modes = $('[data-modes]');
+  if (modes) {
+    var mb = $$('[data-mode]', modes), mh = $('[data-mode-h]', modes), mp = $('[data-mode-p]', modes), mt = $('[data-mode-t]', modes);
+    mb.forEach(function (b) {
+      b.addEventListener('click', function () {
+        mb.forEach(function (o) { o.setAttribute('aria-selected', o === b ? 'true' : 'false'); o.setAttribute('tabindex', o === b ? '0' : '-1'); });
+        mh.textContent = b.getAttribute('data-h');
+        mp.textContent = b.getAttribute('data-p');
+        mt.textContent = b.getAttribute('data-t');
+        if (!reduce && mh.parentNode.animate) {
+          mh.parentNode.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.22,0.84,0.26,1)' });
         }
       });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-    revealEls.forEach(function (el) { revealObserver.observe(el); });
-  }
-
-  /* Generic tabs (modes, providers, install) ------------------------------- */
-  function initTabs(rootSel, tabAttr, panelAttr, onChange) {
-    $$(rootSel).forEach(function (root) {
-      var tabs = $$('[' + tabAttr + ']', root);
-      var scope = root.closest('.mode-layout, .models-layout') || root;
-      var panels = $$('[' + panelAttr + ']', scope);
-      if (!tabs.length) return;
-      var activate = function (value, focus) {
-        tabs.forEach(function (tab) {
-          var active = tab.getAttribute(tabAttr) === value;
-          tab.classList.toggle('is-active', active);
-          tab.setAttribute('aria-selected', active ? 'true' : 'false');
-          tab.setAttribute('tabindex', active ? '0' : '-1');
-          if (active && focus) tab.focus();
-        });
-        panels.forEach(function (panel) {
-          var active = panel.getAttribute(panelAttr) === value;
-          panel.classList.toggle('is-active', active);
-          if (active) panel.removeAttribute('hidden');
-          else panel.setAttribute('hidden', '');
-        });
-        if (onChange) onChange(value);
-      };
-      tabs.forEach(function (tab, index) {
-        tab.addEventListener('click', function () { activate(tab.getAttribute(tabAttr), false); });
-        tab.addEventListener('keydown', function (e) {
-          var next = null;
-          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (index + 1) % tabs.length;
-          else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (index - 1 + tabs.length) % tabs.length;
-          else if (e.key === 'Home') next = 0;
-          else if (e.key === 'End') next = tabs.length - 1;
-          if (next !== null) {
-            e.preventDefault();
-            activate(tabs[next].getAttribute(tabAttr), true);
-          }
-        });
-      });
     });
   }
-  initTabs('[data-mode-tabs]', 'data-mode-tab', 'data-mode-panel');
-  initTabs('[data-provider-tabs]', 'data-provider-tab', 'data-provider-panel');
-  initTabs('[data-install-tabs]', 'data-install-tab', 'data-install-panel');
 
-  /* Copy buttons ----------------------------------------------------------- */
-  $$('[data-copy-target]').forEach(function (btn) {
-    var label = btn.textContent;
-    var timer = null;
-    btn.addEventListener('click', function () {
-      var target = document.getElementById(btn.getAttribute('data-copy-target'));
-      if (!target) return;
-      var text = target.innerText.replace(/\s+$/g, '');
-      var done = function () {
-        btn.textContent = 'Copied';
-        btn.classList.add('is-copied');
-        clearTimeout(timer);
-        timer = setTimeout(function () {
-          btn.textContent = label;
-          btn.classList.remove('is-copied');
-        }, 1800);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
-      } else {
-        fallbackCopy(text, done);
+  /* Voice wave */
+  var cv = $('[data-wave]');
+  if (cv && cv.getContext) {
+    var ctx = cv.getContext('2d'), vis = false, t0 = performance.now();
+    var size = function () {
+      var d = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = cv.clientWidth * d;
+      cv.height = cv.clientHeight * d;
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+    };
+    var draw = function (ts) {
+      var t = (ts - t0) / 1000, w = cv.clientWidth, h = cv.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+      var n = Math.max(12, Math.floor(w / 15)), gap = w / n;
+      var env = 0.6 + 0.4 * Math.sin(t * 1.1) * Math.sin(t * 0.37 + 1);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.min(8, gap * 0.5);
+      for (var i = 0; i < n; i++) {
+        var c = (i / (n - 1) - 0.5) * 2;
+        var shape = Math.exp(-c * c * 1.5);
+        var v = Math.abs(Math.sin(i * 0.42 + t * 3.1) * Math.cos(i * 0.17 - t * 1.7));
+        var bh = Math.max(6, (0.12 + 0.88 * v) * shape * env * h * 0.92);
+        ctx.strokeStyle = 'hsl(226 100% ' + (58 + 28 * shape).toFixed(0) + '%)';
+        ctx.beginPath();
+        ctx.moveTo(gap * (i + 0.5), h / 2 - bh / 2);
+        ctx.lineTo(gap * (i + 0.5), h / 2 + bh / 2);
+        ctx.stroke();
       }
+    };
+    var wl = function (ts) { if (!vis) return; draw(ts); requestAnimationFrame(wl); };
+    size();
+    window.addEventListener('resize', function () { size(); if (reduce) draw(0); });
+    if (reduce) draw(2);
+    else new IntersectionObserver(function (en) {
+      vis = en[0].isIntersecting;
+      if (vis) requestAnimationFrame(wl);
+    }).observe(cv);
+  }
+
+  /* Provider failover loop */
+  var chain = $('[data-chain]');
+  if (chain && !reduce) {
+    var nodes = $$('[data-node]', chain), pkt = $('[data-pkt]', chain), timers = [];
+    var setNode = function (i, cls, text) {
+      nodes[i].classList.toggle('run', cls === 'run');
+      nodes[i].classList.toggle('bad', cls === 'bad');
+      nodes[i].lastChild.textContent = text;
+    };
+    var send = function (forward) {
+      var lnk = pkt.parentNode, far = lnk.offsetWidth - 15;
+      pkt.style.transition = 'none';
+      pkt.style.left = (forward ? 0 : far) + 'px';
+      pkt.style.opacity = 1;
+      void pkt.offsetWidth;
+      pkt.style.transition = '';
+      pkt.style.left = (forward ? far : 0) + 'px';
+      timers.push(setTimeout(function () { pkt.style.opacity = 0; }, 1000));
+    };
+    var seq = [
+      [0, function () { setNode(0, 'run', 'Primary, running'); setNode(1, '', 'Fallback, ready'); }],
+      [2200, function () { setNode(0, 'bad', 'Quota reached'); send(true); }],
+      [3400, function () { setNode(1, 'run', 'Fallback, running'); }],
+      [6200, function () { setNode(0, 'bad', 'Cooldown, 60 s'); }],
+      [8600, function () { setNode(0, 'bad', 'Healthy again'); send(false); }],
+      [9800, function () { setNode(0, 'run', 'Primary, running'); setNode(1, '', 'Fallback, ready'); }],
+      [12500, function () { start(); }]
+    ];
+    var stop = function () { timers.forEach(clearTimeout); timers = []; };
+    var start = function () { stop(); seq.forEach(function (s) { timers.push(setTimeout(s[1], s[0])); }); };
+    new IntersectionObserver(function (en) { if (en[0].isIntersecting) start(); else stop(); }).observe(chain);
+  }
+})();
+
+
+/* ===== v2 effects: reveal, split headings, progress, parallax glows, spotlight, marquee ===== */
+(function () {
+  'use strict';
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+
+  /* back to top (works with or without motion) */
+  $$('[data-top]').forEach(function (b) { b.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); }); });
+  if (reduce) return;
+  var root = document.documentElement;
+  root.classList.add('fx');
+
+  /* provider logos become an endless marquee */
+  var logos = document.querySelector('.logos');
+  if (logos) {
+    var items = $$('.logo', logos);
+    var track = document.createElement('div');
+    track.className = 'track';
+    items.forEach(function (n) { track.appendChild(n); });
+    items.forEach(function (n) { var c = n.cloneNode(true); c.setAttribute('aria-hidden', 'true'); track.appendChild(c); });
+    logos.classList.add('marquee');
+    logos.appendChild(track);
+  }
+
+  /* split big headings into masked words */
+  $$('.hero h1, .sec h2, .article h1').forEach(function (h) {
+    var words = h.textContent.trim().split(/\s+/);
+    h.setAttribute('aria-label', h.textContent.trim());
+    h.innerHTML = words.map(function (w, i) { return '<span class="w" aria-hidden="true"><span style="--i:' + i + '">' + w + '</span></span>'; }).join(' ');
+    h.classList.add('split');
+  });
+
+  /* mark elements for reveal, with a small stagger inside each group */
+  var groups = ['.hero .lede', '.hero .cta-row', '.hero .fine', '.sec .lede', '.sec .small-lead', '.seg', '.mode-panel', '.shot', '.shot-cap',
+    '.wave', '.chain', '.logos', '.stack p', '.two .panel', '.facts > div', '.trio > div', '.dl', '.links-row', '.sub', 'details.hash',
+    '.faq-list details', '.steps li', '.req p', '.keys', '.sec .cta-row', '.article h2', '.article p', '.verdict', '.table', '.cta'];
+  var seen = [];
+  groups.forEach(function (sel) {
+    $$(sel).forEach(function (el, i) {
+      if (seen.indexOf(el) > -1 || el.closest('.scene')) return;
+      seen.push(el);
+      el.setAttribute('data-reveal', sel === '.shot' || sel === '.chain' ? 'scale' : '');
+      el.style.setProperty('--d', Math.min(i % 4, 3) * 0.09 + 's');
     });
   });
-  function fallbackCopy(text, done) {
-    var area = document.createElement('textarea');
-    area.value = text;
-    area.setAttribute('readonly', '');
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    try { document.execCommand('copy'); done(); } catch (err) { /* no-op */ }
-    document.body.removeChild(area);
-  }
+  var io = new IntersectionObserver(function (en) {
+    en.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.14, rootMargin: '0px 0px -6% 0px' });
+  $$('[data-reveal], .split').forEach(function (el) { if (!el.matches('.hero h1')) io.observe(el); });
+  var h1 = document.querySelector('.hero h1');
+  if (h1) window.setTimeout(function () { h1.classList.add('in'); }, 120);
 
-  /* Interactive product stage ---------------------------------------------- */
-  var stage = $('[data-demo]');
-  if (stage) initDemo(stage);
-
-  function initDemo(stage) {
-    var viewport = $('[data-viewport]', stage);
-    var companion = $('[data-companion]', stage);
-    var pointer = $('[data-agent-pointer]', stage);
-    var guideMark = $('[data-guide-mark]', stage);
-    var guideLabel = $('[data-guide-label]', stage);
-    var confirmPill = $('[data-confirm]', stage);
-    var confirmTitle = $('[data-confirm-title]', stage);
-    var confirmDetail = $('[data-confirm-detail]', stage);
-    var confirmSend = $('[data-confirm-send]', stage);
-    var confirmCancel = $('[data-confirm-cancel]', stage);
-    var timerBar = $('.confirm-timer i', stage);
-    var banner = $('[data-stage-banner]', stage);
-    var composerText = $('[data-composer-text]', stage);
-    var preview = $('[data-attachment-preview]', stage);
-    var sentReply = $('[data-sent-reply]', stage);
-    var sentText = $('[data-sent-text]', stage);
-    var recent = $('[data-od-recent]', stage);
-    var recentText = $('.od-recent-empty', recent);
-    var answerBox = $('[data-od-answer]', stage);
-    var answerText = $('[data-od-answer-text]', stage);
-    var nowBox = $('[data-od-now]', stage);
-    var stepsBox = $('[data-od-steps]', stage);
-    var stepCount = $('[data-od-step-count]', stage);
-    var readout = $('[data-readout]', stage);
-    var statusEl = $('[data-od-status]', stage);
-    var askEl = $('[data-od-ask]', stage);
-    var modeNote = $('[data-od-mode-note]', stage);
-    var footLeft = $('[data-od-foot-left]', stage);
-    var segs = $$('[data-seg]', stage);
-    var modeHint = $('[data-stage-mode-hint]', stage);
-    var live = $('[data-demo-live]');
-
-    var taskTabs = $$('button[data-task]', stage.closest('.stage-wrap') || document);
-    var modeBtns = $$('button[data-mode]', stage.closest('.stage-wrap') || document);
-    var replayBtn = $('[data-demo-replay]', stage.closest('.stage-wrap') || document);
-
-    var MODES = {
-      'dry-run': {
-        label: 'Dry-run', status: 'Working', note: 'Plans the input and shows where it would go. Nothing is clicked or typed.',
-        hint: 'Dry-run: plans only, nothing is posted'
-      },
-      background: {
-        label: 'Background', status: 'Working', note: 'Acts in your apps while you keep working. Your pointer stays put.',
-        hint: 'Background: pointer stays with you'
-      },
-      drive: {
-        label: 'Drive', status: 'Working', note: 'Uses your real pointer and keyboard. Touch the mouse to take over.',
-        hint: 'Drive: uses your real mouse and keyboard'
-      },
-      guide: {
-        label: 'Guide', status: 'Guide', note: 'Explains and points. You keep the mouse; it never clicks or types.',
-        hint: 'Guide: points and explains, you stay in control'
-      }
-    };
-
-    var TASKS = {
-      reply: {
-        ask: 'Reply to Maya and send the launch review.',
-        steps: [
-          { title: 'Click Reply', cmd: 'click "Reply"', target: 'reply-trigger', kind: 'reply' },
-          { title: 'Write the reply', cmd: 'type "Thanks Maya — reviewed. Ship it."', target: 'composer', kind: 'type' },
-          { title: 'Send the message', cmd: 'click "Send"', target: 'send', kind: 'send' }
-        ],
-        replyText: 'Thanks Maya — the attachment looks right. Ship it for the 18th.',
-        confirmTitle: 'Send this message?',
-        confirmDetail: 'OpenDive will send 1 reply to Maya Chen.',
-        completeBanner: 'Sent. The safety gate asked before anything left.',
-        recent: 'Sent 1 reply to Maya Chen.',
-        dryRecent: 'Planned 3 steps for the reply. Nothing was clicked or typed.',
-        cancelRecent: 'Canceled before sending. No message was sent.',
-        guideTarget: 'reply-trigger',
-        guideLabel: 'Reply',
-        guideAnswer: 'Open Maya’s message and choose Reply. Write your confirmation in the composer, then press Send. OpenDive always asks before it sends a message.'
-      },
-      attachment: {
-        ask: 'Open the attachment from Maya.',
-        steps: [
-          { title: 'Find the attachment', cmd: 'click "launch-review.pdf"', target: 'attachment', kind: 'attachment' },
-          { title: 'Open the preview', cmd: 'click "Open"', target: 'attachment', kind: 'preview' }
-        ],
-        completeBanner: 'Preview opened. Nothing was changed.',
-        recent: 'Opened launch-review.pdf in preview.',
-        dryRecent: 'Planned 2 steps to open launch-review.pdf. Nothing was clicked.',
-        cancelRecent: 'Stopped before opening the attachment.',
-        guideTarget: 'attachment',
-        guideLabel: 'Attachment',
-        guideAnswer: 'Maya attached launch-review.pdf (2 pages, 184 KB). Choose Open on the attachment card to preview it. It is safe to open; nothing is edited or sent.'
-      },
-      summary: {
-        ask: 'Summarize this thread.',
-        steps: [
-          { title: 'Read the open thread', cmd: 'observe "Launch review — final copy"', target: 'thread', kind: 'read' }
-        ],
-        answer: 'Maya moved the launch to 18 December and tightened the opening. She wants you to check launch-review.pdf (2 pages) before it goes to the team. Nothing has been sent yet.',
-        completeBanner: 'Answer ready in the popover. Nothing was changed.',
-        recent: 'Summarized 2 messages. No changes made.',
-        dryRecent: 'Planned 1 read step. Nothing was clicked or typed.',
-        cancelRecent: 'Stopped before the summary was ready.',
-        guideTarget: 'thread',
-        guideLabel: 'Thread',
-        guideAnswer: 'Maya moved the launch to 18 December and tightened the opening. Read her message, then open launch-review.pdf to check the two pages before sending it to the team.'
-      }
-    };
-
-    var state = {
-      task: stage.getAttribute('data-task') || 'reply',
-      mode: stage.getAttribute('data-mode') || 'background',
-      runId: 0,
-      status: 'idle',
-      timers: [],
-      confirmTimer: null,
-      lastEsc: 0,
-      escHintTimer: null,
-      currentTarget: null,
-      autoplayed: false
-    };
-
-    /* Helpers -------------------------------------------------------------- */
-    function labelForMode(mode) { return (MODES[mode] || MODES.background).label; }
-
-    function later(fn, ms, runId) {
-      var id = setTimeout(function () {
-        if (runId === undefined || runId === state.runId) fn();
-      }, reduceMotion ? Math.min(ms, 40) : ms);
-      state.timers.push(id);
-      return id;
-    }
-
-    function clearRunTimers() {
-      state.timers.forEach(clearTimeout);
-      state.timers = [];
-      clearTimeout(state.confirmTimer);
-      state.confirmTimer = null;
-    }
-
-    function setBanner(text) {
-      if (!text) {
-        banner.hidden = true;
-        banner.textContent = '';
-        return;
-      }
-      banner.textContent = text;
-      banner.hidden = false;
-    }
-
-    function announce(text) {
-      if (live) {
-        live.textContent = '';
-        setTimeout(function () { live.textContent = text; }, 30);
-      }
-    }
-
-    function setStatus(text, statusText) {
-      if (statusEl && statusText) statusEl.textContent = statusText;
-      if (footLeft && text) footLeft.textContent = text;
-    }
-
-    function targetEl(name) {
-      var el = null;
-      if (name === 'composer') {
-        el = stage.getAttribute('data-composer') === 'open' ? $('[data-target="composer"]', stage) : null;
-        if (!el) el = $('[data-reply-trigger]', stage);
-      } else if (name === 'reply-trigger') {
-        el = $('[data-reply-trigger]', stage);
-        if (el && stage.getAttribute('data-composer') === 'open') el = $('[data-target="composer"]', stage);
-      } else if (name === 'send') {
-        el = stage.getAttribute('data-composer') === 'open' ? $('[data-target="send"]', stage) : $('[data-reply-trigger]', stage);
-      } else if (name === 'attachment') {
-        el = $('[data-target="attachment"]', stage);
-      } else if (name === 'thread') {
-        el = $('[data-target="thread"]', stage);
-      }
-      if (!el || !el.getClientRects().length) el = $('[data-target="thread"]', stage) || viewport;
-      return el;
-    }
-
-    function clearHighlights() {
-      $$('.is-target, .is-guide-target', stage).forEach(function (el) {
-        el.classList.remove('is-target', 'is-guide-target');
-      });
-    }
-
-    function placeAt(name, opts) {
-      opts = opts || {};
-      var el = targetEl(name);
-      var vp = viewport.getBoundingClientRect();
-      var r = el.getBoundingClientRect();
-      var x = r.left - vp.left;
-      var y = r.top - vp.top;
-      var w = r.width;
-      var h = r.height;
-      state.currentTarget = name;
-      var maxX = Math.max(8, vp.width - 54);
-      var maxY = Math.max(8, vp.height - 54);
-
-      var cx = Math.min(maxX, Math.max(8, x + Math.min(w * 0.72, w - 20)));
-      var cy = Math.min(maxY, Math.max(8, y - 40));
-      if (y < 46) cy = Math.min(maxY, y + Math.min(h, 60) + 8);
-      if (state.mode === 'guide') {
-        cx = Math.min(maxX, Math.max(8, x + w + 8));
-        cy = Math.min(maxY, Math.max(8, y - 26));
-      }
-      companion.style.setProperty('--cx', Math.round(cx) + 'px');
-      companion.style.setProperty('--cy', Math.round(cy) + 'px');
-
-      if (state.mode === 'drive') {
-        var px = Math.max(4, Math.min(vp.width - 28, x + w / 2 - 9));
-        var py = Math.max(4, Math.min(vp.height - 28, y + h / 2 - 6));
-        pointer.style.setProperty('--px', Math.round(px) + 'px');
-        pointer.style.setProperty('--py', Math.round(py) + 'px');
-        pointer.style.opacity = '1';
-      } else {
-        pointer.style.opacity = '0';
-      }
-
-      if (state.mode === 'guide' && opts.guideLabel) {
-        guideLabel.textContent = opts.guideLabel;
-        var gx = Math.max(10, Math.min(vp.width - 170, x + w / 2 - 36));
-        var gy = y > 50 ? y - 40 : Math.min(vp.height - 42, y + h + 12);
-        guideMark.style.setProperty('--gx', Math.round(gx) + 'px');
-        guideMark.style.setProperty('--gy', Math.round(gy) + 'px');
-        guideMark.hidden = false;
-      }
-    }
-
-    function clearOverlay() {
-      clearHighlights();
-      guideMark.hidden = true;
-      pointer.style.opacity = '0';
-      state.currentTarget = null;
-      companion.style.removeProperty('--cx');
-      companion.style.removeProperty('--cy');
-    }
-
-    function resetApp() {
-      stage.removeAttribute('data-composer');
-      stage.removeAttribute('data-state');
-      $$('.is-target, .is-guide-target', stage).forEach(function (el) {
-        el.classList.remove('is-target', 'is-guide-target');
-      });
-      preview.hidden = true;
-      preview.classList.remove('is-open');
-      sentReply.hidden = true;
-      sentText.textContent = '';
-      confirmPill.hidden = true;
-      composerText.innerHTML = '<span class="composer-placeholder" data-composer-placeholder>Choose Reply, or ask OpenDive to write it for you.</span>';
-      answerBox.hidden = true;
-      answerText.textContent = '';
-      nowBox.hidden = true;
-      stepsBox.innerHTML = '';
-      recent.hidden = false;
-      recentText.textContent = 'Nothing running. Your apps are yours.';
-      setBanner('');
-      clearOverlay();
-    }
-
-    function renderStepStates(steps, activeIndex, mode) {
-      var nodes = $$('.od-step', stepsBox);
-      nodes.forEach(function (node, i) {
-        node.classList.remove('is-todo', 'is-active', 'is-done', 'is-wait');
-        var st = 'is-todo';
-        if (i < activeIndex) st = 'is-done';
-        else if (i === activeIndex) st = (node.dataset.kind === 'send' && mode !== 'dry-run' && stage.getAttribute('data-state') === 'waiting') ? 'is-wait' : 'is-active';
-        node.classList.add(st);
-      });
-      stepCount.textContent = (Math.min(activeIndex + 1, steps.length)) + ' / ' + steps.length;
-    }
-
-    function setStepDone(i) {
-      var node = $$('.od-step', stepsBox)[i];
-      if (node) {
-        node.classList.remove('is-todo', 'is-active', 'is-wait');
-        node.classList.add('is-done');
-      }
-    }
-
-    function renderSteps(task) {
-      stepsBox.innerHTML = '';
-      task.steps.forEach(function (step) {
-        var row = document.createElement('div');
-        row.className = 'od-step is-todo';
-        row.dataset.kind = step.kind;
-        row.innerHTML = '<span class="od-glyph" aria-hidden="true"></span>' +
-          '<span class="od-step-copy"><span class="od-step-title"></span><span class="od-step-cmd"></span></span>';
-        $('.od-step-title', row).textContent = step.title;
-        $('.od-step-cmd', row).textContent = step.cmd;
-        stepsBox.appendChild(row);
-      });
-    }
-
-    function setSegments() {
-      segs.forEach(function (seg) {
-        seg.classList.toggle('is-active', seg.getAttribute('data-seg') === state.mode);
-      });
-    }
-
-    function syncControls() {
-      taskTabs.forEach(function (btn) {
-        var active = btn.getAttribute('data-task') === state.task;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-      });
-      modeBtns.forEach(function (btn) {
-        var active = btn.getAttribute('data-mode') === state.mode;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-      });
-    }
-
-    function typeText(el, text, runId, done) {
-      if (reduceMotion) {
-        el.textContent = text;
-        done();
-        return;
-      }
-      var i = 0;
-      (function tick() {
-        if (runId !== state.runId) return;
-        i += 1;
-        el.textContent = text.slice(0, i);
-        if (i < text.length) later(tick, text.charAt(i - 1) === ' ' ? 26 : 17, runId);
-        else done();
-      })();
-    }
-
-    /* Run loop ------------------------------------------------------------- */
-    function start(nextTask, nextMode) {
-      if (nextTask) state.task = nextTask;
-      if (nextMode) state.mode = nextMode;
-      state.runId += 1;
-      var runId = state.runId;
-      clearRunTimers();
-      resetApp();
-      syncControls();
-      setSegments();
-
-      var task = TASKS[state.task];
-      var mode = state.mode;
-      var modeInfo = MODES[mode];
-      stage.setAttribute('data-task', state.task);
-      stage.setAttribute('data-mode', mode);
-      stage.setAttribute('data-state', 'running');
-      state.status = 'running';
-
-      readout.textContent = modeInfo.label;
-      modeNote.textContent = modeInfo.note;
-      if (modeHint) modeHint.textContent = modeInfo.hint;
-      askEl.textContent = task.ask;
-      askEl.classList.add('is-filled');
-      setStatus('Working', modeInfo.status);
-      announce('OpenDive preview started: ' + task.ask + ' In ' + modeInfo.label + ' mode.');
-
-      /* Guide never acts: explain and point. */
-      if (mode === 'guide') {
-        var gTarget = targetEl(task.guideTarget);
-        gTarget.classList.add('is-guide-target');
-        later(function () {
-          if (runId !== state.runId) return;
-          placeAt(task.guideTarget, { guideLabel: task.guideLabel });
-          setStatus('Guide', 'Guide');
-        }, reduceMotion ? 0 : 60, runId);
-        later(function () {
-          if (runId !== state.runId) return;
-          answerText.textContent = task.guideAnswer;
-          answerBox.hidden = false;
-          recent.hidden = true;
-          setStatus('Explained. You keep the mouse.', 'Guide');
-          setBanner('Guide only points and explains. Nothing was clicked or typed.');
-          stage.setAttribute('data-state', 'done');
-          state.status = 'done';
-          announce('Guide finished. ' + task.guideAnswer);
-        }, reduceMotion ? 60 : 620, runId);
-        return;
-      }
-
-      /* Dry-run plans and shows the target without posting input. */
-      if (mode === 'dry-run') {
-        renderSteps(task);
-        nowBox.hidden = false;
-        recent.hidden = true;
-        var di = 0;
-        var dryNext = function () {
-          if (runId !== state.runId) return;
-          if (di >= task.steps.length) {
-            $$('.od-step', stepsBox).forEach(function (n) {
-              n.classList.remove('is-todo', 'is-active', 'is-wait');
-              n.classList.add('is-done');
-            });
-            stepCount.textContent = task.steps.length + ' / ' + task.steps.length;
-            setStatus('Dry-run finished. Nothing was clicked or typed.', 'Ready');
-            awaitBanner(task.dryRecent, 'Dry-run: ' + task.steps.length + ' steps planned. Nothing was clicked or typed.', 'dry-run');
-            return;
-          }
-          var step = task.steps[di];
-          renderStepStates(task.steps, di, mode);
-          clearHighlights();
-          targetEl(step.target).classList.add('is-target');
-          placeAt(step.target);
-          later(function () {
-            if (runId !== state.runId) return;
-            di += 1;
-            dryNext();
-          }, 820, runId);
-        };
-        later(dryNext, 260, runId);
-        return;
-      }
-
-      /* Background and Drive actually act in the simulated app. */
-      renderSteps(task);
-      nowBox.hidden = false;
-      recent.hidden = true;
-      var idx = 0;
-
-      var nextStep = function () {
-        if (runId !== state.runId) return;
-        if (idx >= task.steps.length) {
-          finishActing(runId);
-          return;
-        }
-        var step = task.steps[idx];
-        stage.setAttribute('data-state', 'running');
-        renderStepStates(task.steps, idx, mode);
-        clearHighlights();
-        var el = targetEl(step.target);
-        el.classList.add('is-target');
-        placeAt(step.target);
-        setStatus('Working', 'Working');
-
-        later(function () {
-          if (runId !== state.runId) return;
-          if (mode === 'drive') {
-            pointer.classList.add('is-clicking');
-            later(function () { pointer.classList.remove('is-clicking'); }, 160, runId);
-          }
-
-          if (step.kind === 'reply') {
-            stage.setAttribute('data-composer', 'open');
-            later(function () {
-              if (runId !== state.runId) return;
-              setStepDone(idx);
-              idx += 1;
-              nextStep();
-            }, 520, runId);
-          } else if (step.kind === 'type') {
-            composerText.innerHTML = '';
-            placeAt('composer');
-            typeText(composerText, task.replyText, runId, function () {
-              if (runId !== state.runId) return;
-              later(function () {
-                if (runId !== state.runId) return;
-                setStepDone(idx);
-                idx += 1;
-                nextStep();
-              }, 380, runId);
-            });
-          } else if (step.kind === 'attachment') {
-            later(function () {
-              if (runId !== state.runId) return;
-              setStepDone(idx);
-              idx += 1;
-              nextStep();
-            }, 420, runId);
-          } else if (step.kind === 'preview') {
-            preview.hidden = false;
-            requestAnimationFrame(function () { preview.classList.add('is-open'); });
-            later(function () {
-              if (runId !== state.runId) return;
-              setStepDone(idx);
-              idx += 1;
-              finishActing(runId);
-            }, 700, runId);
-          } else if (step.kind === 'read') {
-            later(function () {
-              if (runId !== state.runId) return;
-              setStepDone(idx);
-              idx += 1;
-              finishActing(runId);
-            }, 760, runId);
-          } else if (step.kind === 'send') {
-            openConfirmation(runId, idx);
-          }
-        }, 300, runId);
-      };
-
-      var finishActing = function (id) {
-        if (id !== state.runId) return;
-        var t = TASKS[state.task];
-        if (t.answer) {
-          answerText.textContent = t.answer;
-          answerBox.hidden = false;
-        }
-        setStepDone(task.steps.length - 1);
-        stepCount.textContent = task.steps.length + ' / ' + task.steps.length;
-        clearHighlights();
-        nowBox.hidden = true;
-        recent.hidden = false;
-        recentText.textContent = t.recent;
-        setStatus(t.recent, 'Ready');
-        setBanner(t.completeBanner);
-        stage.setAttribute('data-state', 'done');
-        state.status = 'done';
-        announce(t.recent);
-      };
-
-      later(nextStep, 260, runId);
-    }
-
-    function awaitBanner(recentMsg, bannerText, kind) {
-      recent.hidden = false;
-      recentText.textContent = recentMsg;
-      setBanner(bannerText);
-      stage.setAttribute('data-state', 'done');
-      state.status = 'done';
-      announce(bannerText);
-    }
-
-    /* Confirmation gate ---------------------------------------------------- */
-    function openConfirmation(runId, stepIndex) {
-      var task = TASKS[state.task];
-      stage.setAttribute('data-state', 'waiting');
-      state.status = 'waiting';
-      setStatus('Waiting for you', 'Waiting for you');
-      confirmTitle.textContent = task.confirmTitle;
-      confirmDetail.textContent = task.confirmDetail;
-      confirmPill.hidden = false;
-      if (timerBar) {
-        timerBar.style.animation = 'none';
-        void timerBar.offsetWidth;
-        timerBar.style.animation = '';
-      }
-      renderStepStates(task.steps, stepIndex, state.mode);
-      announce(task.confirmTitle + ' ' + task.confirmDetail + ' Choose Send now or Cancel.');
-      try { confirmSend.focus({ preventScroll: true }); } catch (err) { confirmSend.focus(); }
-
-      clearTimeout(state.confirmTimer);
-      state.confirmTimer = setTimeout(function () {
-        if (runId === state.runId && state.status === 'waiting') {
-          cancelConfirmation(runId, 'Confirmation timed out. Nothing was sent.');
-        }
-      }, reduceMotion ? 12000 : 10000);
-    }
-
-    function cancelConfirmation(runId, bannerText) {
-      if (runId !== state.runId) return;
-      clearTimeout(state.confirmTimer);
-      confirmPill.hidden = true;
-      clearHighlights();
-      var task = TASKS[state.task];
-      nowBox.hidden = true;
-      recent.hidden = false;
-      recentText.textContent = task.cancelRecent;
-      setStatus('Nothing sent.', 'Ready');
-      setBanner(bannerText || 'Canceled. Nothing was sent.');
-      stage.setAttribute('data-state', 'stopped');
-      state.status = 'stopped';
-      if (task.answer) { /* no-op */ }
-      announce(bannerText || 'Canceled. Nothing was sent.');
-    }
-
-    function confirmSendNow() {
-      if (state.status !== 'waiting') return;
-      var runId = state.runId;
-      var task = TASKS[state.task];
-      clearTimeout(state.confirmTimer);
-      confirmPill.hidden = true;
-      clearHighlights();
-      if (state.mode === 'drive') {
-        pointer.classList.add('is-clicking');
-        setTimeout(function () { pointer.classList.remove('is-clicking'); }, 160);
-      }
-      $$('.od-step', stepsBox).forEach(function (n) {
-        n.classList.remove('is-todo', 'is-active', 'is-wait');
-        n.classList.add('is-done');
-      });
-      stepCount.textContent = task.steps.length + ' / ' + task.steps.length;
-      stage.removeAttribute('data-composer');
-      sentText.textContent = task.replyText;
-      sentReply.hidden = false;
-      nowBox.hidden = true;
-      recent.hidden = false;
-      recentText.textContent = task.recent;
-      setStatus('Sent.', 'Ready');
-      setBanner('Sent after you confirmed. In the real app, the safety gate asked first.');
-      stage.setAttribute('data-state', 'done');
-      state.status = 'done';
-      announce('Message sent after confirmation.');
-    }
-
-    function stopAll(reason) {
-      state.runId += 1;
-      clearRunTimers();
-      if (confirmPill) confirmPill.hidden = true;
-      clearHighlights();
-      nowBox.hidden = true;
-      recent.hidden = false;
-      recentText.textContent = 'Stopped. Nothing more will happen.';
-      setStatus('Stopped.', 'Ready');
-      setBanner(reason || 'Stopped. Esc was pressed twice.');
-      stage.setAttribute('data-state', 'stopped');
-      state.status = 'stopped';
-      announce('OpenDive stopped.');
-    }
-
-    function stopFromConfirmation() {
-      state.runId += 1;
-      clearRunTimers();
-      confirmPill.hidden = true;
-      clearHighlights();
-      var task = TASKS[state.task];
-      nowBox.hidden = true;
-      recent.hidden = false;
-      recentText.textContent = task.cancelRecent;
-      setStatus('Stopped. Nothing was sent.', 'Ready');
-      setBanner('Stopped. Pressing Esc twice cancels the run and releases held keys.');
-      stage.setAttribute('data-state', 'stopped');
-      state.status = 'stopped';
-      announce('OpenDive stopped with Esc.');
-    }
-
-    /* Controls ------------------------------------------------------------- */
-    taskTabs.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        state.autoplayed = true;
-        start(btn.getAttribute('data-task'), state.mode);
-      });
+  /* spotlight cards */
+  $$('.panel, .dl, .faq-list details, .mode-panel, .trio > div, .facts > div').forEach(function (c) {
+    c.classList.add('spot');
+    c.addEventListener('pointermove', function (e) {
+      var r = c.getBoundingClientRect();
+      c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      c.style.setProperty('--my', (e.clientY - r.top) + 'px');
     });
-    modeBtns.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        state.autoplayed = true;
-        start(state.task, btn.getAttribute('data-mode'));
-      });
-    });
-    if (replayBtn) {
-      replayBtn.addEventListener('click', function () {
-        state.autoplayed = true;
-        start(state.task, state.mode);
-      });
+  });
+
+  /* progress bar, hide-on-scroll header, parallax glows, hero fade */
+  var bar = document.createElement('div');
+  bar.className = 'progress';
+  document.body.appendChild(bar);
+  var header = document.querySelector('[data-header]');
+  var glowHosts = $$('.hero, #voice, #providers, #technology, #download');
+  var heroBox = document.querySelector('.hero > .box');
+  var lastY = window.scrollY, ticking = false;
+  function frame() {
+    ticking = false;
+    var y = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.setProperty('--p', max > 0 ? clamp(y / max, 0, 1).toFixed(4) : 0);
+    if (header) {
+      var down = y > lastY + 4, up = y < lastY - 4;
+      if (y < 160 || up) header.classList.remove('is-hidden');
+      else if (down) header.classList.add('is-hidden');
     }
-    confirmSend.addEventListener('click', confirmSendNow);
-    confirmCancel.addEventListener('click', function () {
-      cancelConfirmation(state.runId, 'Canceled. Nothing was sent.');
+    lastY = y;
+    var vh = window.innerHeight;
+    glowHosts.forEach(function (s) {
+      var r = s.getBoundingClientRect();
+      if (r.bottom < -200 || r.top > vh + 200) return;
+      s.style.setProperty('--py', ((r.top + r.height / 2 - vh / 2) * -0.16).toFixed(1) + 'px');
     });
-    preview.addEventListener('click', function () {
-      preview.classList.remove('is-open');
-      setTimeout(function () { preview.hidden = true; }, reduceMotion ? 0 : 220);
-    });
-
-    /* Esc twice stops everything. */
-    document.addEventListener('keydown', function (e) {
-      if (e.key !== 'Escape') return;
-      if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
-      var active = state.status === 'running' || state.status === 'waiting';
-      if (!active) return;
-      var now = Date.now();
-      if (now - state.lastEsc < 900) {
-        state.lastEsc = 0;
-        clearTimeout(state.escHintTimer);
-        if (state.status === 'waiting') stopFromConfirmation();
-        else stopAll('Stopped. Esc was pressed twice.');
-      } else {
-        state.lastEsc = now;
-        setBanner('Press Esc again within one second to stop.');
-        clearTimeout(state.escHintTimer);
-        state.escHintTimer = setTimeout(function () {
-          if (state.status === 'running' && banner.textContent === 'Press Esc again within one second to stop.') setBanner('');
-        }, 1000);
-      }
-    });
-
-    /* Reposition overlays on resize. */
-    var resizeTimer = null;
-    window.addEventListener('resize', function () {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () {
-        if (state.currentTarget && state.status !== 'idle') {
-          var t = TASKS[state.task];
-          var guide = state.mode === 'guide' ? { guideLabel: t.guideLabel } : {};
-          if (state.mode !== 'guide') {
-            var el = $( '.is-target', stage);
-            if (el) {
-              var vp = viewport.getBoundingClientRect();
-              if (el.getClientRects().length) { placeAt(state.currentTarget, {}); return; }
-            }
-          }
-          placeAt(state.currentTarget, guide);
-        }
-      }, 150);
-    });
-
-    /* Initial paint + autoplay once the stage is on screen. */
-    state.task = stage.getAttribute('data-task') || 'reply';
-    state.mode = stage.getAttribute('data-mode') || 'background';
-    readout.textContent = labelForMode(state.mode);
-    modeNote.textContent = (MODES[state.mode] || MODES.background).note;
-    if (modeHint) modeHint.textContent = (MODES[state.mode] || MODES.background).hint;
-    setSegments();
-    pointer.style.opacity = '0';
-    guideMark.hidden = true;
-    syncControls();
-
-    var playOnce = function () {
-      if (state.autoplayed) return;
-      state.autoplayed = true;
-      start(state.task, state.mode);
-    };
-    if ('IntersectionObserver' in window) {
-      var stageObserver = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            stageObserver.disconnect();
-            setTimeout(playOnce, reduceMotion ? 120 : 620);
-          }
-        });
-      }, { threshold: 0.25 });
-      stageObserver.observe(stage);
-    } else {
-      setTimeout(playOnce, 500);
+    if (heroBox) {
+      var t = clamp(y / (vh * 0.7), 0, 1);
+      heroBox.style.opacity = (1 - t * 0.7).toFixed(3);
+      heroBox.style.transform = 'translateY(' + (-t * 46).toFixed(1) + 'px) scale(' + (1 - t * 0.03).toFixed(4) + ')';
     }
   }
+  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });
+  window.addEventListener('resize', frame);
+  frame();
 })();
