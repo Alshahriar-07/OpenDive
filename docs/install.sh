@@ -1,10 +1,10 @@
 #!/bin/sh
 # Install OpenDive, the open-source voice and screen agent, in one line:
 #
-#   curl -fsSL https://walidboulanouar.github.io/opendive/install.sh | sh
+#   curl -fsSL https://opendive-ai.vercel.app/install.sh | sh
 #
 # macOS 14+: downloads OpenDive-macOS.dmg from the latest release of
-# https://github.com/walidboulanouar/opendive, checks it against SHA256SUMS from the same release, copies
+# https://github.com/Alshahriar-07/OpenDive, checks it against SHA256SUMS from the same release, copies
 # OpenDive.app to /Applications (or ~/Applications when /Applications is not
 # writable), clears the download quarantine flag on that app only, and opens it.
 # Linux: puts the AppImage in ~/.local/bin/opendive after the same check.
@@ -20,7 +20,7 @@
 #   OPENDIVE_OS, OPENDIVE_ARCH   override uname (tests)
 set -eu
 
-REPO='walidboulanouar/opendive'
+REPO='Alshahriar-07/OpenDive'
 DMG_NAME=OpenDive-macOS.dmg
 APPIMAGE_NAME=OpenDive-linux-x86_64.AppImage
 MSI_NAME=OpenDive-windows-x64.msi

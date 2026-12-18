@@ -13,7 +13,7 @@ clean Windows does not have.
 what the sources say. It fails unless the package has:
   - the launchers, the client, the brain's python.exe and LICENSE.txt, at
     their paths under the install folder;
-  - the Start menu entry "OpenDive" running opendive.cmd;
+  - the Start menu entry "Opendive" running bin\\opendive-desktop.exe;
   - bin\\ added to PATH;
   - the setup pages (license, progress, a last page naming the folder);
   - the upgrade code of every earlier release, so it upgrades in place.
@@ -41,6 +41,7 @@ REQUIRED_FILES = (
     "opendive-brain.cmd",
     "bin\\opendive-brain.cmd",
     "bin\\opendive-windows.exe",
+    "bin\\opendive-desktop.exe",
     "brain\\python\\python.exe",
     "LICENSE.txt",
 )
@@ -200,17 +201,17 @@ def problems(tables: dict[str, Table]) -> list[str]:
     if "Shortcut" not in tables:
         out.append("no Shortcut table: no Start menu entry")
     else:
-        launcher = shipped.get("opendive.cmd")
-        targets = {"[installfolder]opendive.cmd"} | ({f"[#{launcher}]".lower()} if launcher else set())
+        launcher = shipped.get("bin\\opendive-desktop.exe")
+        targets = {"[installfolder]bin\\opendive-desktop.exe"} | ({f"[#{launcher}]".lower()} if launcher else set())
         entry = [
             s
             for s in tables["Shortcut"]
             if s.get("Directory_") == "ProgramMenuFolder"
-            and _long(s.get("Name", "")) == "OpenDive"
+            and _long(s.get("Name", "")) == "Opendive"
             and s.get("Target", "").lower() in targets
         ]
         if not entry:
-            out.append("Shortcut table: no Start menu entry OpenDive running opendive.cmd")
+            out.append("Shortcut table: no Start menu entry Opendive running bin\\opendive-desktop.exe")
 
     if not any(
         re.fullmatch(r"[=+!*-]*PATH", e.get("Name", ""), re.IGNORECASE) and "[INSTALLFOLDER]bin" in e.get("Value", "")
@@ -229,7 +230,7 @@ def problems(tables: dict[str, Table]) -> list[str]:
         c.get("Source") == "WIXUI_EXITDIALOGOPTIONALTEXT" and "[INSTALLFOLDER]" in c.get("Target", "")
         for c in tables.get("CustomAction", [])
     ):
-        out.append("the last page does not say where OpenDive went (WIXUI_EXITDIALOGOPTIONALTEXT)")
+        out.append("the last page does not say where Opendive went (WIXUI_EXITDIALOGOPTIONALTEXT)")
 
     props = {p["Property"]: p["Value"] for p in tables.get("Property", [])}
     if props.get("UpgradeCode", "").upper() != UPGRADE_CODE:

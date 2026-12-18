@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://walidboulanouar.github.io/opendive/sitemap.xml
+Sitemap: https://opendive-ai.vercel.app/sitemap.xml

@@ -68,7 +68,7 @@ def test_windows_key_descriptions(monkeypatch, key, label):
     from opendive.act.keys import KEY_CODES
     from opendive.commands import parse_line
 
-    monkeypatch.setattr(events, "sys", SimpleNamespace(platform="win32"), raising=False)
+    monkeypatch.setattr(events._keys, "sys", SimpleNamespace(platform="win32"))
     down, up = events.plan_events(parse_line(f"press {key}"), None, events.HeldState())
     assert down.describe() == f"key_down({label})"
     assert up.describe() == f"key_up({label})"
@@ -79,7 +79,7 @@ def test_macos_key_descriptions_keep_quartz_codes_and_flags(monkeypatch):
     from opendive.act import events
     from opendive.commands import parse_line
 
-    monkeypatch.setattr(events, "sys", SimpleNamespace(platform="darwin"), raising=False)
+    monkeypatch.setattr(events._keys, "sys", SimpleNamespace(platform="darwin"))
     chord = events.plan_events(parse_line("press cmd+return"), None, events.HeldState())
     assert [e.describe() for e in chord] == [
         "key_down(cmd=0x37) flags=0x100000",

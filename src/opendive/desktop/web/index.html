@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Opendive</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="2.4"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h3M11 12h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="7" cy="17" r="2"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3.5"/><path d="M12 8V4.5M9 4.5h6"/><circle cx="9" cy="13.5" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="13.5" r="1" fill="currentColor" stroke="none"/><path d="M9.5 16.5h5"/></symbol>
+    <symbol id="i-cmd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 5 4-5 4M12 17h7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 19.5h18.4L12 4Z"/><path d="M12 10v4.5M12 17.2v.1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16 16 8M9 8h7v7"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M13.5 9.5l2 2"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
+    <symbol id="i-kbd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.1M10 10h.1M13.5 10h.1M17 10h.1M7 14h10"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v6c0 4.4 3 7.6 7.5 9 4.5-1.4 7.5-4.6 7.5-9V6L12 3Z"/><path d="m9 12 2.2 2.2L15 10"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h8M16 7h4M4 12h2M10 12h10M4 17h11M19 17h1"/><circle cx="14" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></symbol>
+    <symbol id="i-close-task" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-pointer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5 18.5 11l-6 1.8L9.8 19 5 3.5Z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-app" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0V8ZM12 16v5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10-4-4L4 16v4ZM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c3.2 3.4 4.8 6.6 4.8 9.7a4.8 4.8 0 0 1-9.6 0c0-3.1 1.6-6.3 4.8-9.7Z"/><path d="M12 21v-4"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Opendive</div>
+        <div class="brand-sub">Desktop</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Workspace</div>
+      <button class="nav-item active" data-view="chat" id="navChat">
+        <svg><use href="#i-chat"/></svg> Chat
+      </button>
+      <button class="nav-item" data-view="assistant" id="navAssistant">
+        <svg><use href="#i-spark"/></svg> Live
+      </button>
+      <button class="nav-item" data-view="workflows" id="navWorkflows">
+        <svg><use href="#i-clock"/></svg> Workflows
+      </button>
+      <button class="nav-item" data-view="mcp" id="navMcp">
+        <svg><use href="#i-plug"/></svg> MCP Server
+      </button>
+      <button class="nav-item" data-view="settings" id="navSettings">
+        <svg><use href="#i-settings"/></svg> Settings
+      </button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="conn start" id="connPill">
+        <span class="dot"></span>
+        <div class="conn-text">
+          <span class="conn-label" id="connLabel">Starting…</span>
+          <span class="conn-sub" id="connSub">Connecting to Opendive</span>
+        </div>
+      </div>
+      <div class="side-version"><span id="verTag">v1.1.0</span><span id="providerTag">—</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- ================================================================= Chat -->
+    <section class="view active" id="view-chat">
+      <div class="topbar">
+        <div>
+          <h1>Chat</h1>
+          <p class="subline">
+            <span id="chatSummary">Tell Opendive what to do on this PC</span>
+            <span id="chatModeChip" class="chip mono">dry run</span>
+          </p>
+        </div>
+        <div class="topbar-right">
+          <button class="btn sm ghost" id="chatClearBtn" title="Clear the chat history">
+            <svg><use href="#i-trash"/></svg>Clear chat
+          </button>
+        </div>
+      </div>
+      <div class="chat-wrap">
+        <div class="chat-scroll" id="chatScroll">
+          <div class="chat-empty" id="chatEmpty">
+            <div class="chat-empty-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c3.2 3.4 4.8 6.6 4.8 9.7a4.8 4.8 0 0 1-9.6 0c0-3.1 1.6-6.3 4.8-9.7Z"/><path d="M12 21v-4"/></svg></div>
+            <b>What should Opendive do?</b>
+            <span>Ask for a task on this PC, or describe a schedule and confirm it to create a workflow.</span>
+            <div class="chat-suggest" id="chatSuggest">
+              <button data-text="Open Settings and turn on Bluetooth">Open Settings and turn on Bluetooth</button>
+              <button data-text="Every day at 9:00 check my inbox">Every day at 9:00 check my inbox</button>
+              <button data-text="Every Monday at 8:30 summarize my week">Every Monday at 8:30 summarize my week</button>
+            </div>
+          </div>
+          <div class="chat-list" id="chatList"></div>
+        </div>
+        <div class="chat-composer">
+          <div class="composer">
+            <textarea id="chatInput" rows="1" placeholder="Ask Opendive to do something, or schedule it: “Every day at 9:00 check my inbox”" spellcheck="false"></textarea>
+            <div class="composer-bar">
+              <button class="btn soft-teal" id="chatMicBtn" title="Hold to talk, or press the talk shortcut">
+                <svg><use href="#i-mic"/></svg><span id="chatMicLabel">Hold to talk</span>
+              </button>
+              <button class="btn soft-accent" id="chatLiveBtn" title="Live Voice Mode: the microphone stays on until you press End Live">
+                <span class="mode-dot" style="width:6px;height:6px;border-radius:50%;background:currentColor"></span><span id="chatLiveLabel">Go Live</span>
+              </button>
+              <div class="spacer"></div>
+              <button class="btn danger" id="chatStopBtn" title="Stop now (Esc twice also stops)">
+                <svg><use href="#i-stop"/></svg>Stop
+              </button>
+              <button class="send-btn" id="chatSendBtn" title="Send (Enter)" aria-label="Send">
+                <svg><use href="#i-send"/></svg>
+              </button>
+            </div>
+            <div class="composer-foot">
+              <span class="chip" id="chatMicState" title="Live Voice Mode microphone state">Mic off</span>
+              <span class="state-line" id="chatStateLine"><span class="pulse"></span><span id="chatStateText">Starting</span></span>
+              <span>Schedule phrases create a workflow after you confirm.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ Assistant -->
+    <section class="view" id="view-assistant">
+      <div class="topbar">
+        <div>
+          <h1 id="greeting">Good evening</h1>
+          <p class="subline">
+            <span id="activeSummary">No provider configured</span>
+            <span id="modeChip" class="chip mono">dry run</span>
+            <span id="voiceChip" class="chip" style="display:none"></span>
+          </p>
+        </div>
+        <div class="topbar-right">
+          <div class="seg" id="modeSeg" role="group" aria-label="Control mode">
+            <button data-mode="dry-run" title="Plan every step, touch nothing"><span class="mode-dot"></span>Dry run</button>
+            <button data-mode="guide" title="Watch and guide, touch nothing"><span class="mode-dot"></span>Guide</button>
+            <button data-mode="drive" title="Real mouse and keyboard control"><span class="mode-dot"></span>Drive</button>
+          </div>
+          <button class="btn sm ghost" id="overlayToggle" title="Show or hide the floating overlay">
+            <svg><use href="#i-eye"/></svg><span id="overlayToggleText">Overlay on</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="assistant-grid">
+        <div class="col">
+          <div class="card screen-card">
+            <div class="card-head">
+              <div class="card-title"><svg><use href="#i-monitor"/></svg> Live screen</div>
+              <div class="card-meta" id="captureMeta">waiting for a frame</div>
+            </div>
+            <div class="screen-body">
+              <img id="previewImg" alt="Live screen preview">
+              <div class="screen-live" id="screenLive"><i></i> Live</div>
+              <div class="screen-empty" id="screenEmpty">
+                <svg><use href="#i-monitor"/></svg>
+                <b>Nothing captured yet</b>
+                <span>Opendive sends the screen to your model when you give it a task. The preview shows exactly what it sees.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="composer">
+            <textarea id="promptInput" rows="1" placeholder="Tell Opendive what to do on this computer…" spellcheck="false"></textarea>
+            <div class="composer-bar">
+              <button class="btn soft-teal" id="micBtn" title="Hold to talk, or press the talk shortcut">
+                <svg><use href="#i-mic"/></svg><span id="micLabel">Hold to talk</span>
+              </button>
+              <button class="btn soft-accent" id="liveBtn" title="Live Voice Mode: the microphone stays on until you press End Live">
+                <span class="mode-dot" style="width:6px;height:6px;border-radius:50%;background:currentColor"></span><span id="liveLabel">Go Live</span>
+              </button>
+              <div class="spacer"></div>
+              <button class="btn danger" id="stopBtn" title="Stop now (Esc twice also stops)">
+                <svg><use href="#i-stop"/></svg>Stop
+              </button>
+              <button class="send-btn" id="sendIconBtn" title="Send (Enter)" aria-label="Send">
+                <svg><use href="#i-send"/></svg>
+              </button>
+            </div>
+            <div class="composer-foot">
+              <span class="chip" id="micState" title="Live Voice Mode microphone state">Mic off</span>
+              <span class="state-line" id="stateLine"><span class="pulse"></span><span id="stateText">Starting</span></span>
+              <span><kbd class="k">Enter</kbd> send · <kbd class="k">Esc</kbd> <kbd class="k">Esc</kbd> stop</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="card activity-card">
+            <div class="card-head">
+              <div class="card-title"><svg><use href="#i-spark"/></svg> Activity</div>
+              <div class="card-meta" id="liveChip"></div>
+            </div>
+            <div class="livebar" id="liveBar">
+              <span class="eq"><i></i><i></i><i></i><i></i></span>
+              <span id="liveBarText">Live session active</span>
+            </div>
+            <div class="activity-list" id="activityList">
+              <div class="act-empty" id="activityEmpty">
+                <b>Ready when you are</b>
+                Type an instruction or hold the mic. Everything Opendive says and does shows up here, and on the floating overlay.
+              </div>
+            </div>
+          </div>
+
+          <div class="card tasks-card">
+            <div class="card-head">
+              <div class="card-title"><svg><use href="#i-check"/></svg> Tasks</div>
+              <div class="card-meta" id="taskCount">0</div>
+            </div>
+            <div class="task-list" id="taskList">
+              <div class="task-empty">No tasks yet.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ Workflows -->
+    <section class="view" id="view-workflows">
+      <div class="topbar">
+        <div>
+          <h1>Workflows</h1>
+          <p class="subline">Scheduled tasks that run on this PC while Opendive is open.</p>
+        </div>
+        <div class="topbar-right">
+          <button class="btn sm primary" id="wfNewBtn"><svg><use href="#i-plus"/></svg>New workflow</button>
+        </div>
+      </div>
+      <div class="page-scroll">
+        <div class="note-box warn"><svg><use href="#i-info"/></svg><div>Workflows run only while Opendive is open on this PC. If the PC is off or Opendive is closed at a scheduled time, the run is missed. With “Catch up missed runs” on, it runs once when Opendive starts again.</div></div>
+        <div class="wf-list" id="wfList"></div>
+        <div class="card wf-history-card">
+          <div class="card-head">
+            <div class="card-title"><svg><use href="#i-clock"/></svg> Recent runs</div>
+            <div class="card-meta" id="wfRunCount"></div>
+          </div>
+          <div class="wf-runs" id="wfRuns"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== MCP -->
+    <section class="view" id="view-mcp">
+      <div class="topbar">
+        <div>
+          <h1>MCP Server</h1>
+          <p class="subline">Let other AI apps use Opendive on this PC through the Model Context Protocol.</p>
+        </div>
+        <div class="topbar-right"><span id="mcpStatusChip" class="chip">…</span></div>
+      </div>
+      <div class="page-scroll" id="mcpContent"></div>
+    </section>
+
+    <!-- ============================================================= Settings -->
+    <section class="view" id="view-settings">
+      <div class="settings-head">
+        <div>
+          <h1>Settings</h1>
+          <p>Changes apply immediately to the running session.</p>
+        </div>
+        <span class="saved-tag" id="savedTag"><svg width="12" height="12"><use href="#i-check"/></svg> Saved</span>
+      </div>
+      <div class="settings-layout">
+        <nav class="settings-nav" id="settingsNav"></nav>
+        <div class="settings-content" id="settingsContent"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- confirmation dialog -->
+<div class="modal-layer" id="confirmLayer">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-icon"><svg><use href="#i-shield"/></svg></div>
+    <h3 id="confirmTitle">Opendive asks before it acts</h3>
+    <p id="confirmText">Opendive wants to do something sensitive.</p>
+    <div class="modal-summary" id="confirmSummary"></div>
+    <div class="modal-timer"><i id="confirmTimer"></i></div>
+    <div class="modal-actions">
+      <button class="btn" id="confirmDeny">Deny</button>
+      <button class="btn primary" id="confirmApprove">Approve</button>
+    </div>
+    <div class="modal-note">If you do nothing, the action is denied. <kbd class="k">Esc</kbd> to deny · <kbd class="k">Enter</kbd> to approve.</div>
+  </div>
+</div>
+
+<!-- workflow editor -->
+<div class="modal-layer" id="wfLayer">
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="wfTitle">
+    <div class="modal-icon"><svg><use href="#i-clock"/></svg></div>
+    <h3 id="wfTitle">New workflow</h3>
+    <div class="wf-form" id="wfForm"></div>
+    <div class="modal-actions">
+      <button class="btn" id="wfCancel">Cancel</button>
+      <button class="btn primary" id="wfSave">Save workflow</button>
+    </div>
+  </div>
+</div>
+
+<!-- generic dialog -->
+<div class="modal-layer" id="dialogLayer">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-icon" id="dialogIcon"><svg><use href="#i-shield"/></svg></div>
+    <h3 id="dialogTitle"></h3>
+    <p id="dialogText"></p>
+    <div class="modal-note" id="dialogNote" style="display:none"></div>
+    <div class="modal-actions">
+      <button class="btn" id="dialogCancel">Cancel</button>
+      <button class="btn primary" id="dialogOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script>window.__errs = []; window.addEventListener('error', function (e) { window.__errs.push(String(e.message || e)); }); window.addEventListener('unhandledrejection', function (e) { window.__errs.push(String(e.reason)); });</script>
+<script src="/assets/app.js"></script>
+</body>
+</html>

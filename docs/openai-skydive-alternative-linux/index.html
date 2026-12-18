@@ -2,24 +2,33 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>OpenAI Skydive alternative for Linux (Dec 2026)</title>
-<meta name="description" content="Looking for an OpenAI Skydive alternative on Linux? OpenAI Skydive is macOS only. Opensky has a Linux download today. OpenDive runs on macOS, and Linux is in preview (AppImage). Facts as of 15 Dec 2026.">
-<link rel="canonical" href="https://walidboulanouar.github.io/opendive/openai-skydive-alternative-linux/">
+<meta name="description" content="OpenAI Skydive is macOS only. Opensky has a Linux download today; OpenDive has a Linux preview (AppImage). Facts as of 15 Dec 2026.">
+<link rel="canonical" href="https://opendive-ai.vercel.app/openai-skydive-alternative-linux/">
 <meta name="robots" content="index, follow">
+<meta name="theme-color" content="#08090a">
+<meta name="color-scheme" content="dark">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="OpenDive">
 <meta property="og:title" content="OpenAI Skydive alternative for Linux (Dec 2026)">
 <meta property="og:description" content="What runs on Linux today, and what does not yet. Facts as of 15 Dec 2026.">
-<meta property="og:url" content="https://walidboulanouar.github.io/opendive/openai-skydive-alternative-linux/">
-<meta property="og:image" content="https://walidboulanouar.github.io/opendive/og.png">
+<meta property="og:url" content="https://opendive-ai.vercel.app/openai-skydive-alternative-linux/">
+<meta property="og:image" content="https://opendive-ai.vercel.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OpenDive — Talk to your Mac. It gets to work.">
 <meta property="article:modified_time" content="2026-12-15">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://walidboulanouar.github.io/opendive/og.png">
+<meta name="twitter:title" content="OpenAI Skydive alternative for Linux (Dec 2026)">
+<meta name="twitter:description" content="What runs on Linux today, and what does not yet. Facts as of 15 Dec 2026.">
+<meta name="twitter:image" content="https://opendive-ai.vercel.app/og.png">
+<meta name="twitter:image:alt" content="OpenDive — Talk to your Mac. It gets to work.">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="preload" href="../assets/fonts/geist-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../style.css">
+<script>document.documentElement.classList.add('js');</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -28,11 +37,11 @@
       "@type": "Article",
       "headline": "OpenAI Skydive alternative for Linux",
       "description": "OpenAI Skydive is macOS only. Opensky has a Linux download today. OpenDive runs on macOS 14 or later, with a Linux preview from v0.2.0.",
-      "url": "https://walidboulanouar.github.io/opendive/openai-skydive-alternative-linux/",
+      "url": "https://opendive-ai.vercel.app/openai-skydive-alternative-linux/",
       "datePublished": "2026-12-15",
-      "dateModified": "2026-12-15",
-      "image": "https://walidboulanouar.github.io/opendive/og.png",
-      "publisher": { "@type": "Organization", "name": "OpenDive", "url": "https://walidboulanouar.github.io/opendive/" }
+      "dateModified": "2026-12-17",
+      "image": "https://opendive-ai.vercel.app/og.png",
+      "publisher": { "@type": "Organization", "name": "OpenDive", "url": "https://opendive-ai.vercel.app/" }
     },
     {
       "@type": "FAQPage",
@@ -53,31 +62,58 @@
 }
 </script>
 </head>
-<body>
-<header class="top">
-  <div class="wrap">
+<body class="page-article">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header" data-header>
+  <div class="container header-inner">
     <a class="brand" href="../" aria-label="OpenDive home">
-      <img class="light" src="../assets/opendive-logo-light.png" alt="OpenDive" width="107" height="24">
-      <img class="dark" src="../assets/opendive-logo-dark.png" alt="OpenDive" width="107" height="24">
+      <img class="brand-mark" src="../assets/opendive-icon-128.png" alt="" width="32" height="32">
+      <span class="brand-word">OpenDive</span>
     </a>
-    <nav aria-label="Main">
-      <a href="../opendive-vs-openai-skydive/">Vs OpenAI Skydive</a>
-      <a href="../best-openai-skydive-alternatives/">Alternatives</a>
+    <nav class="desktop-nav" aria-label="Primary">
+      <a href="../#product">Product</a>
+      <a href="../#modes">Modes</a>
+      <a href="../#how-it-works">How it works</a>
+      <a href="../#technology">Technology</a>
+      <a href="../#compare">Compare</a>
+    </nav>
+    <div class="header-actions">
+      <a class="header-github" href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .6a11.4 11.4 0 0 0-3.6 22.2c.57.1.78-.25.78-.55v-2.1c-3.17.69-3.84-1.34-3.84-1.34-.52-1.31-1.26-1.66-1.26-1.66-1.03-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.74 2.66 1.24 3.31.95.1-.73.4-1.24.72-1.52-2.53-.29-5.2-1.27-5.2-5.64 0-1.25.45-2.27 1.17-3.07-.12-.29-.51-1.45.11-3.02 0 0 .96-.31 3.14 1.17a10.9 10.9 0 0 1 5.72 0c2.18-1.48 3.14-1.17 3.14-1.17.62 1.57.23 2.73.11 3.02.73.8 1.17 1.82 1.17 3.07 0 4.38-2.67 5.35-5.22 5.63.41.36.78 1.06.78 2.14v3.05c0 .3.2.66.79.55A11.4 11.4 0 0 0 12 .6Z"/></svg>
+        <span>GitHub</span>
+      </a>
+      <a class="btn btn-primary btn-sm header-cta" href="../#install">Install</a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu" data-menu-toggle>
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+  <div class="mobile-nav" id="mobile-nav" data-mobile-nav>
+    <nav class="container mobile-nav-inner" aria-label="Mobile">
+      <a href="../#product">Product</a>
+      <a href="../#modes">Modes</a>
+      <a href="../#how-it-works">How it works</a>
+      <a href="../#technology">Technology</a>
+      <a href="../#compare">Compare</a>
       <a href="../what-leaves-your-computer/">Privacy</a>
-      <a class="nav-gh" href="https://github.com/walidboulanouar/opendive">GitHub</a>
+      <div class="mobile-nav-actions">
+        <a class="btn btn-primary" href="../#install">Install OpenDive</a>
+        <a class="btn btn-secondary" href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">View on GitHub</a>
+      </div>
     </nav>
   </div>
 </header>
 
-<main>
-<article class="wrap">
+<main id="main">
+<article class="wrap article">
   <h1>OpenAI Skydive alternative for Linux</h1>
   <p class="dateline">Updated 15 Dec 2026. Every fact on this page is as of that date.</p>
 
   <div class="verdict">
     <strong>On Linux today: Opensky</strong>
     <p>OpenAI Skydive launched for macOS only. Of the open-source alternatives, <a href="https://github.com/saadkamal/opensky">Opensky</a> has a Linux download today (MIT licensed, voice or text).</p>
-    <p><b>OpenDive on Linux is a preview.</b> It runs on macOS 14 or later, and v0.2.0 adds a Linux preview: an AppImage for X11 and Wayland (<a href="https://github.com/walidboulanouar/opendive/releases">releases</a>). It still needs more testing on real machines, so expect rough edges.</p>
+    <p><b>OpenDive on Linux is a preview.</b> It runs on macOS 14 or later, and v0.2.0 adds a Linux preview: an AppImage for X11 and Wayland (<a href="https://github.com/Alshahriar-07/OpenDive/releases">releases</a>). It still needs more testing on real machines, so expect rough edges.</p>
   </div>
 
   <h2>What runs on Linux today</h2>
@@ -102,7 +138,7 @@
   <h3>Is there an OpenAI Skydive alternative for Linux?</h3>
   <p>Yes. Opensky, open source under MIT, has a Linux download today. OpenAI Skydive itself launched for macOS only.</p>
   <h3>Does OpenDive run on Linux?</h3>
-  <p>In preview. OpenDive runs on macOS 14 or later, and v0.2.0 adds a Linux preview: an AppImage for X11 and Wayland (<a href="https://github.com/walidboulanouar/opendive/releases">releases</a>). It still needs more testing on real machines.</p>
+  <p>In preview. OpenDive runs on macOS 14 or later, and v0.2.0 adds a Linux preview: an AppImage for X11 and Wayland (<a href="https://github.com/Alshahriar-07/OpenDive/releases">releases</a>). It still needs more testing on real machines.</p>
   <h3>Does OpenAI Skydive run on Linux?</h3>
   <p>Not at launch. OpenAI Skydive launched on 14 Dec 2026 in the ChatGPT desktop app for macOS on Apple silicon. Windows is pending.</p>
   <h3>Can I build my own computer-use agent on Linux?</h3>
@@ -113,17 +149,56 @@
 
   <div class="cta">
     <p>Trying OpenDive on Linux? Star it on GitHub and report what you find.</p>
-    <a class="btn" href="https://github.com/walidboulanouar/opendive">Star on GitHub</a>
+    <a class="btn" href="https://github.com/Alshahriar-07/OpenDive">Star on GitHub</a>
   </div>
 </article>
 </main>
 
-<footer>
-  <nav class="wrap guides" aria-label="Guides"><a href="../best-openai-skydive-alternatives/">Best OpenAI Skydive alternatives</a> · <a href="../opendive-vs-openai-skydive/">OpenDive vs OpenAI Skydive</a> · <a href="../opendive-vs-opensky/">OpenDive vs Opensky</a> · <a href="../openai-skydive-alternative-windows/">For Windows</a> · <a href="../openai-skydive-alternative-linux/">For Linux</a> · <a href="../openai-skydive-alternative-france-eu/">France and the EU</a> · <a href="../what-leaves-your-computer/">What leaves your computer</a></nav>
-  <div class="wrap">
-    <span>OpenDive is open source under the MIT license. Not affiliated with OpenAI, Opensky, Anthropic or Google. Facts as of 15 Dec 2026.</span>
-    <span><a href="https://github.com/walidboulanouar/opendive">GitHub</a> · <a href="../llms.txt">llms.txt</a> · <a href="../sitemap.xml">Sitemap</a></span>
+<footer class="site-footer">
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a class="brand" href="../" aria-label="OpenDive home">
+        <img class="brand-mark" src="../assets/opendive-icon-128.png" alt="" width="32" height="32">
+        <span class="brand-word">OpenDive</span>
+      </a>
+      <p>The open-source desktop agent for macOS. It sees your screen, hears your voice and acts in your apps.</p>
+      <p class="footer-fine">OpenDive is by Eagox Studio. Open source under the MIT license.</p>
+    </div>
+    <div class="footer-cols">
+      <div class="footer-col">
+        <h3>Product</h3>
+        <a href="../#product">Interactive demo</a>
+        <a href="../#modes">Modes</a>
+        <a href="../#how-it-works">How it works</a>
+        <a href="../#technology">Technology</a>
+        <a href="../#install">Install</a>
+      </div>
+      <div class="footer-col">
+        <h3>Compare</h3>
+        <a href="../best-openai-skydive-alternatives/">Best alternatives</a>
+        <a href="../opendive-vs-openai-skydive/">vs OpenAI Skydive</a>
+        <a href="../opendive-vs-opensky/">vs Opensky</a>
+        <a href="../openai-skydive-alternative-windows/">For Windows</a>
+        <a href="../openai-skydive-alternative-linux/">For Linux</a>
+        <a href="../openai-skydive-alternative-france-eu/">France and the EU</a>
+      </div>
+      <div class="footer-col">
+        <h3>Resources</h3>
+        <a href="../what-leaves-your-computer/">What leaves your computer</a>
+        <a href="../release-notes/v0.3.0.md">Release notes 0.3.0</a>
+        <a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../sitemap.xml">Sitemap</a>
+      </div>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>&copy; 2026 OpenDive. Not affiliated with OpenAI, Anthropic or Google.</span>
+    <span>Facts as of 15 December 2026. macOS 14+ on Apple silicon; Windows and Linux in preview.</span>
   </div>
 </footer>
+
+
+<script src="../site.js" defer></script>
 </body>
 </html>

@@ -1565,6 +1565,8 @@ def build_parser() -> argparse.ArgumentParser:
         "OPENDIVE_DECIDER / OPENDIVE_STT or --decider / --stt), never just because its key is set",
     )
     serve.set_defaults(func=cmd_serve)
+    desk = sub.add_parser("desktop", help="run the OpenDive Windows desktop app")
+    desk.set_defaults(func=cmd_desktop)
     speech = sub.add_parser("speech-model", help="on-device speech-to-text: download, check or remove the model")
     speech.add_argument("action", choices=["install", "status", "remove"])
     speech.add_argument(
@@ -1928,6 +1930,13 @@ def cmd_mcp(args):
 
     run(args.http)
 
+
+
+def cmd_desktop(args: argparse.Namespace) -> int:
+    """Run the native Windows desktop app (window, overlay, hidden brain)."""
+    from .desktop.app import main as desktop_main
+
+    return desktop_main()
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)

@@ -14,7 +14,7 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package
-      Name="OpenDive"
+      Name="Opendive"
       Manufacturer="Eagox Studio"
       Version="$(var.Version)"
       UpgradeCode="8CE23E8A-4ACA-422D-93C7-FC73103F1D20"
@@ -30,8 +30,11 @@
     <Property Id="ARPHELPLINK" Value="https://github.com/walidboulanouar/opendive/issues" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="OpenDive" />
+      <Directory Id="INSTALLFOLDER" Name="Opendive" />
     </StandardDirectory>
+
+    <Icon Id="OpendiveIcon" SourceFile="$(var.StageDir)\assets\opendive.ico" />
+    <Property Id="ARPPRODUCTICON" Value="OpendiveIcon" />
 
     <!-- Everything build-msi.ps1 staged: bin\, brain\, opendive.cmd, opendive-brain.cmd, LICENSE.txt. -->
     <ComponentGroup Id="Staged" Directory="INSTALLFOLDER">
@@ -49,9 +52,10 @@
     <StandardDirectory Id="ProgramMenuFolder">
       <Component Id="StartMenuEntry" Guid="3F6C1B7A-9D2E-4E51-A8C4-6B0F2D9E7C13">
         <Shortcut Id="OpenDiveStart"
-                  Name="OpenDive"
-                  Description="Start the OpenDive brain and give it tasks"
-                  Target="[INSTALLFOLDER]opendive.cmd"
+                  Name="Opendive"
+                  Description="Opendive — your AI agent for Windows"
+                  Target="[INSTALLFOLDER]bin\opendive-desktop.exe"
+                  Icon="OpendiveIcon"
                   WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKCU" Key="Software\OpenDive" Name="StartMenuEntry" Type="integer" Value="1" KeyPath="yes" />
       </Component>
@@ -68,7 +72,7 @@
     <ui:WixUI Id="WixUI_Minimal" />
     <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
     <SetProperty Id="WIXUI_EXITDIALOGOPTIONALTEXT"
-                 Value="OpenDive is installed in [INSTALLFOLDER]. Start it from the Start menu: OpenDive."
+                 Value="Opendive is installed in [INSTALLFOLDER]. Start it from the Start menu: Opendive."
                  After="CostFinalize"
                  Sequence="ui" />
   </Package>

@@ -33,7 +33,7 @@ param(
   [ValidatePattern('^[0-9a-fA-F]{64}$')] [string] $PythonSha256 = "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38",
   # A full Python of the same major.minor that runs pip (CI: actions/setup-python).
   [string] $HostPython = "python",
-  [string] $Version = "0.3.0",
+  [string] $Version = "1.1.0",
   [string] $WixVersion = "5.0.2"
 )
 
@@ -59,16 +59,21 @@ $CargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME ".c
 $PreviousRustFlags = $env:RUSTFLAGS
 try {
   $env:RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$Root=opendive --remap-path-prefix=$CargoHome=cargo"
-  cargo build --locked --release --manifest-path (Join-Path $Root "clients\Cargo.toml") -p opendive-windows --bin opendive-windows
+  cargo build --locked --release --manifest-path (Join-Path $Root "clients\Cargo.toml") -p opendive-windows --bin opendive-windows --bin opendive-desktop --bin opendive-portable
   if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
 } finally {
   $env:RUSTFLAGS = $PreviousRustFlags
 }
 Copy-Item -LiteralPath (Join-Path $Root "clients\target\release\opendive-windows.exe") -Destination (Join-Path $Stage "bin")
+# The windowless desktop launcher: the Start menu entry runs it, and it starts
+# the bundled Python with the desktop app module.
+Copy-Item -LiteralPath (Join-Path $Root "clients\target\release\opendive-desktop.exe") -Destination (Join-Path $Stage "bin")
 Copy-Item -LiteralPath (Join-Path $Root "assets\opendive-cursor.cur") -Destination (Join-Path $Stage "assets")
 Copy-Item -LiteralPath (Join-Path $Root "assets\opendive.ico") -Destination (Join-Path $Stage "assets")
 & $HostPython -I (Join-Path $Root "scripts\ci\check_msi.py") imports (Join-Path $Stage "bin\opendive-windows.exe")
 if ($LASTEXITCODE -ne 0) { throw "the client needs a Visual C++ runtime DLL (see above)" }
+& $HostPython -I (Join-Path $Root "scripts\ci\check_msi.py") imports (Join-Path $Stage "bin\opendive-desktop.exe")
+if ($LASTEXITCODE -ne 0) { throw "the desktop launcher needs a Visual C++ runtime DLL (see above)" }
 
 Write-Host "2/4 python.org embeddable Python $PythonVersion, checked and signed"
 $PythonUrl = "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-embed-amd64.zip"
@@ -172,7 +177,10 @@ if ($LASTEXITCODE -ne 0) { throw "cannot create the build venv" }
 $Pip = Join-Path $BuildVenv "Scripts\python.exe"
 $Common = @("-I", "-m", "pip", "install", "--disable-pip-version-check", "--no-cache-dir", "--no-compile",
   "--no-warn-script-location", "--no-deps")
-$Locked = @("--require-hashes", "--only-binary", ":all:", "--index-url", "https://pypi.org/simple", "-r", $Lock)
+# --require-hashes pins every downloaded file to the lock's SHA-256. Wheels are
+# preferred; proxy-tools (needed by pywebview) is only published as an sdist,
+# so it is built here from its hashed source archive.
+$Locked = @("--require-hashes", "--prefer-binary", "--index-url", "https://pypi.org/simple", "-r", $Lock)
 & $Pip @Common @Locked
 if ($LASTEXITCODE -ne 0) { throw "pip could not install the locked wheels into the build venv" }
 # The venv holds the same locked set: every dependency's own requirements are met.
@@ -295,7 +303,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $Tools "wix.exe"))) {
   if ($LASTEXITCODE -ne 0) { throw "cannot install WiX $WixVersion" }
 }
 $Wix = Join-Path $Tools "wix.exe"
-$Msi = Join-Path $Out "OpenDive-$Version-x64.msi"
+$Msi = Join-Path $Out "Opendive-$Version-x64.msi"
 # The UI extension (license, progress and last pages), pinned to the WiX
 # version, in a cache under out\ (wix reads .wix\extensions in the current
 # folder) so no extension from this machine's global cache is used.
@@ -313,7 +321,7 @@ try {
 
 Write-Host "5/5 EXE installer (WiX Burn $WixVersion)"
 $BalExt = "WixToolset.BootstrapperApplications.wixext/$WixVersion"
-$Exe = Join-Path $Out "OpenDive-$Version-x64.exe"
+$Exe = Join-Path $Out "Opendive-$Version-Installer.exe"
 $Icon = Join-Path $Root "assets\opendive.ico"
 Push-Location -LiteralPath $Out
 try {
@@ -326,10 +334,46 @@ try {
   Pop-Location
 }
 
+# Portable executable: the portable launcher with the whole staged app folder
+# (bin, brain, assets) appended as a zip plus a 16-byte footer (length + magic).
+Write-Host "6/6 portable executable"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$Zip = Join-Path $Out "portable-payload.zip"
+if (Test-Path -LiteralPath $Zip) { Remove-Item -LiteralPath $Zip -Force }
+[System.IO.Compression.ZipFile]::CreateFromDirectory($Stage, $Zip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+$Portable = Join-Path $Out "Opendive-$Version-x64.exe"
+Copy-Item -LiteralPath (Join-Path $Root "clients\target\release\opendive-portable.exe") -Destination $Portable -Force
+$ZipBytes = [IO.File]::ReadAllBytes($Zip)
+$Stream = [IO.File]::Open($Portable, [IO.FileMode]::Append)
+try {
+  $Stream.Write($ZipBytes, 0, $ZipBytes.Length)
+  $LenBytes = [BitConverter]::GetBytes([uint64]$ZipBytes.Length)
+  $Stream.Write($LenBytes, 0, 8)
+  $Magic = [Text.Encoding]::ASCII.GetBytes("ODPORT1`0")
+  $Stream.Write($Magic, 0, 8)
+} finally {
+  $Stream.Close()
+}
+Remove-Item -LiteralPath $Zip -Force
+
 $Hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Msi).Hash
 $ExeHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Exe).Hash
+$PortableHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Portable).Hash
 Write-Host "built $Msi"
 Write-Host "sha256 $Hash"
+# Keep the release files in the repository's release/windows/ folder too.
+$ReleaseDir = Join-Path $Root "release\windows"
+New-Item -ItemType Directory -Force -Path $ReleaseDir | Out-Null
+# Release file names use the short version: Opendive-v1.1-Installer.exe, Opendive-v1.1-x64.exe.
+$ShortVersion = $Version -replace '^(\d+\.\d+)\..*$', '$1'
+$ReleaseExe = Join-Path $ReleaseDir "Opendive-v$ShortVersion-Installer.exe"
+$ReleasePortable = Join-Path $ReleaseDir "Opendive-v$ShortVersion-x64.exe"
+Copy-Item -LiteralPath $Exe -Destination $ReleaseExe -Force
+Copy-Item -LiteralPath $Portable -Destination $ReleasePortable -Force
 Write-Host "built $Exe"
 Write-Host "sha256 $ExeHash"
+Write-Host "built $Portable"
+Write-Host "sha256 $PortableHash"
+Write-Host "copied $ReleaseExe"
+Write-Host "copied $ReleasePortable"
 Write-Host "Not signed and not published. Install for a test with: `"$Exe`""

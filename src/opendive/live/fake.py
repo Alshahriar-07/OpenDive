@@ -25,6 +25,12 @@ FIXTURE_SCRIPT: list[list[tuple[str, dict]]] = [
     [("act", {"lines": ['click @"second result"']}), ("check", {"question": "Is the second result opened?"})],
 ]
 
+# `fake:talk`: twelve spoken commands in a row, each answered with a short
+# message. Used to test that Live Voice Mode keeps listening after every turn.
+TALK_SCRIPT: list[list[tuple[str, dict]]] = [
+    [("say", {"text": f"Command {n} done"})] for n in range(1, 13)
+]
+
 
 class FakeLiveBackend:
     max_fps = 1.0
@@ -35,7 +41,8 @@ class FakeLiveBackend:
     def __init__(self, model: str = "fixture", *, script=None, silence_ms: int = 300, think_s: float = 0.0):
         self.model = model or "fixture"
         self.name = f"fake:{self.model}"
-        self.script = list(script if script is not None else FIXTURE_SCRIPT)
+        default = TALK_SCRIPT if self.model == "talk" else FIXTURE_SCRIPT
+        self.script = list(script if script is not None else default)
         self.silence_s = silence_ms / 1000
         self.think_s = think_s
         self.q: asyncio.Queue[LiveEvent] = asyncio.Queue()
@@ -78,6 +85,8 @@ class FakeLiveBackend:
         for name, args in calls:
             self._calls += 1
             await self.q.put(LiveEvent("tool_call", call_id=f"call_{self._calls}", name=name, args=dict(args)))
+        # Like a realtime model: a short spoken reply, then the turn ends.
+        await self.q.put(LiveEvent("transcript_out", text="Done."))
         await self.q.put(LiveEvent("turn_complete"))
 
     async def send_frame(self, frame: Frame, note: str = "") -> bool:

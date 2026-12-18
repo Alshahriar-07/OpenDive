@@ -2,151 +2,945 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenDive: the open-source alternative to OpenAI Skydive</title>
-<meta name="description" content="OpenDive is a free, open-source (MIT) alternative to OpenAI Skydive for macOS. Talk to your computer and it sees the screen and clicks, types and scrolls in your apps, with any model: OpenAI, Anthropic, Gemini, OpenRouter or a local model.">
-<link rel="canonical" href="https://walidboulanouar.github.io/opendive/">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Opendive — your open-source AI desktop assistant for Windows</title>
+<meta name="description" content="Opendive is a free, open-source AI desktop assistant for Windows 10/11 x64. Chat, speak, run scheduled workflows, connect over MCP and let it act in your apps with the model you choose.">
+<link rel="canonical" href="https://opendive-ai.vercel.app/">
 <meta name="robots" content="index, follow">
+<meta name="theme-color" content="#08090a">
+<meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="OpenDive">
-<meta property="og:title" content="OpenDive: the open-source alternative to OpenAI Skydive">
-<meta property="og:description" content="Talk to your computer. OpenDive sees the screen and acts in your apps. Free, MIT, any model, macOS 14+.">
-<meta property="og:url" content="https://walidboulanouar.github.io/opendive/">
-<meta property="og:image" content="https://walidboulanouar.github.io/opendive/og.png">
+<meta property="og:title" content="Opendive — your open-source AI desktop assistant for Windows">
+<meta property="og:description" content="A Windows-first desktop assistant that sees your screen, hears your voice and acts in your apps. Any chosen model, safety checks in code, no telemetry.">
+<meta property="og:url" content="https://opendive-ai.vercel.app/">
+<meta property="og:image" content="https://opendive-ai.vercel.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Opendive — your open-source AI desktop assistant for Windows">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://walidboulanouar.github.io/opendive/og.png">
+<meta name="twitter:title" content="Opendive — your open-source AI desktop assistant for Windows">
+<meta name="twitter:description" content="A Windows-first desktop assistant that sees your screen, hears your voice and acts in your apps. Any chosen model, safety checks in code, no telemetry.">
+<meta name="twitter:image" content="https://opendive-ai.vercel.app/og.png">
+<meta name="twitter:image:alt" content="Opendive — your open-source AI desktop assistant for Windows">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/geist-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="demo.css">
+<script>document.documentElement.classList.add('js');</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "SoftwareApplication",
-      "@id": "https://walidboulanouar.github.io/opendive/#app",
-      "name": "OpenDive",
-      "description": "Open-source alternative to OpenAI Skydive. You talk to your computer and it sees the screen and acts (clicks, types, scrolls) in your apps. Works with OpenAI, Anthropic, Google Gemini, OpenRouter or a local model (Ollama, LM Studio).",
-      "url": "https://walidboulanouar.github.io/opendive/",
-      "sameAs": ["https://github.com/walidboulanouar/opendive"],
-      "downloadUrl": "https://github.com/walidboulanouar/opendive",
+      "@id": "https://opendive-ai.vercel.app/#app",
+      "name": "Opendive",
+      "description": "Open-source, Windows-first AI desktop assistant. It sees the screen, takes voice or text instructions, runs scheduled workflows, exposes an MCP server and acts in your apps with the model you choose.",
+      "url": "https://opendive-ai.vercel.app/",
+      "sameAs": ["https://github.com/Alshahriar-07/OpenDive"],
+      "downloadUrl": "https://github.com/Alshahriar-07/OpenDive/releases",
+      "codeRepository": "https://github.com/Alshahriar-07/OpenDive",
       "applicationCategory": "UtilitiesApplication",
-      "operatingSystem": "macOS 14 or later (Apple silicon)",
-      "license": "https://opensource.org/licenses/MIT",
+      "operatingSystem": "Windows 10/11 x64",
+      "license": "https://www.gnu.org/licenses/gpl-3.0.html",
       "isAccessibleForFree": true,
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "publisher": { "@type": "Organization", "name": "Eagox Studio" },
       "featureList": [
-        "Voice and text control of your Mac",
-        "Sees the screen and clicks, types and scrolls in your apps",
-        "Any model: OpenAI, Anthropic, Google Gemini, OpenRouter, Ollama, LM Studio",
-        "Background mode: acts inside an app without moving your mouse pointer",
-        "MCP server so Claude Code, Codex and Cursor can drive it",
-        "Confirmation before sending messages, deleting, buying or paying, enforced in code on your Mac",
-        "Press Esc twice to stop everything",
-        "No telemetry"
+        "Windows 10/11 x64 desktop app (v1.1.0)",
+        "Chat workspace with SQLite history and task cards",
+        "Persistent workflows: intervals, daily or weekday schedules, one-time runs and catch-up",
+        "MCP server with per-client tokens, permission presets and audit log",
+        "Dynamic Island and cursor overlay",
+        "Dry run (default), Guide and Drive modes; Drive requires explicit consent",
+        "Pluggable models: OpenRouter, OpenAI, Anthropic, Google Gemini, DeepSeek, Vercel AI Gateway, local Ollama, LM Studio, vLLM, OpenAI-compatible and ChatGPT plan via Codex CLI",
+        "Confirmation before risky actions and Esc twice or Ctrl+Alt+End to stop",
+        "API keys encrypted with Windows DPAPI; no telemetry"
       ],
-      "dateModified": "2026-12-15"
+      "dateModified": "2026-12-18"
     },
     {
       "@type": "WebSite",
-      "@id": "https://walidboulanouar.github.io/opendive/#site",
+      "@id": "https://opendive-ai.vercel.app/#site",
       "name": "OpenDive",
-      "url": "https://walidboulanouar.github.io/opendive/"
+      "url": "https://opendive-ai.vercel.app/",
+      "publisher": { "@id": "https://opendive-ai.vercel.app/#publisher" }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://opendive-ai.vercel.app/#publisher",
+      "name": "Eagox Studio",
+      "url": "https://opendive-ai.vercel.app/"
     }
   ]
 }
 </script>
 </head>
-<body>
-<header class="top">
-  <div class="wrap">
+<body class="page-home">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header" data-header>
+  <div class="container header-inner">
     <a class="brand" href="./" aria-label="OpenDive home">
-      <img class="light" src="assets/opendive-logo-light.png" alt="OpenDive" width="107" height="24">
-      <img class="dark" src="assets/opendive-logo-dark.png" alt="OpenDive" width="107" height="24">
+      <img class="brand-mark" src="assets/opendive-icon-128.png" alt="" width="32" height="32">
+      <span class="brand-word">OpenDive</span>
     </a>
-    <nav aria-label="Main">
-      <a href="opendive-vs-openai-skydive/">Vs OpenAI Skydive</a>
-      <a href="best-openai-skydive-alternatives/">Alternatives</a>
+    <nav class="desktop-nav" aria-label="Primary">
+      <a href="#product">Product</a>
+      <a href="#modes">Modes</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#technology">Technology</a>
+      <a href="#compare">Compare</a>
+    </nav>
+    <div class="header-actions">
+      <a class="header-github" href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .6a11.4 11.4 0 0 0-3.6 22.2c.57.1.78-.25.78-.55v-2.1c-3.17.69-3.84-1.34-3.84-1.34-.52-1.31-1.26-1.66-1.26-1.66-1.03-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.74 2.66 1.24 3.31.95.1-.73.4-1.24.72-1.52-2.53-.29-5.2-1.27-5.2-5.64 0-1.25.45-2.27 1.17-3.07-.12-.29-.51-1.45.11-3.02 0 0 .96-.31 3.14 1.17a10.9 10.9 0 0 1 5.72 0c2.18-1.48 3.14-1.17 3.14-1.17.62 1.57.23 2.73.11 3.02.73.8 1.17 1.82 1.17 3.07 0 4.38-2.67 5.35-5.22 5.63.41.36.78 1.06.78 2.14v3.05c0 .3.2.66.79.55A11.4 11.4 0 0 0 12 .6Z"/></svg>
+        <span>GitHub</span>
+      </a>
+      <a class="btn btn-primary btn-sm header-cta" href="#install">Install</a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu" data-menu-toggle>
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+  <div class="mobile-nav" id="mobile-nav" data-mobile-nav>
+    <nav class="container mobile-nav-inner" aria-label="Mobile">
+      <a href="#product">Product</a>
+      <a href="#modes">Modes</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#technology">Technology</a>
+      <a href="#compare">Compare</a>
       <a href="what-leaves-your-computer/">Privacy</a>
-      <a class="nav-gh" href="https://github.com/walidboulanouar/opendive">GitHub</a>
+      <div class="mobile-nav-actions">
+        <a class="btn btn-primary" href="#install">Install OpenDive</a>
+        <a class="btn btn-secondary" href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">View on GitHub</a>
+      </div>
     </nav>
   </div>
 </header>
 
-<main>
-  <section class="hero wrap">
-    <h1>The open-source alternative to OpenAI Skydive</h1>
-    <p class="lede">Talk to your Mac. OpenDive sees the screen and clicks, types and scrolls in your apps, with any model you choose.</p>
-    <a class="btn" href="https://github.com/walidboulanouar/opendive">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z"/></svg>
-      Star on GitHub
-    </a>
-    <p class="stars"><a href="https://github.com/walidboulanouar/opendive/stargazers">1,200+ GitHub stars in its first day</a>&nbsp;(as of 15 Dec 2026)</p>
-    <div class="hero-media">
-      
+<main id="main">
+
+  <section class="hero" id="product" aria-labelledby="hero-title">
+    <div class="container hero-copy" data-reveal>
+      <h1 id="hero-title">Talk to your PC.<br><span>It gets to work.</span></h1>
+      <p class="hero-lede">Opendive is an open-source AI desktop assistant for Windows. It sees your screen, hears your voice and acts in your apps. Chat or speak a task, schedule recurring workflows and keep working. Choose the model you pay for, or run one that stays on your own PC.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="#install">Install Opendive</a>
+        <a class="btn btn-secondary btn-lg" href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">View source on GitHub</a>
+      </div>
+      <p class="hero-note">Free and open source under GPL-3.0. Windows 10/11 x64 · v1.1.0.</p>
+    </div>
+
+    <div class="container stage-wrap" data-reveal style="--delay: 160ms">
+      <div class="demo-bar">
+        <div class="demo-bar-group" role="group" aria-label="Choose a demo task">
+          <span class="demo-label">Try a task</span>
+          <div class="demo-tabs" data-task-tabs>
+            <button type="button" class="demo-tab is-active" data-task="reply" aria-pressed="true">Reply and send</button>
+            <button type="button" class="demo-tab" data-task="attachment" aria-pressed="false">Open attachment</button>
+            <button type="button" class="demo-tab" data-task="summary" aria-pressed="false">Summarize thread</button>
+          </div>
+        </div>
+        <div class="demo-bar-group demo-bar-end">
+          <div class="mode-picker" role="group" aria-label="Choose an agent mode" data-mode-picker>
+            <button type="button" class="mode-btn is-active" data-mode="dry-run" aria-pressed="true">Dry-run</button>
+            <button type="button" class="mode-btn" data-mode="background" aria-pressed="false">Background</button>
+            <button type="button" class="mode-btn" data-mode="drive" aria-pressed="false">Drive</button>
+            <button type="button" class="mode-btn" data-mode="guide" aria-pressed="false">Guide</button>
+          </div>
+          <button type="button" class="demo-replay" data-demo-replay aria-label="Replay demo">Replay</button>
+        </div>
+      </div>
+
+      <div class="stage" data-demo data-task="reply" data-mode="dry-run" data-state="idle" tabindex="0" aria-label="Interactive preview of Opendive on Windows. Choose a task and mode above, then press Replay. Nothing here leaves this page.">
+        <div class="stage-titlebar">
+          <div class="window-lights" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span class="stage-title">Opendive on Windows — interactive preview</span>
+          <span class="stage-readout"><i></i><span data-readout>Dry-run</span></span>
+        </div>
+
+        <div class="stage-canvas">
+          <div class="stage-viewport" data-viewport>
+            <div class="mail-app" data-app>
+              <div class="mail-sidebar" aria-hidden="true">
+                <div class="mail-sidebar-title">Mail</div>
+                <div class="mail-side-item is-selected"><span>Inbox</span><b>2</b></div>
+                <div class="mail-side-item"><span>Drafts</span></div>
+                <div class="mail-side-item"><span>Sent</span></div>
+                <div class="mail-side-item"><span>Archive</span></div>
+                <div class="mail-sidebar-foot">
+                  <span class="rest-pointer" data-rest-pointer aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 3.5 19 12l-6.2 1.4L10 20 5 3.5Z" fill="#f2f4f7" stroke="#0a0b0c" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                  </span>
+                  <span>Your pointer</span>
+                </div>
+              </div>
+              <div class="mail-main">
+                <div class="mail-topbar">
+                  <div>
+                    <div class="mail-subject">Launch review — final copy</div>
+                    <div class="mail-meta">Inbox · 2 messages</div>
+                  </div>
+                  <div class="mail-actions" aria-hidden="true">
+                    <span class="ghost-btn">Archive</span>
+                    <span class="ghost-btn">Later</span>
+                  </div>
+                </div>
+                <div class="mail-thread" data-thread>
+                  <div class="mail-message" data-target="thread">
+                    <div class="mail-avatar">MC</div>
+                    <div class="mail-body">
+                      <div class="mail-from"><strong>Maya Chen</strong><span>09:42</span></div>
+                      <p>The final copy is in. I moved the launch date to 18 December and tightened the opening paragraph. Can you confirm the attachment looks right before we send it to the team?</p>
+                      <div class="mail-attachment" data-target="attachment">
+                        <div class="file-icon" aria-hidden="true">PDF</div>
+                        <div class="file-meta">
+                          <strong>launch-review.pdf</strong>
+                          <span>2 pages · 184 KB</span>
+                        </div>
+                        <button type="button" class="mail-open-btn" data-demo-open-attachment tabindex="-1">Open</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mail-message mail-message-reply" data-target="reply">
+                    <div class="mail-avatar mail-avatar-alt">OD</div>
+                    <div class="mail-body">
+                      <div class="mail-from"><strong>Reply to Maya</strong><span>Draft</span></div>
+                      <button type="button" class="reply-trigger" data-reply-trigger tabindex="-1">Reply</button>
+                      <div class="composer" data-target="composer">
+                        <div class="composer-text" data-composer-text><span class="composer-placeholder" data-composer-placeholder>Choose Reply, or ask OpenDive to write it for you.</span></div>
+                        <div class="composer-foot">
+                          <span class="composer-tools" aria-hidden="true">Aa · Attach</span>
+                          <span class="send-btn" data-target="send">Send</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="sent-reply" data-sent-reply hidden>
+                    <div class="mail-avatar mail-avatar-alt">OD</div>
+                    <div class="mail-body">
+                      <div class="mail-from"><strong>You, with OpenDive</strong><span>Just now</span></div>
+                      <p data-sent-text></p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="attachment-preview" data-attachment-preview hidden aria-hidden="true">
+                <div class="preview-sheet">
+                  <div class="preview-head"><strong>launch-review.pdf</strong><span>Page 1 of 2</span></div>
+                  <div class="preview-line w-60"></div>
+                  <div class="preview-line w-90"></div>
+                  <div class="preview-line w-80"></div>
+                  <div class="preview-block"><span>Launch date</span><strong>18 December</strong></div>
+                  <div class="preview-line w-70"></div>
+                  <div class="preview-line w-40"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-mark" data-guide-mark aria-hidden="true">
+              <span data-guide-label>Reply</span>
+            </div>
+
+            <img class="companion" data-companion src="assets/opendive-cursor.svg" alt="" width="40" height="40" aria-hidden="true">
+            <div class="agent-pointer" data-agent-pointer aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 3.5 19 12l-6.2 1.4L10 20 5 3.5Z" fill="#f2f4f7" stroke="#0a0b0c" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            </div>
+
+            <div class="confirm-pill" data-confirm hidden role="group" aria-label="Confirmation required">
+              <div class="confirm-copy">
+                <strong data-confirm-title>Send this message?</strong>
+                <span data-confirm-detail>OpenDive will send 1 reply to Maya Chen.</span>
+              </div>
+              <div class="confirm-actions">
+                <button type="button" class="confirm-cancel" data-confirm-cancel>Cancel</button>
+                <button type="button" class="confirm-send" data-confirm-send>Send now</button>
+              </div>
+              <div class="confirm-timer" aria-hidden="true"><i></i></div>
+            </div>
+
+            <div class="stage-banner" data-stage-banner hidden></div>
+          </div>
+
+          <aside class="od-popover" aria-label="OpenDive popover preview">
+            <div class="od-head">
+              <div class="od-brand">
+                <img src="assets/opendive-cursor.svg" alt="" width="18" height="18">
+                <strong>OpenDive</strong>
+              </div>
+              <div class="od-status"><i></i><span data-od-status>Ready</span></div>
+            </div>
+            <div class="od-ask">
+              <span class="od-mic" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+              </span>
+              <span class="od-ask-text" data-od-ask>Ask OpenDive to do something</span>
+            </div>
+            <div class="od-hint">
+              <span>Hold <kbd>Ctrl+Alt+Q</kbd> to talk from any app</span>
+              <span class="od-instant">Instant: “scroll down”</span>
+            </div>
+            <div class="od-live">
+              <div class="od-live-copy">
+                <strong>Live</strong>
+                <span>Talk while it watches and acts</span>
+              </div>
+              <span class="od-switch" aria-hidden="true"><i></i></span>
+            </div>
+            <div class="od-segments" aria-hidden="true">
+              <span data-seg="dry-run">Dry-run</span>
+              <span data-seg="background">Background</span>
+              <span data-seg="drive">Drive</span>
+              <span data-seg="guide">Guide</span>
+            </div>
+            <p class="od-mode-note" data-od-mode-note>Plans the input and shows where it would go. Nothing is clicked or typed.</p>
+            <div class="od-activity">
+              <div class="od-answer" data-od-answer hidden>
+                <span class="od-section-label">Answer</span>
+                <p data-od-answer-text></p>
+              </div>
+              <div class="od-now" data-od-now hidden>
+                <div class="od-now-head">
+                  <span class="od-section-label">Now</span>
+                  <span class="od-step-count" data-od-step-count>1 / 4</span>
+                </div>
+                <div class="od-steps" data-od-steps></div>
+              </div>
+              <div class="od-recent" data-od-recent>
+                <span class="od-section-label">Recent</span>
+                <p class="od-recent-empty">Nothing running. Your apps are yours.</p>
+              </div>
+            </div>
+            <div class="od-foot">
+              <span data-od-foot-left>Ready when you are</span>
+              <span>No telemetry</span>
+            </div>
+          </aside>
+        </div>
+
+        <div class="stage-bottombar">
+          <span class="stage-hint"><kbd>Esc</kbd><kbd>Esc</kbd> Stop everything</span>
+          <span class="stage-hint stage-hint-mode" data-stage-mode-hint>Dry-run: plans only, nothing is posted</span>
+          <span class="stage-hint stage-hint-fine">Demo only. No email is sent.</span>
+        </div>
+        <div class="sr-only" aria-live="polite" data-demo-live></div>
+      </div>
     </div>
   </section>
 
-  <section class="wrap">
-    <h2 id="install">Install</h2>
-    <p>You need macOS 14 or later on Apple silicon, the Command Line Tools and Python 3.11+ (or <a href="https://docs.astral.sh/uv/">uv</a>). Xcode is not needed.</p>
-<pre><code><span class="c"># 1. Command Line Tools, if you do not have them</span>
-xcode-select --install
-
-<span class="c"># 2. Get OpenDive and build it (Python brain + OpenDive.app)</span>
-git clone https://github.com/walidboulanouar/opendive
-cd opendive
-make app
-
-<span class="c"># 3. Open it</span>
-open app/build/OpenDive.app</code></pre>
-    <p>Onboarding asks for three macOS permissions, lets you pick a model and paste its key (saved in your login Keychain), then runs a dry run that shows where it would click and clicks nothing. No key yet? Pick <b>Demo</b>, a scripted model that needs no key and no network.</p>
-
-    <h2>Why OpenDive</h2>
-    <ul>
-      <li><b>Any model.</b> OpenAI, Anthropic, Google Gemini, OpenRouter, or a local model with Ollama or LM Studio. OpenAI Skydive works only with OpenAI's model.</li>
-      <li><b>Free.</b> MIT licensed. You pay only your own model API usage, or nothing with a local model. Skydive needs a ChatGPT Pro plan ($100+ a month) or a Business Premium seat.</li>
-      <li><b>Background mode.</b> Acts inside an app without moving your mouse pointer, so you keep working.</li>
-      <li><b>Safety checks in code.</b> A confirmation before sending messages, deleting, buying or paying is enforced on your Mac, not left to the model. Press Esc twice to stop everything.</li>
-      <li><b>You know what it sends.</b> OpenDive shows what it sends and to which model, you can limit capture to the one app you pick, and there is no telemetry. <a href="what-leaves-your-computer/">What leaves your computer</a>.</li>
-      <li><b>Other agents can drive it.</b> An MCP server lets Claude Code, Codex and Cursor use it.</li>
-      <li><b>Tested.</b> Over 300 automated tests; dependencies pinned to exact versions.</li>
-    </ul>
-
-    <h2>Since launch</h2>
-    <p class="muted small">As of 15 Dec 2026.</p>
-    <ul class="facts">
-      <li><b>1,200+ stars</b>on GitHub in its first day</li>
-      <li><b>190+ forks</b>in its first day</li>
-      <li><b>50+ pull requests</b>from the community</li>
-      <li><b>330,000+ views</b>on the launch post on X</li>
-    </ul>
-    <p>OpenDive was built in about 30 minutes on launch night, using Skydive itself. It runs on macOS 14 or later on Apple silicon today; Windows and Linux are in preview (<a href="https://github.com/walidboulanouar/opendive/releases">releases</a>).</p>
-
-    <h2>Read next</h2>
-    <ul class="links">
-      <li><a href="best-openai-skydive-alternatives/">Best OpenAI Skydive alternatives</a><br><span class="muted small">Verdict, comparison table and FAQ, dated 15 Dec 2026.</span></li>
-      <li><a href="opendive-vs-openai-skydive/">OpenDive vs OpenAI Skydive</a><br><span class="muted small">Models, price, platforms, region limits and safety, side by side.</span></li>
-      <li><a href="opendive-vs-opensky/">OpenDive vs Opensky</a><br><span class="muted small">The two open-source OpenAI Skydive alternatives, compared.</span></li>
-      <li><a href="openai-skydive-alternative-windows/">OpenAI Skydive alternative for Windows</a> and <a href="openai-skydive-alternative-linux/">for Linux</a><br><span class="muted small">What runs there today. OpenDive runs on macOS, with Windows and Linux in preview.</span></li>
-      <li><a href="openai-skydive-alternative-france-eu/">OpenAI Skydive alternative in France and the EU</a><br><span class="muted small">No Business Premium seat needed, and data can stay on your Mac.</span></li>
-      <li><a href="what-leaves-your-computer/">What leaves your computer</a><br><span class="muted small">Frames, audio and accessibility text, per provider.</span></li>
-    </ul>
-
-    <div class="cta">
-      <p>If OpenDive is useful to you, star it on GitHub. It helps other people find it.</p>
-      <a class="btn" href="https://github.com/walidboulanouar/opendive">Star on GitHub</a>
+  <section class="proof-strip" aria-label="OpenDive at a glance">
+    <div class="container proof-grid">
+      <div class="proof-item" data-reveal>
+        <span class="proof-label">License</span>
+        <strong>GPL-3.0, open source</strong>
+        <p>Every line is public. Build it yourself or run the local v1.1.0 Windows build.</p>
+      </div>
+      <div class="proof-item" data-reveal style="--delay: 60ms">
+        <span class="proof-label">Models</span>
+        <strong>Any model you choose</strong>
+        <p>OpenRouter, OpenAI, Anthropic, Gemini, DeepSeek, Vercel AI Gateway, local, or your ChatGPT plan.</p>
+      </div>
+      <div class="proof-item" data-reveal style="--delay: 120ms">
+        <span class="proof-label">Privacy</span>
+        <strong>Local when you want</strong>
+        <p>Use a local planner and the offline decision model. Keys stay encrypted with Windows DPAPI.</p>
+      </div>
+      <div class="proof-item" data-reveal style="--delay: 180ms">
+        <span class="proof-label">Telemetry</span>
+        <strong>None</strong>
+        <p>Nothing is sent to Opendive. Logs, chat, workflows and MCP audit records stay on your PC.</p>
+      </div>
     </div>
   </section>
+
+  <section class="section modes-section" id="modes" aria-labelledby="modes-title">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <h2 id="modes-title">Ways to let it work.</h2>
+        <p>Some tasks need a plan. Some need a hand. Choose how much Opendive is allowed to do before it starts. The desktop app defaults to Dry run; Drive requires explicit permission.</p>
+      </div>
+
+      <div class="mode-layout">
+        <div class="mode-tabs" role="tablist" aria-label="Agent modes" data-mode-tabs data-reveal>
+          <button type="button" class="mode-tab is-active" role="tab" id="mode-tab-dry-run" aria-selected="true" aria-controls="mode-panel-dry-run" data-mode-tab="dry-run" tabindex="0">
+            <strong>Dry-run</strong>
+            <span>Watch the plan on your real screen. Nothing is clicked.</span>
+          </button>
+          <button type="button" class="mode-tab" role="tab" id="mode-tab-background" aria-selected="false" aria-controls="mode-panel-background" data-mode-tab="background" tabindex="-1">
+            <strong>Background</strong>
+            <span>Engine and headless client: acts on a bound app without moving your pointer.</span>
+          </button>
+          <button type="button" class="mode-tab" role="tab" id="mode-tab-drive" aria-selected="false" aria-controls="mode-panel-drive" data-mode-tab="drive" tabindex="-1">
+            <strong>Drive</strong>
+            <span>Uses your real mouse and keyboard after explicit consent.</span>
+          </button>
+          <button type="button" class="mode-tab" role="tab" id="mode-tab-guide" aria-selected="false" aria-controls="mode-panel-guide" data-mode-tab="guide" tabindex="-1">
+            <strong>Guide</strong>
+            <span>Explains, points and draws. You keep the mouse.</span>
+          </button>
+        </div>
+
+        <div class="mode-panels" data-reveal style="--delay: 100ms">
+          <div class="mode-panel is-active" role="tabpanel" id="mode-panel-dry-run" aria-labelledby="mode-tab-dry-run" data-mode-panel="dry-run">
+            <div class="mode-panel-copy">
+              <span class="panel-label">Dry-run · desktop default</span>
+              <h3>See every move before it happens.</h3>
+              <p>Opendive plans the input and shows the target on your screen. Nothing is posted to your PC, so you can check a task before letting it act. The desktop app starts with Dry run and Drive consent off.</p>
+              <dl class="mode-facts">
+                <div><dt>Your pointer</dt><dd>Untouched</dd></div>
+                <div><dt>If you touch the mouse or keyboard</dt><dd>The current command stops</dd></div>
+                <div><dt>Best for</dt><dd>Trying a request on your real screen first</dd></div>
+              </dl>
+            </div>
+            <div class="mode-viz mode-viz-dry" aria-hidden="true">
+              <div class="viz-window">
+                <div class="viz-bar"><i></i><i></i><i></i></div>
+                <div class="viz-line"></div>
+                <div class="viz-line short"></div>
+                <div class="viz-target">Reply</div>
+                <div class="viz-field"><span></span></div>
+              </div>
+              <img class="viz-drop" src="assets/opendive-cursor.svg" alt="" width="42" height="42">
+              <div class="viz-pointer"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 3.5 19 12l-6.2 1.4L10 20 5 3.5Z" fill="#f2f4f7" stroke="#0a0b0c" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+              <span class="viz-tag">Plans only. Nothing is clicked.</span>
+            </div>
+          </div>
+
+          <div class="mode-panel" role="tabpanel" id="mode-panel-background" aria-labelledby="mode-tab-background" data-mode-panel="background" hidden>
+            <div class="mode-panel-copy">
+              <span class="panel-label">Background · engine and headless</span>
+              <h3>It works on one app while you keep working.</h3>
+              <p>Background mode is implemented in the engine and the headless <code>opendive-windows</code> client, which requires <code>--private</code> for a bound app. The v1.1.0 desktop mode picker offers Dry run, Guide and Drive.</p>
+              <dl class="mode-facts">
+                <div><dt>Your pointer</dt><dd>Never moves</dd></div>
+                <div><dt>If you touch the mouse or keyboard</dt><dd>You keep working in other apps</dd></div>
+                <div><dt>Best for</dt><dd>Headless or bound-app tasks while you use other windows</dd></div>
+              </dl>
+            </div>
+            <div class="mode-viz mode-viz-background" aria-hidden="true">
+              <div class="viz-window">
+                <div class="viz-bar"><i></i><i></i><i></i></div>
+                <div class="viz-line"></div>
+                <div class="viz-line short"></div>
+                <div class="viz-target">Reply</div>
+                <div class="viz-field"><span></span></div>
+              </div>
+              <img class="viz-drop" src="assets/opendive-cursor.svg" alt="" width="42" height="42">
+              <div class="viz-pointer is-resting"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 3.5 19 12l-6.2 1.4L10 20 5 3.5Z" fill="#f2f4f7" stroke="#0a0b0c" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+              <span class="viz-tag">Pointer stays put. The bound app still gets the work.</span>
+            </div>
+          </div>
+
+          <div class="mode-panel" role="tabpanel" id="mode-panel-drive" aria-labelledby="mode-tab-drive" data-mode-panel="drive" hidden>
+            <div class="mode-panel-copy">
+              <span class="panel-label">Drive · explicit consent required</span>
+              <h3>Your real mouse and keyboard, handled.</h3>
+              <p>Drive moves the actual pointer, clicks and types through Windows <code>SendInput</code>. It requires <strong>Allow mouse and keyboard control</strong> and the Drive consent dialog. Move the mouse or type and you take over at once.</p>
+              <dl class="mode-facts">
+                <div><dt>Your pointer</dt><dd>Moves with Opendive</dd></div>
+                <div><dt>If you touch the mouse or keyboard</dt><dd>You take over; the command stops and held keys are released</dd></div>
+                <div><dt>Best for</dt><dd>Apps that need real pointer events</dd></div>
+              </dl>
+            </div>
+            <div class="mode-viz mode-viz-drive" aria-hidden="true">
+              <div class="viz-window">
+                <div class="viz-bar"><i></i><i></i><i></i></div>
+                <div class="viz-line"></div>
+                <div class="viz-line short"></div>
+                <div class="viz-target">Reply</div>
+                <div class="viz-field"><span></span></div>
+              </div>
+              <img class="viz-drop" src="assets/opendive-cursor.svg" alt="" width="42" height="42">
+              <div class="viz-pointer"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 3.5 19 12l-6.2 1.4L10 20 5 3.5Z" fill="#f2f4f7" stroke="#0a0b0c" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+              <span class="viz-tag">Pointer moves. Your input wins the moment you take over.</span>
+            </div>
+          </div>
+
+          <div class="mode-panel" role="tabpanel" id="mode-panel-guide" aria-labelledby="mode-tab-guide" data-mode-panel="guide" hidden>
+            <div class="mode-panel-copy">
+              <span class="panel-label">Guide</span>
+              <h3>Show me where, and how.</h3>
+              <p>Guide answers “how do I…?” out loud, flies the companion to the right spot and can circle, highlight or draw an arrow. It refuses every acting command: Guide never clicks or types.</p>
+              <dl class="mode-facts">
+                <div><dt>Your pointer</dt><dd>Never moves</dd></div>
+                <div><dt>If you touch the mouse or keyboard</dt><dd>Nothing to interrupt; you are meant to follow along</dd></div>
+                <div><dt>Best for</dt><dd>Learning a shortcut or finding a buried control</dd></div>
+              </dl>
+            </div>
+            <div class="mode-viz mode-viz-guide" aria-hidden="true">
+              <div class="viz-window">
+                <div class="viz-bar"><i></i><i></i><i></i></div>
+                <div class="viz-line"></div>
+                <div class="viz-line short"></div>
+                <div class="viz-target">Reply</div>
+                <div class="viz-field"><span></span></div>
+              </div>
+              <img class="viz-drop" src="assets/opendive-cursor.svg" alt="" width="42" height="42">
+              <div class="viz-pointer is-resting"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 3.5 19 12l-6.2 1.4L10 20 5 3.5Z" fill="#f2f4f7" stroke="#0a0b0c" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+              <span class="viz-tag">Points and explains. You do the clicking.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section safety-section" id="safety" aria-labelledby="safety-title">
+    <div class="container safety-layout">
+      <div class="safety-copy" data-reveal>
+        <h2 id="safety-title">It asks before anything you cannot undo.</h2>
+        <p class="section-lede">Safety is enforced in code on your PC, not suggested to a model and hoped for. Opendive pauses for you before sending a message or email, deleting, buying or paying, entering credentials, quitting an app, or closing a window or tab. Confirmations are on by default and the default safety checker is the offline local heuristic.</p>
+        <ul class="guarantee-list">
+          <li>
+            <span class="guarantee-mark" aria-hidden="true"></span>
+            <div><strong>Confirmation lives in the safety gate.</strong><p>Every command passes through it. Risky actions wait for your answer; a missing answer means no.</p></div>
+          </li>
+          <li>
+            <span class="guarantee-mark" aria-hidden="true"></span>
+            <div><strong>Esc twice or Ctrl+Alt+End stops everything.</strong><p>Stop the current task immediately and release held keys and mouse buttons, in every mode.</p></div>
+          </li>
+          <li>
+            <span class="guarantee-mark" aria-hidden="true"></span>
+            <div><strong>Your input wins.</strong><p>Moving the mouse or typing takes over in Drive and Dry run. Background is left to the engine and headless client.</p></div>
+          </li>
+          <li>
+            <span class="guarantee-mark" aria-hidden="true"></span>
+            <div><strong>No telemetry, and keys stay encrypted.</strong><p>API keys are encrypted with Windows DPAPI in <code>%APPDATA%\Opendive\secrets.dat</code>. Logs, chat and workflow data stay on your PC.</p></div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="gate-card" data-reveal style="--delay: 120ms">
+        <div class="gate-head">
+          <div>
+            <span class="panel-label">The safety gate</span>
+            <h3>Every command passes through here.</h3>
+          </div>
+          <span class="gate-chip">Local</span>
+        </div>
+        <div class="gate-rows" role="list" aria-label="Examples of actions and how the safety gate handles them">
+          <div class="gate-row" role="listitem">
+            <code class="gate-cmd">scroll down</code>
+            <div class="gate-verdict"><strong>Runs</strong><span>Instant command. No model call, same mode and gate.</span></div>
+          </div>
+          <div class="gate-row" role="listitem">
+            <code class="gate-cmd">type "Thanks, ship it."</code>
+            <div class="gate-verdict"><strong>Runs</strong><span>Plain typing in a normal field is checked locally.</span></div>
+          </div>
+          <div class="gate-row gate-row-wait" role="listitem">
+            <code class="gate-cmd">click "Send"</code>
+            <div class="gate-verdict"><strong>Waits for you</strong><span>Sending a message always asks first.</span></div>
+          </div>
+        </div>
+        <div class="gate-prompt" aria-hidden="true">
+          <div class="gate-prompt-copy">
+            <strong>OpenDive wants to send this message.</strong>
+            <span>Maya Chen · 1 reply · 54 characters</span>
+          </div>
+          <div class="gate-prompt-actions">
+            <span class="gp-cancel">Cancel</span>
+            <span class="gp-send">Send now</span>
+          </div>
+          <div class="gate-prompt-timer"><i></i></div>
+        </div>
+        <p class="gate-foot">Looking for the full data map? <a href="what-leaves-your-computer/">See what leaves your computer</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section models-section" id="models" aria-labelledby="models-title">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <h2 id="models-title">Use the model you already trust.</h2>
+        <p>Opendive is not tied to one vendor. Keep the account you pay for, use your ChatGPT plan through the Codex CLI, or run a model entirely on your own PC. You pay only your own model usage, or nothing with a local model.</p>
+      </div>
+
+      <div class="models-layout">
+        <div class="provider-tabs" role="tablist" aria-label="Model providers" data-provider-tabs data-reveal>
+          <button type="button" class="provider-tab is-active" role="tab" id="prov-tab-openai" aria-selected="true" aria-controls="prov-panel-openai" data-provider-tab="openai" tabindex="0"><span>OpenAI</span><code>openai:&lt;model&gt;</code></button>
+          <button type="button" class="provider-tab" role="tab" id="prov-tab-anthropic" aria-selected="false" aria-controls="prov-panel-anthropic" data-provider-tab="anthropic" tabindex="-1"><span>Anthropic</span><code>anthropic:&lt;model&gt;</code></button>
+          <button type="button" class="provider-tab" role="tab" id="prov-tab-gemini" aria-selected="false" aria-controls="prov-panel-gemini" data-provider-tab="gemini" tabindex="-1"><span>Google Gemini</span><code>gemini:&lt;model&gt;</code></button>
+          <button type="button" class="provider-tab" role="tab" id="prov-tab-openrouter" aria-selected="false" aria-controls="prov-panel-openrouter" data-provider-tab="openrouter" tabindex="-1"><span>OpenRouter</span><code>openrouter:&lt;model id&gt;</code></button>
+          <button type="button" class="provider-tab" role="tab" id="prov-tab-chatgpt" aria-selected="false" aria-controls="prov-panel-chatgpt" data-provider-tab="chatgpt" tabindex="-1"><span>ChatGPT plan</span><code>chatgpt:&lt;model&gt;</code></button>
+          <button type="button" class="provider-tab" role="tab" id="prov-tab-local" aria-selected="false" aria-controls="prov-panel-local" data-provider-tab="local" tabindex="-1"><span>Local</span><code>ollama:&lt;model&gt;</code></button>
+        </div>
+
+        <div class="provider-panels" data-reveal style="--delay: 100ms">
+          <div class="provider-panel is-active" role="tabpanel" id="prov-panel-openai" aria-labelledby="prov-tab-openai" data-provider-panel="openai">
+            <div class="provider-panel-head">
+              <span class="panel-label">OpenAI</span>
+              <span class="provider-tag">API key</span>
+            </div>
+            <h3>OpenAI models, streamed through the Responses API.</h3>
+            <p>Your own OpenAI key unlocks the planner, and the same key can run the decision model and speech-to-text. OpenAI Realtime is available as a Live voice provider as well.</p>
+            <div class="provider-code"><span class="prompt-sign">$</span> opendive run --provider openai:&lt;model&gt; --text "…"</div>
+            <ul class="provider-notes">
+              <li>Planner, optional decision model, speech-to-text and Realtime Live provider</li>
+              <li>Keys are encrypted with Windows DPAPI by the desktop app</li>
+              <li>Optional spoken replies use Windows speech voices</li>
+            </ul>
+          </div>
+
+          <div class="provider-panel" role="tabpanel" id="prov-panel-anthropic" aria-labelledby="prov-tab-anthropic" data-provider-panel="anthropic" hidden>
+            <div class="provider-panel-head">
+              <span class="panel-label">Anthropic</span>
+              <span class="provider-tag">API key</span>
+            </div>
+            <h3>Claude models, streamed through the Messages API.</h3>
+            <p>Point the planner at any Claude model with your Anthropic key. Commands still stream line by line and pass through the same local safety gate.</p>
+            <div class="provider-code"><span class="prompt-sign">$</span> opendive run --provider anthropic:&lt;model&gt; --text "…"</div>
+            <ul class="provider-notes">
+              <li>Thin HTTP adapter, no vendor SDK bundled</li>
+              <li>Can be paired with any decision model or the offline heuristic</li>
+              <li>Works from the app or the command line</li>
+            </ul>
+          </div>
+
+          <div class="provider-panel" role="tabpanel" id="prov-panel-gemini" aria-labelledby="prov-tab-gemini" data-provider-panel="gemini" hidden>
+            <div class="provider-panel-head">
+              <span class="panel-label">Google Gemini</span>
+              <span class="provider-tag">API key</span>
+            </div>
+            <h3>Gemini for planning, Live voice and computer use.</h3>
+            <p>Use Gemini as the streamed planner, with Gemini Live as an optional real-time voice and screen provider, or Gemini Computer Use as a fallback grounder. Gemini can also run speech-to-text or the safety checker.</p>
+            <div class="provider-code"><span class="prompt-sign">$</span> opendive run --provider gemini:&lt;model&gt; --text "…"</div>
+            <ul class="provider-notes">
+              <li>Supports Gemini Live and Gemini Computer Use providers</li>
+              <li>Live voice is optional and streams audio and screen while active</li>
+              <li>One of several providers; swapping does not change your workflow</li>
+            </ul>
+          </div>
+
+          <div class="provider-panel" role="tabpanel" id="prov-panel-openrouter" aria-labelledby="prov-tab-openrouter" data-provider-panel="openrouter" hidden>
+            <div class="provider-panel-head">
+              <span class="panel-label">OpenRouter</span>
+              <span class="provider-tag">Default in the app</span>
+            </div>
+            <h3>One key, models across providers.</h3>
+            <p>OpenRouter is the default provider in the desktop app with model <code>anthropic/claude-haiku-5.5</code>. Use a single key to pick models from different labs, and switch when a better one ships.</p>
+            <div class="provider-code"><span class="prompt-sign">$</span> opendive run --provider openrouter:anthropic/claude-haiku-5.5 --text "…"</div>
+            <ul class="provider-notes">
+              <li>Provider ids follow OpenRouter's <code>vendor/model</code> format</li>
+              <li>Can also run the decision model</li>
+              <li>Your requests go to the provider you select</li>
+            </ul>
+          </div>
+
+          <div class="provider-panel" role="tabpanel" id="prov-panel-chatgpt" aria-labelledby="prov-tab-chatgpt" data-provider-panel="chatgpt" hidden>
+            <div class="provider-panel-head">
+              <span class="panel-label">ChatGPT plan</span>
+              <span class="provider-tag">No API key</span>
+            </div>
+            <h3>Use the plan you already have.</h3>
+            <p>If you are signed in to the Codex CLI, Opendive can use your ChatGPT plan with no API key. It runs the CLI locked down, read-only and ephemeral, with one tool that returns command lines.</p>
+            <div class="provider-code"><span class="prompt-sign">$</span> opendive run --provider chatgpt: --text "…"</div>
+            <ul class="provider-notes">
+              <li>In the app: Settings &gt; AI Providers &gt; ChatGPT plan (Codex CLI)</li>
+              <li>No shell, apps, web search or MCP servers exposed to the CLI</li>
+              <li>Still goes through the local safety gate</li>
+            </ul>
+          </div>
+
+          <div class="provider-panel" role="tabpanel" id="prov-panel-local" aria-labelledby="prov-tab-local" data-provider-panel="local" hidden>
+            <div class="provider-panel-head">
+              <span class="panel-label">Local</span>
+              <span class="provider-tag">Runs on your PC</span>
+            </div>
+            <h3>Nothing leaves your machine.</h3>
+            <p>Run a local planner with Ollama, LM Studio, vLLM or any OpenAI-compatible server. Pair it with the offline decision model, typed requests and local speech models, and your data stays with you.</p>
+            <div class="provider-code"><span class="prompt-sign">$</span> opendive run --provider ollama:&lt;model&gt; --decider local --text "…"</div>
+            <ul class="provider-notes">
+              <li>Also supports <code>lmstudio:&lt;model&gt;</code>, <code>vllm:&lt;model&gt;</code> and <code>openai-compatible:&lt;model&gt;</code></li>
+              <li>Optional local speech models are available from the CLI</li>
+              <li>Turn Live off; it streams audio and screen to a live model</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <p class="models-foot" data-reveal>Also supported: DeepSeek, Vercel AI Gateway, any OpenAI-compatible server, and local speech models. <a href="what-leaves-your-computer/">Read exactly what goes where</a>.</p>
+    </div>
+  </section>
+
+  <section class="section how-section" id="how-it-works" aria-labelledby="how-title">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <h2 id="how-title">One request. A tight loop.</h2>
+        <p>Opendive streams changed frames from your screen, writes commands one line at a time and starts acting before the model has finished its answer. Typed requests and natural-language schedules go through the same gate.</p>
+      </div>
+
+      <ol class="how-grid" role="list">
+        <li class="how-step" data-reveal>
+          <div class="how-visual how-visual-talk" aria-hidden="true">
+            <div class="key-combo"><kbd>Ctrl</kbd><span>+</span><kbd>Alt</kbd><span>+</span><kbd>Q</kbd></div>
+            <div class="waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="transcript">“Reply to Maya and send the launch review.”<span class="caret"></span></div>
+          </div>
+          <span class="panel-label">Ask</span>
+          <h3>Hold a shortcut. Say it out loud.</h3>
+          <p>Hold the talk shortcut (default <code>Ctrl+Alt+Q</code>) from any app and let go when you are done, or type into Chat. A schedule phrase such as “Every day at 9:00…” shows a confirmation card before anything is saved.</p>
+        </li>
+        <li class="how-step" data-reveal style="--delay: 90ms">
+          <div class="how-visual how-visual-see" aria-hidden="true">
+            <div class="frame-stack">
+              <div class="frame-card frame-back"></div>
+              <div class="frame-card frame-front">
+                <div class="frame-top"><span>Screen</span><span>14:32:08.106</span></div>
+                <div class="frame-line"></div>
+                <div class="frame-line short"></div>
+                <div class="frame-change"><i></i> changed</div>
+              </div>
+            </div>
+          </div>
+          <span class="panel-label">See</span>
+          <h3>It reads the screen as it changes.</h3>
+          <p>Changed frames are downscaled and timestamped, not endlessly re-captured. Private capture limits the desktop engine to one selected app window. The headless Windows client can also read UI Automation for its bound target, excluding secure fields.</p>
+        </li>
+        <li class="how-step" data-reveal style="--delay: 180ms">
+          <div class="how-visual how-visual-act" aria-hidden="true">
+            <div class="command-stream">
+              <div class="command-line"><span class="cmd-index">1</span><code>focus #14 "Reply"</code><span class="cmd-state">done</span></div>
+              <div class="command-line"><span class="cmd-index">2</span><code>type "Thanks Maya…"</code><span class="cmd-state">done</span></div>
+              <div class="command-line command-wait"><span class="cmd-index">3</span><code>click "Send"</code><span class="cmd-state">asks first</span></div>
+            </div>
+          </div>
+          <span class="panel-label">Act</span>
+          <h3>Each line runs as it arrives.</h3>
+          <p>The planner writes one command per line. Every line passes through the safety gate and runs when allowed: Dry run plans only, Guide never clicks or types, and Drive requires explicit consent and confirmation before risky actions.</p>
+        </li>
+      </ol>
+
+      <div class="how-foot" data-reveal>
+        <span class="how-foot-keys"><kbd>Esc</kbd><kbd>Esc</kbd></span>
+        <p><strong>Changed your mind?</strong> Press Esc twice within one second, press the emergency shortcut (default <code>Ctrl+Alt+End</code>) or click <strong>Stop</strong> to stop the current task and release held input. Every mode, every time.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tech-section" id="technology" aria-labelledby="tech-title">
+    <div class="container">
+      <div class="tech-shell" data-reveal>
+        <div class="tech-intro">
+          <h2 id="tech-title">A fast loop, not a screenshot every few seconds.</h2>
+          <p>A native Windows desktop window (pywebview over WebView2, with Edge app mode as fallback) talks to a local Python brain over loopback WebSocket. Bounded questions go to a fast decision model or the offline local heuristic, planning goes to the model you chose, and every command passes through a safety gate before it reaches your PC.</p>
+        </div>
+
+        <div class="arch-diagram" role="img" aria-label="Opendive loop: screen stream and voice feed the decision model and planner; the planner streams command lines to the safety gate; the safety gate sends approved commands to the executor; the executor acts on your PC, which produces fresh frames back to the screen stream.">
+          <div class="arch-col">
+            <span class="arch-col-label">Inputs</span>
+            <div class="arch-node"><strong>Screen stream</strong><span>changed frames, timestamped</span></div>
+            <div class="arch-node"><strong>Voice</strong><span>transcripts when configured</span></div>
+          </div>
+          <div class="arch-col">
+            <span class="arch-col-label">Models</span>
+            <div class="arch-node"><strong>Decision model</strong><span>local by default, or a model</span></div>
+            <div class="arch-node arch-node-key"><strong>Planner model</strong><span>one command per line</span></div>
+          </div>
+          <div class="arch-col">
+            <span class="arch-col-label">Gate</span>
+            <div class="arch-node arch-node-key"><strong>Safety gate</strong><span>rules, risk, confirmation</span></div>
+          </div>
+          <div class="arch-col">
+            <span class="arch-col-label">Action</span>
+            <div class="arch-node"><strong>Executor</strong><span>mouse and keyboard (Drive)</span></div>
+          </div>
+          <div class="arch-col">
+            <span class="arch-col-label">Result</span>
+            <div class="arch-node"><strong>Your PC</strong><span>fresh frames feed back</span></div>
+          </div>
+        </div>
+
+        <div class="tech-specs">
+          <div class="tech-spec">
+            <h3>Streaming by default</h3>
+            <p>Commands dispatch line by line. Risk checks overlap with generation, and quick judgments stay off the planner.</p>
+          </div>
+          <div class="tech-spec">
+            <h3>Local by design</h3>
+            <p>The brain listens on loopback only. Keys are encrypted with Windows DPAPI in <code>%APPDATA%\Opendive\secrets.dat</code> and handed only to the app's brain child process. A local provider keeps frames and voice on your PC.</p>
+          </div>
+          <div class="tech-spec">
+            <h3>Open at every layer</h3>
+            <p>GPL-3.0 licensed, thin HTTP adapters with no vendor SDKs, an offline test suite, and dependencies pinned to exact versions.</p>
+          </div>
+        </div>
+
+        <div class="mcp-strip">
+          <div class="mcp-strip-copy">
+            <span class="panel-label">MCP server</span>
+            <h3>Your other agents can drive it too.</h3>
+            <p>The desktop app runs the MCP server as a hidden child on <code>127.0.0.1</code> (Streamable HTTP) with per-client tokens, permission presets and an audit log. <code>opendive mcp</code> also supports stdio and authenticated local HTTP. Claude Code, Codex and Cursor can watch the screen, start tasks and send commands through the same safety gate.</p>
+          </div>
+          <div class="mcp-code" aria-hidden="true">
+            <div><span class="prompt-sign">$</span> claude mcp add opendive -- opendive mcp</div>
+            <div class="mcp-out"><span>tools</span> opendive_observe · opendive_run_task · opendive_task_status · opendive_act · opendive_decide · opendive_stop · opendive_set_mode</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section launch-section" id="compare" aria-labelledby="compare-title">
+    <div class="container">
+      <div class="launch-band" data-reveal>
+        <div class="launch-head">
+          <span class="panel-label">Windows-first · 18 December 2026</span>
+          <p>One native Windows app, one local Python brain, and a persistent workspace for chat history, scheduled workflows and MCP clients.</p>
+        </div>
+        <div class="launch-stats">
+          <div><strong>Windows 10/11</strong><span>x64 target platform</span></div>
+          <div><strong>v1.1.0</strong><span>release version</span></div>
+          <div><strong>GPL-3.0</strong><span>free and open source</span></div>
+          <div><strong>None</strong><span>telemetry built in</span></div>
+        </div>
+      </div>
+
+      <div class="compare-layout">
+        <div class="compare-intro" data-reveal>
+          <h2 id="compare-title">Opendive in context.</h2>
+          <p>New to Opendive, or checking how it fits your Windows PC? Read the focused guides for this build.</p>
+          <a class="btn btn-secondary" href="best-openai-skydive-alternatives/">Opendive overview</a>
+        </div>
+        <div class="compare-links" data-reveal style="--delay: 100ms">
+          <a class="compare-link" href="opendive-vs-openai-skydive/">
+            <strong>Opendive vs OpenAI Skydive</strong>
+            <span>What this repository verifies about Opendive.</span>
+          </a>
+          <a class="compare-link" href="opendive-vs-opensky/">
+            <strong>Opendive vs Opensky</strong>
+            <span>Verified Opendive features, licensing and platform status.</span>
+          </a>
+          <a class="compare-link" href="openai-skydive-alternative-windows/">
+            <strong>For Windows</strong>
+            <span>The Windows app, v1.1.0 artifacts and system requirements.</span>
+          </a>
+          <a class="compare-link" href="openai-skydive-alternative-linux/">
+            <strong>Platform status</strong>
+            <span>Opendive is Windows-first; Linux is not supported today.</span>
+          </a>
+          <a class="compare-link" href="openai-skydive-alternative-france-eu/">
+            <strong>France and the European Union</strong>
+            <span>No ChatGPT plan required; local models and local data storage.</span>
+          </a>
+          <a class="compare-link" href="what-leaves-your-computer/">
+            <strong>What leaves your computer</strong>
+            <span>Screen frames, transcripts, audio and local storage, per provider.</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section install-section" id="install" aria-labelledby="install-title">
+    <div class="container">
+      <div class="install-shell" data-reveal>
+        <div class="install-copy">
+          <h2 id="install-title">Ready when you are.</h2>
+          <p>Opendive is free and open source under GPL-3.0. Build the Windows app from source with Python and PowerShell, or run the local v1.1.0 installer or portable build after checking its SHA-256. Already curious? Try the demo above first: nothing leaves this page.</p>
+          <div class="install-actions">
+            <a class="btn btn-primary" href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">Get the source</a>
+            <a class="btn btn-secondary" href="#product">Try the demo first</a>
+          </div>
+          <p class="install-requirement">Windows 10/11 x64 (v1.1.0). WebView2 is required for the main window (included in Windows 11); Edge app mode is the fallback if pywebview cannot start. The installer and portable executable are unsigned, so Windows SmartScreen may warn. No GitHub Release is published on this repository yet; the local v1.1.0 artifacts are in <code>release/windows/</code>.</p>
+          <div class="platform-list">
+            <div><strong>Windows 10/11 x64 · v1.1.0</strong><span>Installer and portable .exe (unsigned)</span></div>
+            <div><strong>Official links</strong><span>GitHub repository and website only; verify hashes before running</span></div>
+          </div>
+        </div>
+
+        <div class="install-commands" data-install-tabs>
+          <div class="install-tabs" role="tablist" aria-label="Install methods">
+            <button type="button" class="install-tab is-active" role="tab" id="install-tab-installer" aria-selected="true" aria-controls="install-panel-installer" data-install-tab="installer" tabindex="0">Windows installer</button>
+            <button type="button" class="install-tab" role="tab" id="install-tab-portable" aria-selected="false" aria-controls="install-panel-portable" data-install-tab="portable" tabindex="-1">Portable .exe</button>
+            <button type="button" class="install-tab" role="tab" id="install-tab-source" aria-selected="false" aria-controls="install-panel-source" data-install-tab="source" tabindex="-1">Build from source</button>
+          </div>
+          <div class="install-panel is-active" role="tabpanel" id="install-panel-installer" aria-labelledby="install-tab-installer" data-install-panel="installer">
+            <div class="code-head"><span>PowerShell · verify and run the installer</span><button type="button" class="copy-btn" data-copy-target="code-installer">Copy</button></div>
+            <pre><code id="code-installer">Get-FileHash -Algorithm SHA256 .\release\windows\Opendive-v1.1-Installer.exe
+# Expected: f86936a38eeebb36a50f85ae8dc0940b2e7a688438662c8d57de2767456c404a
+.\release\windows\Opendive-v1.1-Installer.exe</code></pre>
+            <p>Per-machine install into Program Files with a Start menu shortcut named <strong>Opendive</strong> that runs <code>bin\opendive-desktop.exe</code> without a console window. Uninstall from <strong>Apps &amp; features</strong>; user data in <code>%APPDATA%\Opendive</code> survives upgrades.</p>
+          </div>
+          <div class="install-panel" role="tabpanel" id="install-panel-portable" aria-labelledby="install-tab-portable" data-install-panel="portable" hidden>
+            <div class="code-head"><span>PowerShell · verify and run the portable app</span><button type="button" class="copy-btn" data-copy-target="code-portable">Copy</button></div>
+            <pre><code id="code-portable">Get-FileHash -Algorithm SHA256 .\release\windows\Opendive-v1.1-x64.exe
+# Expected: 549deb103865a7d2bd7e1998e3f957a5f3855b150d4a2694dbe2ce296267116a
+.\release\windows\Opendive-v1.1-x64.exe</code></pre>
+            <p>Single-file portable app with no install and no separate Python needed. On first run it unpacks under <code>%LOCALAPPDATA%\Opendive\portable\&lt;tag&gt;</code>; the first start takes a little longer, and later starts reuse the unpacked copy.</p>
+          </div>
+          <div class="install-panel" role="tabpanel" id="install-panel-source" aria-labelledby="install-tab-source" data-install-panel="source" hidden>
+            <div class="code-head"><span>PowerShell · build from a development checkout</span><button type="button" class="copy-btn" data-copy-target="code-source">Copy</button></div>
+            <pre><code id="code-source"><span class="c"># Needs Windows 10/11 x64, WebView2 and Python 3.11+ (64-bit)</span>
+git clone https://github.com/Alshahriar-07/OpenDive.git
+cd OpenDive
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m opendive desktop</code></pre>
+            <p>The desktop command starts the local loopback UI server, window, overlay, Dynamic Island, workflow scheduler and MCP server manager. The UI server binds to <code>127.0.0.1</code> on a random port with a per-launch token. Tests stay offline; see <code>CONTRIBUTING.md</code> in the repository.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="final-cta" aria-labelledby="final-title">
+    <div class="container final-cta-inner" data-reveal>
+      <h2 id="final-title">Your next task is<br><span>one sentence away.</span></h2>
+      <div class="final-cta-actions">
+        <a class="btn btn-primary btn-lg" href="#install">Install Opendive</a>
+        <a class="btn btn-secondary btn-lg" href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">View source on GitHub</a>
+      </div>
+      <p>Free and open source under GPL-3.0. Your model, your keys, your PC.</p>
+    </div>
+  </section>
+
 </main>
 
-<footer>
-  <nav class="wrap guides" aria-label="Guides"><a href="best-openai-skydive-alternatives/">Best OpenAI Skydive alternatives</a> · <a href="opendive-vs-openai-skydive/">OpenDive vs OpenAI Skydive</a> · <a href="opendive-vs-opensky/">OpenDive vs Opensky</a> · <a href="openai-skydive-alternative-windows/">For Windows</a> · <a href="openai-skydive-alternative-linux/">For Linux</a> · <a href="openai-skydive-alternative-france-eu/">France and the EU</a> · <a href="what-leaves-your-computer/">What leaves your computer</a></nav>
-  <div class="wrap">
-    <span>OpenDive is by Eagox Studio. Open source under the MIT license. Not affiliated with OpenAI.</span>
-    <span><a href="https://github.com/walidboulanouar/opendive">GitHub</a> · <a href="llms.txt">llms.txt</a> · <a href="sitemap.xml">Sitemap</a></span>
+<footer class="site-footer">
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a class="brand" href="./" aria-label="OpenDive home">
+        <img class="brand-mark" src="assets/opendive-icon-128.png" alt="" width="32" height="32">
+        <span class="brand-word">OpenDive</span>
+      </a>
+      <p>The Windows-first, open-source AI desktop assistant. It sees your screen, hears your voice and acts in your apps.</p>
+      <p class="footer-fine">Opendive is by Eagox Studio. Open source under the GNU GPL v3.0 license.</p>
+    </div>
+    <div class="footer-cols">
+      <div class="footer-col">
+        <h3>Product</h3>
+        <a href="#product">Interactive demo</a>
+        <a href="#modes">Modes</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#technology">Technology</a>
+        <a href="#install">Install</a>
+      </div>
+      <div class="footer-col">
+        <h3>Guides</h3>
+        <a href="best-openai-skydive-alternatives/">Opendive overview</a>
+        <a href="opendive-vs-openai-skydive/">vs OpenAI Skydive</a>
+        <a href="opendive-vs-opensky/">vs Opensky</a>
+        <a href="openai-skydive-alternative-windows/">For Windows</a>
+        <a href="openai-skydive-alternative-linux/">Platform status</a>
+        <a href="openai-skydive-alternative-france-eu/">France and the EU</a>
+      </div>
+      <div class="footer-col">
+        <h3>Resources</h3>
+        <a href="what-leaves-your-computer/">What leaves your computer</a>
+        <a href="release-notes/v0.3.0.md">Historical release notes 0.3.0</a>
+        <a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub</a>
+        <a href="llms.txt">llms.txt</a>
+        <a href="sitemap.xml">Sitemap</a>
+      </div>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 OpenDive. Not affiliated with OpenAI, Anthropic or Google.</span>
+    <span>Facts as of 18 December 2026. Windows 10/11 x64; v1.1.0. GPL-3.0-only.</span>
   </div>
 </footer>
+
+<script src="site.js" defer></script>
 </body>
 </html>

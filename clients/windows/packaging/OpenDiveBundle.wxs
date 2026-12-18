@@ -5,7 +5,7 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
   <Bundle
-      Name="OpenDive"
+      Name="Opendive"
       Version="$(var.Version)"
       Manufacturer="Eagox Studio"
       UpgradeCode="B7E4D2C1-9A3F-4E6B-8C2D-1F5A7B9C3D4E"

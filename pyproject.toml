@@ -4,17 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "opendive"
-version = "0.3.0"
-description = "Open-source, model-agnostic voice-and-screen computer-use agent for macOS, with an experimental Windows CLI"
+version = "1.1.0"
+description = "Open-source, model-agnostic AI desktop assistant for Windows"
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "GPL-3.0-only" }
 requires-python = ">=3.11"
 authors = [{ name = "Eagox Studio" }]
 classifiers = [
-  "Operating System :: MacOS :: MacOS X",
   "Operating System :: Microsoft :: Windows",
   "Programming Language :: Python :: 3",
-  "License :: OSI Approved :: MIT License",
+  "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
 ]
 # Exact pins on purpose: this tool injects input into your computer, so the
 # dependency set is fixed and reviewed. Bump deliberately.
@@ -63,6 +62,13 @@ dependencies = [
   "msgpack==1.2.4",
   "pillow==13.0.0",
   "mss==10.2.0",
+  # Windows desktop window (WebView2 through pythonnet). The desktop app falls
+  # back to Edge app mode if pywebview cannot start.
+  "pywebview==6.2.1; sys_platform == 'win32'",
+  "pythonnet==3.2.1; sys_platform == 'win32'",
+  "clr-loader==0.3.1; sys_platform == 'win32'",
+  "bottle==0.13.5; sys_platform == 'win32'",
+  "proxy-tools==0.1.0; sys_platform == 'win32'",
   "pyobjc-core==13.1; sys_platform == 'darwin'",
   "pyobjc-framework-Cocoa==13.1; sys_platform == 'darwin'",
   "pyobjc-framework-Quartz==13.1; sys_platform == 'darwin'",
@@ -108,7 +114,8 @@ where = ["src"]
 [tool.setuptools.package-data]
 # tested_models.json: the providers catalog. update_keys.json: public keys that
 # sign the update manifest (design: src/opendive/update.py).
-opendive = ["tested_models.json", "update_keys.json", "model_picks.json"]
+opendive = ["tested_models.json", "update_keys.json", "model_picks.json",
+            "desktop/web/*.html", "desktop/web/*.css", "desktop/web/*.js", "desktop/web/fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
