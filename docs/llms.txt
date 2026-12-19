@@ -1,6 +1,6 @@
 # OpenDive
 
-> OpenDive (installed app and window name: Opendive) is a Windows-first, open-source AI desktop assistant for Windows 10/11 x64, distributed under the GNU General Public License v3.0 only (GPL-3.0-only). You chat or speak a task; it sees the screen, plans through a safety gate, and can act in your apps with the model you choose. Facts below are for v1.2.0 (18 Dec 2026).
+> OpenDive (installed app and window name: Opendive) is a Windows-first, open-source AI desktop assistant for Windows 10/11 x64, distributed under the GNU General Public License v3.0 only (GPL-3.0-only). You chat or speak a task; it sees the screen, plans through a safety gate, and can act in your apps with the model you choose. Facts below are for v2.2.0 (18 Dec 2026).
 
 Repository: https://github.com/Alshahriar-07/OpenDive
 Website: https://opendive-ai.vercel.app/
@@ -10,11 +10,11 @@ License: GPL-3.0-only (full text in LICENSE)
 
 - Platform target: Windows 10/11 x64. No Linux or macOS release is provided or supported.
 - Runtime: the desktop window uses WebView2 (included in Windows 11); Edge app mode is the fallback if pywebview cannot start.
-- Release: v1.2.0. The GitHub Release tag `v1.2` has two Windows assets: `Opendive-v1.2-Installer.exe` (per-machine installer, 31.9 MB) and `Opendive-v1.2-x64.exe` (single-file portable app, 38.9 MB). Download page: https://github.com/Alshahriar-07/OpenDive/releases
-- The installer and executables are unsigned; Windows SmartScreen may warn. Verify SHA-256 hashes before running (listed in `SHA256SUMS-v1.2.txt` on the release and in `release/v1.2/`). Installer SHA-256: 7981e524b614b85de22276057388420af292347ce604f17b513fcd15cd91eead. Portable SHA-256: 22456224b65d5bda4ae74795f2635ba3249de664e843974e736a51523fdc0be0.
-- Build from source on Windows with Python 3.11+ (64-bit), or follow `release/v1.2/BUILD-v1.2.md` for the MSI, installer and portable build. Release notes: `release/v1.2/RELEASE_NOTES-v1.2.md`.
+- Release: v2.2.0. The GitHub Release tag `v2.2` has two Windows assets: `OpenDrive-Setup.exe` (per-user installer, 118.0 MB) and `OpenDrive.exe` (single-file portable app, 54.8 MB). Download page: https://github.com/Alshahriar-07/OpenDive/releases
+- The installer and executables are unsigned; Windows SmartScreen may warn. Verify SHA-256 hashes before running (listed in `SHA256SUMS.txt` on the release and in `release/v2.2/`). Installer SHA-256: ab8b491781675e408c2366fc62193c1796eaf2192dfd08b7637e680a785d9fea. Portable SHA-256: 71051a24ad5fb392d81e3c859cbca313f171b20847b7b736f880f67adb34ec12.
+- Build from source on Windows with Python 3.11+ (64-bit). Release instructions and notes are in `release/v2.2/`.
 
-## Verified capabilities in v1.2.0
+## Verified capabilities in v2.2.0
 
 - Chat workspace (default view): SQLite chat history with task and workflow cards (`%APPDATA%\Opendive\chat.db`). Type a task or a plain-language schedule; a schedule phrase shows a confirmation card before anything is saved.
 - Workflows: persistent scheduler in SQLite (`%APPDATA%\Opendive\workflows.db`) with intervals, daily times, chosen weekdays, one-time runs, pause/resume/edit/delete, Run now, duplicate-run leases, retry once or twice, run history, and optional catch-up of a missed run on the next start. Workflows run only while Opendive is open. Schedules use PC local time or fixed UTC offsets (no IANA zone names).
@@ -30,7 +30,7 @@ License: GPL-3.0-only (full text in LICENSE)
 - Official branding (v1.2): app icon, window icon, favicon and web brand images come from the silver-ribbon Opendive logo.
 - Privacy: no remote telemetry or analytics. Chat, workflows, settings and the local action log stay locally under `%APPDATA%\Opendive`. Screen frames, voice audio and task text go only to the model or role provider you configure (or stay on the PC with local models). The Python desktop capture path does not read UI Automation trees or mask password pixels.
 
-## Known limitations in v1.2.0
+## Known limitations in v2.2.0
 
 - Real hosted provider APIs were not tested in the build environment; provider library and fallback were verified with mock HTTP servers and the scripted demo provider. Brain model requests do not send arbitrary custom headers; custom headers and auth were checked for the connection test only.
 - The Windows installer uses the standard WiX bootstrapper UI; a custom multi-screen installer wizard is not built. Binaries are unsigned.
@@ -49,10 +49,10 @@ License: GPL-3.0-only (full text in LICENSE)
 - [OpenDive overview](https://opendive-ai.vercel.app/best-openai-skydive-alternatives/): verified capabilities and platform status.
 - [OpenDive vs OpenAI Skydive](https://opendive-ai.vercel.app/opendive-vs-openai-skydive/): what this project verifies about itself.
 - [OpenDive vs Opensky](https://opendive-ai.vercel.app/opendive-vs-opensky/): verified OpenDive features and licensing.
-- [For Windows](https://opendive-ai.vercel.app/openai-skydive-alternative-windows/): Windows 10/11 x64 app, v1.2.0 artifacts and requirements.
+- [For Windows](https://opendive-ai.vercel.app/openai-skydive-alternative-windows/): Windows 10/11 x64 app, v2.2.0 artifacts and requirements.
 - [Platform status](https://opendive-ai.vercel.app/openai-skydive-alternative-linux/): OpenDive is Windows-first; Linux is not supported today.
 - [France and the EU](https://opendive-ai.vercel.app/openai-skydive-alternative-france-eu/): no plan or seat required; local models and data storage.
 - [What leaves your computer](https://opendive-ai.vercel.app/what-leaves-your-computer/): screen frames, audio, transcripts, keys and local storage per role and provider.
-- [Install](https://opendive-ai.vercel.app/#install): download the v1.2.0 installer or portable x64 file from GitHub Releases, verify checksums, and see install steps and requirements.
+- [Install](https://opendive-ai.vercel.app/#install): download the v2.2.0 installer or portable x64 file from GitHub Releases, verify checksums, and see install steps and requirements.
 
 Third-party attribution: the optional pointer lane talks to Steelman Labs' Dexter-1 0.8B model and server (Apache-2.0, not bundled); Rust crates keep their permissive licenses and notices; Windows key/pointer mappings include MIT-licensed ported code as noted in `clients/MONOREPO.md`; Geist and Geist Mono fonts are used under the SIL Open Font License 1.1.

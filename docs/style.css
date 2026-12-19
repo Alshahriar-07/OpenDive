@@ -74,6 +74,8 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--s2); paddi
 .btn-secondary:hover { background: var(--s3); }
 .btn-sm { height: 34px; padding: 0 18px; font-size: 15px; }
 .btn-block { width: 100%; }
+.windows-download { gap: 10px; }
+.windows-download img { width: 18px; height: 18px; filter: brightness(0) invert(1); }
 .cta-row { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
 
 /* Type */
