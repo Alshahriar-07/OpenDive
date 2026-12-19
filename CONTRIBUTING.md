@@ -32,10 +32,10 @@ The Python test suite is offline: no network, no real screen capture and no real
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Targeted tests for the desktop scheduler, MCP policy/server, provider helpers and MSI checks:
+Targeted tests for the desktop scheduler, provider helpers and MSI checks:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests\test_desktop_scheduler.py tests\test_mcp_policy.py tests\test_desktop_providers_api.py -q
+.\.venv\Scripts\python.exe -m pytest tests\test_desktop_scheduler.py tests\test_desktop_providers_api.py -q
 .\.venv\Scripts\python.exe -m pytest tests\test_check_msi.py tests\test_msi_wix.py tests\test_windows_input.py -q
 ```
 

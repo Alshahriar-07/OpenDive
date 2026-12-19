@@ -15,10 +15,18 @@ from .paths import app_dir, atomic_write
 
 SHORTCUT_DEFAULTS = {"talk": "Ctrl+Alt+Q", "stop": "Ctrl+Alt+End", "open": "Ctrl+Alt+O"}
 
+GEMINI_PROVIDER = "gemini"
+GEMINI_MODEL = "gemini-3.1-flash-lite"
+# The pre-v2 default; a saved file with exactly this and no explicit choice
+# is migrated to Gemini (see migrate_legacy).
+LEGACY_DEFAULT_PROVIDER = "openrouter"
+LEGACY_DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
+
 DEFAULTS: dict[str, Any] = {
     # Models
-    "provider": "openrouter",
-    "model": "anthropic/claude-haiku-5.5",
+    "provider": GEMINI_PROVIDER,
+    "model": GEMINI_MODEL,
+    "provider_chosen": False,  # True once the user picks a provider or model
     "decider": "local",  # "local" (offline safety checker) or vendor:model
     "stt": "off",  # speech-to-text spec, or "off"
     "stt_language": "",
@@ -29,8 +37,15 @@ DEFAULTS: dict[str, Any] = {
     "capture": "screen",  # screen | app (Private mode)
     "target_app": "",
     "drive_consent": False,  # the user accepted real mouse/keyboard control
+    # Legacy keys kept so old settings files still load; the v2.1 safety
+    # modes do not use them (risk checks are local rules, asks are inline).
     "confirmations": True,
     "safety_check": True,
+    # Safety mode (v2.1): normal = only a short list of high-risk actions ask
+    # inline in the Island; max = nothing asks. Esc twice stops everything.
+    "safety_mode": "normal",
+    # True once the one-time Max mode message ("Enable Max") was accepted.
+    "max_mode_ack": False,
     "max_turns": 0,
     "max_seconds": 120,
     "app_notes": True,
@@ -41,6 +56,9 @@ DEFAULTS: dict[str, Any] = {
     "cursor_speed": "normal",  # slow | normal | fast
     "captions": True,
     "overlay_intensity": 0.85,  # 0.3 .. 1.0
+    # Cursor highlight (v2.1): "off" keeps the real system cursor untouched;
+    # "ring" draws a thin blue ring + small dot in the overlay window.
+    "cursor_highlight": "off",
     # Dynamic Island
     "island": True,
     "island_auto_minimize": True,
@@ -48,6 +66,9 @@ DEFAULTS: dict[str, Any] = {
     "voice_replies": False,
     "voice_name": "",
     "voice_rate": 1.0,
+    # Wake word (v2.0): local "Opendive" / "Open Drive" detection
+    "wake_word": True,
+    "wake_threshold": 0.65,
     # Screen capture
     "display": 0,
     "fps": 4.0,
@@ -63,6 +84,8 @@ _ENUMS = {
     "mode": {"dry-run", "guide", "drive", "background"},
     "capture": {"screen", "app"},
     "cursor_speed": {"slow", "normal", "fast"},
+    "cursor_highlight": {"off", "ring"},
+    "safety_mode": {"normal", "max"},
 }
 
 
@@ -137,10 +160,52 @@ def validate(data: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("voice_rate must be between 0.25 and 3")
     if not 0.3 <= out["overlay_intensity"] <= 1.0:
         raise ValueError("overlay_intensity must be between 0.3 and 1.0")
+    if not 0.05 <= out["wake_threshold"] <= 0.99:
+        raise ValueError("wake_threshold must be between 0.05 and 0.99")
     if out["capture"] == "app" and not out["target_app"]:
         raise ValueError("Private capture needs a target app")
     if out["mode"] == "background" and not out["target_app"]:
         raise ValueError("Background mode acts on one app: pick a target app")
+    return out
+
+
+def _known_providers() -> set[str]:
+    try:
+        from . import providers as _prov
+
+        return {p.id for p in _prov.PROVIDERS} | {"typesafe"}
+    except Exception:
+        return set()
+
+
+def migrate_legacy(raw: Any) -> dict[str, Any]:
+    """Normalise a saved settings object from any earlier version.
+
+    - A pre-v2 file with the old default provider/model and no explicit
+      choice moves to Gemini. Any other saved provider or model is kept.
+    - Missing, blank or unknown provider values fall back to Gemini.
+    - "confirmations off" can no longer skip the v2 permission classifier.
+    """
+    if not isinstance(raw, dict):
+        return {}
+    out = dict(raw)
+    if "confirmations" in out:
+        out["confirmations"] = True
+    if out.get("safety_mode") not in ("normal", "max"):
+        out["safety_mode"] = "normal"
+    if out.get("cursor_highlight") not in ("off", "ring"):
+        out["cursor_highlight"] = "off"
+    prov = out.get("provider")
+    model = out.get("model")
+    if prov == LEGACY_DEFAULT_PROVIDER and model == LEGACY_DEFAULT_MODEL and not out.get("provider_chosen"):
+        out["provider"] = GEMINI_PROVIDER
+        out["model"] = GEMINI_MODEL
+        prov = GEMINI_PROVIDER
+    known = _known_providers()
+    if not isinstance(prov, str) or not prov.strip() or (known and prov.strip() not in known):
+        out["provider"] = GEMINI_PROVIDER
+        out["model"] = GEMINI_MODEL
+        out["provider_chosen"] = False
     return out
 
 
@@ -157,7 +222,7 @@ class SettingsStore:
         except (FileNotFoundError, OSError, ValueError):
             raw = {}
         try:
-            self._data = validate(raw if isinstance(raw, dict) else {})
+            self._data = validate(migrate_legacy(raw))
         except ValueError:
             self._data = copy.deepcopy(DEFAULTS)
         return copy.deepcopy(self._data)

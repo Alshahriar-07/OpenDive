@@ -25,6 +25,7 @@ from .. import __version__
 from ..capture.displays import list_displays
 from . import providers, winutil
 from .engine import Engine
+from .legal import LEGAL
 from .paths import app_dir
 from .providers_store import Entry, ProviderLibrary
 from .router import ProviderRouter, classify_failure, probe_entry, retry_after_seconds, should_fallback
@@ -33,7 +34,7 @@ from .settings import DEFAULTS
 WEB_DIR = Path(__file__).resolve().parent / "web"
 BRAIN_KEYS = (
     "provider", "model", "decider", "stt", "stt_language", "live_provider", "base_urls",
-    "safety_check", "max_turns", "max_seconds", "pointer", "app_notes",
+    "safety_mode", "max_turns", "max_seconds", "pointer", "app_notes",
 )
 MEDIA_TYPES = {
     ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
@@ -54,13 +55,13 @@ def _json_error(message: str, status: int = 400) -> JSONResponse:
 
 class DesktopServer:
     def __init__(self, engine: Engine, overlay, apply_hotkeys: Callable[[], None] | None = None,
-                 scheduler=None, chat=None, mcp=None, island=None) -> None:
+                 scheduler=None, chat=None, island=None, on_minimize: Callable[[], None] | None = None) -> None:
         self.engine = engine
         self.overlay = overlay
         self.apply_hotkeys = apply_hotkeys or (lambda: None)
+        self.on_minimize = on_minimize or (lambda: None)
         self.scheduler = scheduler
         self.chat = chat
-        self.mcp = mcp
         self.island = island
         self.token = secrets.token_hex(24)
         self.port = _free_port()
@@ -150,9 +151,9 @@ class DesktopServer:
             workflows=self.scheduler.list() if self.scheduler is not None else [],
             workflow_runs=self.scheduler.history(None, 40) if self.scheduler is not None else [],
             chat=self.chat.list(300) if self.chat is not None else [],
-            mcp=self.mcp.status() if self.mcp is not None else None,
             island=self.island.status() if self.island is not None else None,
             provider_library=self._providers_payload(),
+            legal=LEGAL,
         )
         return snap
 
@@ -194,7 +195,9 @@ class DesktopServer:
         s = self.engine.settings
         if s.get("provider") != entry.vendor or s.get("model") != entry.model:
             try:
-                self.engine.settings = self.engine.settings_store.save({"provider": entry.vendor, "model": entry.model})
+                self.engine.settings = self.engine.settings_store.save(
+                    {"provider": entry.vendor, "model": entry.model, "provider_chosen": True}
+                )
             except ValueError:
                 pass
 
@@ -349,6 +352,10 @@ class DesktopServer:
                     except ValueError as exc:
                         return _json_error(f"Shortcut {name}: {exc}")
         old = self.engine.settings
+        # Changing the provider or model is an explicit user choice (v2.0).
+        if isinstance(changes, dict) and (("provider" in changes and changes.get("provider") != old.get("provider"))
+                                          or ("model" in changes and changes.get("model") != old.get("model"))):
+            changes = {**changes, "provider_chosen": True}
         try:
             new = self.engine.settings_store.save(changes)
         except ValueError as exc:
@@ -602,27 +609,6 @@ class DesktopServer:
             return _json_error("unauthorized", 401)
         return JSONResponse({"ok": True, "messages": self.chat.list(300) if self.chat is not None else []})
 
-    async def api_chat_send(self, request: Request) -> JSONResponse:
-        if not self._authed(request):
-            return _json_error("unauthorized", 401)
-        try:
-            body = await request.json()
-        except Exception:
-            return _json_error("invalid JSON")
-        try:
-            result = self.handle_user_text(str(body.get("text") or ""), force_task=bool(body.get("force_task")))
-        except ValueError as exc:
-            return _json_error(str(exc))
-        return JSONResponse(result)
-
-    async def api_chat_clear(self, request: Request) -> JSONResponse:
-        if not self._authed(request):
-            return _json_error("unauthorized", 401)
-        if self.chat is not None:
-            self.chat.clear()
-        self.publish({"type": "chat", "data": {"cleared": True}})
-        return JSONResponse({"ok": True})
-
     # ------------------------------------------------------ workflow endpoints
     async def api_workflows(self, request: Request) -> JSONResponse:
         if not self._authed(request):
@@ -675,65 +661,6 @@ class DesktopServer:
             return _json_error(str(exc))
         return _json_error("unknown workflow action")
 
-    # ----------------------------------------------------------- MCP endpoints
-    def _mcp_payload(self, **extra: Any) -> dict[str, Any]:
-        payload: dict[str, Any] = {"ok": True, "mcp": self.mcp.status() if self.mcp is not None else None}
-        payload.update(extra)
-        return payload
-
-    async def api_mcp(self, request: Request) -> JSONResponse:
-        if not self._authed(request):
-            return _json_error("unauthorized", 401)
-        if self.mcp is None:
-            return _json_error("MCP is not available", 503)
-        if request.method == "GET":
-            return JSONResponse(self._mcp_payload())
-        try:
-            body = await request.json()
-        except Exception:
-            return _json_error("invalid JSON")
-        action = str(body.get("action") or "")
-        try:
-            if action == "set_config":
-                patch = body.get("config") if isinstance(body.get("config"), dict) else {k: body[k] for k in ("enabled", "http_enabled", "port") if k in body}
-                status = self.mcp.set_config(patch)
-                payload = {"ok": True, "mcp": status}
-            elif action == "create_client":
-                perms = body.get("permissions")
-                if perms is None and body.get("preset"):
-                    from ..mcp.policy import PRESETS
-
-                    preset = PRESETS.get(str(body["preset"]))
-                    if preset is None:
-                        return _json_error("unknown preset")
-                    perms = preset
-                out = self.mcp.create_client(str(body.get("name") or ""), perms)
-                payload = self._mcp_payload(token=out["token"], client=out["client"])
-            elif action == "update_client":
-                client = self.mcp.update_client(str(body.get("id") or ""), body.get("permissions") or {})
-                if client is None:
-                    return _json_error("client not found", 404)
-                payload = self._mcp_payload(client=client)
-            elif action == "revoke":
-                if not self.mcp.revoke_client(str(body.get("id") or "")):
-                    return _json_error("client not found", 404)
-                payload = self._mcp_payload()
-            elif action == "rotate":
-                out = self.mcp.rotate_client(str(body.get("id") or ""))
-                if out is None:
-                    return _json_error("client not found", 404)
-                payload = self._mcp_payload(token=out["token"], client=out["client"])
-            elif action == "delete_client":
-                if not self.mcp.delete_client(str(body.get("id") or "")):
-                    return _json_error("client not found", 404)
-                payload = self._mcp_payload()
-            else:
-                return _json_error("unknown MCP action")
-        except ValueError as exc:
-            return _json_error(str(exc))
-        self.publish({"type": "mcp", "data": {"mcp": payload["mcp"]}})
-        return JSONResponse(payload)
-
     async def api_live(self, request: Request) -> JSONResponse:
         if not self._authed(request):
             return _json_error("unauthorized", 401)
@@ -778,6 +705,13 @@ class DesktopServer:
         except Exception:
             return _json_error("invalid JSON")
         self.engine.task_action(str(body.get("op") or ""), body.get("task_id"))
+        return JSONResponse({"ok": True})
+
+    async def api_window_minimize(self, request: Request) -> JSONResponse:
+        """Minimize to the Island: hide the main window only (v2.1)."""
+        if not self._authed(request):
+            return _json_error("unauthorized", 401)
+        self.on_minimize()
         return JSONResponse({"ok": True})
 
     async def api_preview(self, request: Request) -> JSONResponse:
@@ -901,7 +835,9 @@ class DesktopServer:
         kind = cmd.get("type")
         if kind == "text":
             try:
-                self.handle_user_text(str(cmd.get("text") or ""))
+                res = self.handle_user_text(str(cmd.get("text") or ""))
+                if isinstance(res, dict) and res.get("workflow_draft"):
+                    self.publish({"type": "workflow_draft", "data": {"draft": res["workflow_draft"]}})
             except ValueError:
                 pass
         elif kind == "ptt":
@@ -963,16 +899,14 @@ class DesktopServer:
             Route("/api/confirm", self.api_confirm, methods=["POST"]),
             Route("/api/task_action", self.api_task_action, methods=["POST"]),
             Route("/api/preview", self.api_preview, methods=["POST"]),
+            Route("/api/window/minimize-to-island", self.api_window_minimize, methods=["POST"]),
             Route("/api/restart", self.api_restart, methods=["POST"]),
             Route("/api/reset", self.api_reset, methods=["POST"]),
             Route("/api/open-folder", self.api_open_folder, methods=["POST"]),
             Route("/api/open-url", self.api_open_url, methods=["POST"]),
             Route("/api/info", self.api_info, methods=["GET"]),
-            Route("/api/chat", self.api_chat, methods=["GET"]),
-            Route("/api/chat/send", self.api_chat_send, methods=["POST"]),
-            Route("/api/chat/clear", self.api_chat_clear, methods=["POST"]),
+            Route("/api/chat", self.api_chat, methods=["GET"]),  # voice transcript history
             Route("/api/workflows", self.api_workflows, methods=["GET", "POST"]),
-            Route("/api/mcp", self.api_mcp, methods=["GET", "POST"]),
             WebSocketRoute("/ws", self.ws_endpoint),
         ]
         return Starlette(routes=routes)

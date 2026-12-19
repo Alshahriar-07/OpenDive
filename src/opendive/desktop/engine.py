@@ -42,7 +42,7 @@ from ..draw import ALL_DRAW_VERBS
 from ..safety.killswitch import KillSwitch
 from ..types import DisplayGeometry, Frame
 from . import providers, winutil
-from .paths import local_dir
+from .paths import app_dir, local_dir
 from .settings import SettingsStore
 from .secrets import SecretStore
 from .voice_state import MicTracker
@@ -304,10 +304,18 @@ class Engine:
             env[name] = value
         vendor = s["provider"]
         env["OPENDIVE_PROVIDER"] = _spec(s)
-        env["OPENDIVE_DECIDER"] = s.get("decider") or "local"
+        # v2.1 safety modes: Normal asks inline (Island) only for the short
+        # high-risk list; Max never asks. Risk checks are local rules, so no
+        # decision model is built and no extra model call is made.
+        env["OPENDIVE_SAFETY_MODE"] = "max" if s.get("safety_mode") == "max" else "normal"
+        env["OPENDIVE_DECIDER"] = "local"
         env["OPENDIVE_STT"] = s.get("stt") or "off"
         env["OPENDIVE_LIVE_PROVIDER"] = s.get("live_provider") or "gemini-live:gemini-live-1"
-        env["OPENDIVE_RISK_CHECK"] = "mutating" if s.get("safety_check", True) else "off"
+        env["OPENDIVE_RISK_CHECK"] = "off"
+        try:
+            env["OPENDIVE_ACTION_LOG"] = str(app_dir() / "action_log.jsonl")
+        except Exception:
+            pass
         env["OPENDIVE_APP_NOTES"] = "1" if s.get("app_notes", True) else "0"
         env["OPENDIVE_MAX_TURNS"] = str(int(s.get("max_turns") or 0))
         env["OPENDIVE_MAX_SECONDS"] = str(int(s.get("max_seconds") or 120))
@@ -453,7 +461,7 @@ class Engine:
             "capabilities": ["live", "voice.out"],
             "drive_consent": bool(s.get("drive_consent")) if mode == "drive" else False,
             "capture": "app" if self._in_private else "screen",
-            "confirmations": bool(s.get("confirmations", True)),
+            "confirmations": True,
             "platform": "windows",
             "app_notes": bool(s.get("app_notes", True)),
             "owner_nonce": nonce,
@@ -462,7 +470,11 @@ class Engine:
         await self._send_event("session.create", create)
         deadline = time.monotonic() + 10.0
         while time.monotonic() < deadline:
-            raw = await asyncio.wait_for(self._ws.recv(), timeout=max(0.1, deadline - time.monotonic()))
+            try:
+                async with asyncio.timeout(max(0.1, deadline - time.monotonic())):
+                    raw = await self._ws.recv()
+            except TimeoutError:
+                break
             if isinstance(raw, bytes):
                 continue
             ev = json.loads(raw)
@@ -598,14 +610,40 @@ class Engine:
             d = next((x for x in displays if x.x <= cx < x.x + x.width_pt and x.y <= cy < x.y + x.height_pt), displays[0])
         return {"left": int(d.x), "top": int(d.y), "width": int(d.width_pt), "height": int(d.height_pt)}, int(d.display_id)
 
+    def _capture_fps(self) -> float:
+        """Adaptive frame rate (v2.1): 1 fps while idle or listening, up to
+        4 fps while acting. ChangeGate drops unchanged frames, so a still
+        screen is not re-sent."""
+        peak = min(4.0, max(1.0, float(self.settings.get("fps") or 4)))
+        busy = (
+            self._queue_size > 0
+            or self._label in ("Thinking", "Working")
+            or (self._live_on and self.mic.wanted)
+        )
+        return peak if busy else 1.0
+
     def _capture_loop(self) -> None:
         import mss
 
         gate = ChangeGate(1.5, 1.0)
         last_preview = 0.0
+        sct = mss.mss()
+        try:
+            self._capture_loop_body(sct, gate)
+        except Exception as exc:  # never leave capture silently dead
+            self._capture_note = f"Capture stopped: {exc}"
+            self._emit_capture_note()
+        finally:
+            try:
+                sct.close()
+            except Exception:
+                pass
+
+    def _capture_loop_body(self, sct, gate: ChangeGate) -> None:
+        last_preview = 0.0
         while not self._capture_stop.is_set():
             started = time.monotonic()
-            fps = max(1.0, float(self.settings.get("fps") or 4))
+            fps = self._capture_fps()
             try:
                 if not self._connected or self._ws is None:
                     time.sleep(0.1)
@@ -616,8 +654,7 @@ class Engine:
                     time.sleep(0.3)
                     continue
                 mon, display_id = region
-                with mss.mss() as sct:
-                    shot = sct.grab(mon)
+                shot = sct.grab(mon)
                 raw = getattr(shot, "raw", None) or shot.bgra
                 img = Image.frombytes("RGB", shot.size, raw, "raw", "BGRX")
                 max_edge = int(self.settings.get("max_edge") or 1280)
@@ -744,6 +781,10 @@ class Engine:
                 self.overlay.withdraw_point()
         elif kind == "confirm.request":
             await self._ask_confirm(d)
+        elif kind == "approval.update":
+            # Pending / approved / denied / expired permission state (v2.0).
+            self._emit("approval", **{k: d.get(k) for k in (
+                "id", "action_id", "summary", "route", "phrase", "state", "reason")})
         elif kind == "say":
             text = str(d.get("text") or "")
             if text:
@@ -860,44 +901,41 @@ class Engine:
 
     # ------------------------------------------------------------- confirmations
     async def _ask_confirm(self, d: dict[str, Any]) -> None:
+        """Inline, non-blocking confirmation (v2.1).
+
+        Shown on the Island, never as a modal dialog: the main window is not
+        raised or flashed and focus stays on whatever app the user is using.
+        Unanswered after 8 seconds it counts as No.
+        """
         confirm_id = str(d.get("confirm_id"))
-        summary = str(d.get("summary") or "Confirm this action")
-        countdown = float(d.get("countdown_s") or 30)
+        summary = str(d.get("summary") or "Continue? Say or tap Yes")
+        countdown = float(d.get("countdown_s") or 8)
         fut: asyncio.Future = asyncio.get_running_loop().create_future()
         self._confirm_future = fut  # type: ignore[attr-defined]
         self._pending_confirm = (confirm_id, fut)  # type: ignore[attr-defined]
-        prev_hwnd = winutil.foreground_hwnd()
-        self._emit("confirm", confirm_id=confirm_id, summary=summary, countdown_s=countdown)
+        self._emit(
+            "confirm", confirm_id=confirm_id, summary=summary, countdown_s=countdown,
+            route=d.get("route") or "inline", phrase=d.get("phrase") or "",
+            reason=d.get("reason") or "",
+        )
         if self.overlay is not None:
-            self.overlay.show_caption(f"Waiting for your approval: {summary}", kind="warning", ttl=countdown)
-        winutil.flash_app_window()
+            self.overlay.show_caption(summary, kind="status", ttl=countdown)
         try:
-            self.raise_window()
-        except Exception:
-            pass
-        self._emit("attention")
-        try:
-            approved = bool(await asyncio.wait_for(fut, timeout=countdown + 2))
-        except (TimeoutError, asyncio.TimeoutError):
+            async with asyncio.timeout(countdown + 1.5):
+                approved = bool(await fut)
+        except TimeoutError:
             approved = False
         except Exception:
             approved = False
         finally:
             self._pending_confirm = None  # type: ignore[attr-defined]
-        # Approving inside Opendive brings this window to the front. Give the
-        # target app its keyboard focus back so the next command lands there.
-        try:
-            own = winutil.find_window_by_title("Opendive")
-            cur = winutil.foreground_hwnd()
-            if prev_hwnd and prev_hwnd != own and cur != prev_hwnd and (cur == own or cur == 0):
-                winutil.bring_to_front_hwnd(prev_hwnd)
-                await asyncio.sleep(0.35)
-        except Exception:
-            pass
         await self._send_event("confirm.reply", {"confirm_id": confirm_id, "approved": approved})
         self._emit("confirm_closed", confirm_id=confirm_id, approved=approved)
         if self.overlay is not None:
-            self.overlay.clear_captions()
+            try:
+                self.overlay.clear_captions()
+            except Exception:
+                pass
 
     def confirm(self, confirm_id: str, approved: bool) -> None:
         loop = self.loop
@@ -910,6 +948,12 @@ class Engine:
                 pending[1].set_result(bool(approved))
 
         loop.call_soon_threadsafe(resolve)
+
+    def answer_pending_confirm(self, approved: bool) -> None:
+        """Answer the open inline confirmation (Island Yes button or spoken Yes)."""
+        pending = getattr(self, "_pending_confirm", None)
+        if pending:
+            self.confirm(str(pending[0]), bool(approved))
 
     # ------------------------------------------------------------- user events
     async def _user_takeover(self) -> None:
@@ -933,20 +977,35 @@ class Engine:
         self._emit_state()
 
     async def _stop_everything(self, reason: str = "button") -> None:
-        # In Live Voice Mode, Stop interrupts the current task and the agent's
-        # voice but keeps the live session and the microphone open. "escape"
-        # (Esc twice) ends the live session on the brain, as before.
+        # In Live Voice Mode, the Stop button interrupts the current task and
+        # the agent's voice but keeps the live session and microphone open.
+        # "escape" (Esc twice, the kill switch) stops everything: actions,
+        # voice and running tasks. Works the same in Normal and Max mode.
+        esc = reason == "esc"
         live = self.mic.live_on or self.mic.wanted
-        scope = "button" if live else "escape"
+        scope = "escape" if (esc or not live) else "button"
         self._ptt_active = False
+        # An open inline confirmation is answered No; nothing runs after Esc.
+        pending = getattr(self, "_pending_confirm", None)
+        if pending and not pending[1].done():
+            pending[1].set_result(False)
+        self._emit("stop", reason="escape" if esc else "button")
         if self.overlay is not None:
             self.overlay.show_caption("Stopped.", kind="status", ttl=2.5)
-        await self._interrupt(scope)
+        try:
+            await self._interrupt(scope)
+        finally:
+            # Re-arm: the desktop app stays usable for the next task.
+            self._killswitch.reset()
         if live:
-            self.mic.on_activity("agent", False, interrupted=True)
+            if esc:
+                # The kill switch also ends Live voice and closes the mic.
+                self.mic.live_requested(False)
+            else:
+                self.mic.on_activity("agent", False, interrupted=True)
             self._emit_mic()
-        if self._label not in ("Paused", "Listening", "Idle"):
-            self._label = "Paused"
+        self._label = "Paused"
+        if not esc:
             self._emit("label", label="Paused")
 
     def _drain_queue_ids(self) -> list[str]:
@@ -982,8 +1041,9 @@ class Engine:
     async def _command_loop(self) -> None:
         while not self._stopping:
             try:
-                cmd = await asyncio.wait_for(self._cmd_queue.get(), timeout=0.5)
-            except (TimeoutError, asyncio.TimeoutError):
+                async with asyncio.timeout(0.5):
+                    cmd = await self._cmd_queue.get()
+            except TimeoutError:
                 continue
             except asyncio.CancelledError:
                 return
@@ -1290,8 +1350,9 @@ class Engine:
     async def _audio_loop(self) -> None:
         while not self._stopping:
             try:
-                pcm = await asyncio.wait_for(self._audio_q.get(), timeout=0.5)
-            except (TimeoutError, asyncio.TimeoutError):
+                async with asyncio.timeout(0.5):
+                    pcm = await self._audio_q.get()
+            except TimeoutError:
                 continue
             except asyncio.CancelledError:
                 return
@@ -1436,7 +1497,7 @@ class Engine:
 
     @staticmethod
     def _brain_reconnect_needed(old: dict[str, Any], new: dict[str, Any]) -> bool:
-        keys = ("mode", "capture", "target_app", "confirmations", "app_notes", "display")
+        keys = ("mode", "capture", "target_app", "app_notes", "display")
         return any(old.get(k) != new.get(k) for k in keys)
 
     async def _push_session_flags(self) -> None:
@@ -1518,6 +1579,7 @@ class Engine:
         ov.set_speed(str(s.get("cursor_speed") or "normal"))
         ov.set_captions(bool(s.get("captions", True)))
         ov.set_intensity(float(s.get("overlay_intensity", 0.85)))
+        ov.set_highlight(str(s.get("cursor_highlight") or "off") != "off")
 
     def _emit_state(self) -> None:
         self._emit("state", **{k: v for k, v in self.snapshot().items() if k not in ("brain_log",)})

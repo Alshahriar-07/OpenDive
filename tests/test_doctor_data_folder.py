@@ -91,4 +91,5 @@ def test_reporting_writes_nothing(tmp_path):
     datadir.report(tmp_path)
     after = {p.name: p.stat().st_mtime_ns for p in tmp_path.iterdir()}
     assert before == after
-    assert stat.S_IMODE(tmp_path.stat().st_mode) == 0o700
+    if os.name != "nt":
+        assert stat.S_IMODE(tmp_path.stat().st_mode) == 0o700

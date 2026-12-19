@@ -36,6 +36,7 @@ public enum EventType {
     public static let safetyStarted = "computer.safety.started"
     public static let safetyFinished = "computer.safety.finished"
     public static let confirmRequest = "confirm.request"
+    public static let approvalUpdate = "approval.update"
     public static let inkDraw = "ink.draw"
     public static let say = "say"
     public static let taskUpdated = "task.updated"
@@ -590,11 +591,44 @@ public struct ConfirmRequest: Codable, Equatable, Sendable {
     public var cmd_id: String?
     public var summary: String
     public var countdown_s: Double
-    public init(confirmID: String, cmdID: String?, summary: String, countdown: Double) {
+    /// v2.0 smart permission route: auto, approve or voice.
+    public var route: String?
+    /// v2.0: spoken phrase required for a voice-kind approval.
+    public var phrase: String?
+    /// v2.0: why approval is required.
+    public var reason: String?
+    public init(confirmID: String, cmdID: String?, summary: String, countdown: Double,
+                route: String? = nil, phrase: String? = nil, reason: String? = nil) {
         self.confirm_id = confirmID
         self.cmd_id = cmdID
         self.summary = summary
         self.countdown_s = countdown
+        self.route = route
+        self.phrase = phrase
+        self.reason = reason
+    }
+}
+
+/// v2.0 smart permission state for the Dynamic Island and approval UI.
+public struct ApprovalUpdate: Codable, Equatable, Sendable {
+    public var id: String
+    public var action_id: String
+    public var summary: String
+    public var route: String
+    public var phrase: String
+    public var state: String
+    public var reason: String
+    public var source: String?
+    public init(id: String, actionID: String, summary: String, route: String, phrase: String,
+                state: String, reason: String, source: String? = nil) {
+        self.id = id
+        self.action_id = actionID
+        self.summary = summary
+        self.route = route
+        self.phrase = phrase
+        self.state = state
+        self.reason = reason
+        self.source = source
     }
 }
 
@@ -703,8 +737,8 @@ public struct ErrorEvent: Codable, Equatable, Sendable {
 }
 
 public enum OpenDive {
-    public static let version = "0.3.0"
-    public static let clientName = "OpenDive.app/0.3"
+    public static let version = "2.1.0"
+    public static let clientName = "OpenDive.app/2.1"
     /// Value put in kCGEventSourceUserData on every event OpenDive posts, so the
     /// listen-only tap can tell agent input from user input. Same as the Python core.
     public static let eventTag: Int64 = 0x05C7_D1FE

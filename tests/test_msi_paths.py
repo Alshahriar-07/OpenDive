@@ -24,9 +24,12 @@ def test_msi_uses_literal_checkout_paths(tmp_path, checkout):
     (root / "assets").mkdir(parents=True, exist_ok=True)
     for asset in ("opendive-cursor.cur", "opendive.ico"):
         (root / "assets" / asset).write_bytes(b"fixture")
+    (root / "assets-logo").mkdir(parents=True, exist_ok=True)
+    (root / "assets-logo" / "opendive-cursor.cur").write_bytes(b"fixture")
     exe = root / "clients/target/release/opendive-windows.exe"
     exe.parent.mkdir(parents=True)
     exe.write_bytes(b"fixture")
+    (root / "clients/target/release/opendive-desktop.exe").write_bytes(b"fixture")
     stage = script.parent / "out/stage"
     stage.mkdir(parents=True)
     stale = stage / "stale.txt"

@@ -26,6 +26,12 @@ class KillSwitch:
             self.reason = reason
             self._stopped.set()
 
+    def reset(self) -> None:
+        """Re-arm after a desktop stop so the next task can use the app again."""
+        self._last_esc = None
+        self.reason = None
+        self._stopped.clear()
+
     @property
     def stopped(self) -> bool:
         return self._stopped.is_set()

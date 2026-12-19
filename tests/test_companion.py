@@ -121,10 +121,11 @@ def test_insert_waits_for_the_user_when_the_gate_asks(monkeypatch):
 
     async def run():
         async with client("background") as (ws, s):
-            await send(ws, "answer.insert", text="Pay the invoice now")
+            # v2.0: plain text is auto, so a typed shell delete asks.
+            await send(ws, "answer.insert", text="del report.txt")
             assert (await until(ws, "computer.safety.finished"))["outcome"] == "confirm"
             q = await until(ws, "confirm.request")
-            assert q["summary"] == 'type "Pay the invoice now"'
+            assert q["summary"] == 'type "del report.txt"'
             await send(ws, "confirm.reply", confirm_id=q["confirm_id"], approved=False)
             assert "denied" in (await asyncio.wait_for(s.job, 3))[-1]
             await until(ws, "error", code="insert")

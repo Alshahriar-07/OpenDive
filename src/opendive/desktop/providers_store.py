@@ -50,7 +50,7 @@ class ProviderLibrary:
         self.secrets = secret_store
         self.entries: list[Entry] = []
         self.auto_fallback: bool = True
-        self.cooldown_s: int = 60
+        self.cooldown_s: int = 15
         self._loaded = False
 
     # -------------------------------------------------------------- storage
@@ -65,9 +65,9 @@ class ProviderLibrary:
         if isinstance(raw, dict):
             self.auto_fallback = bool(raw.get("auto_fallback", True))
             try:
-                self.cooldown_s = max(5, min(3600, int(raw.get("cooldown_s", 60))))
+                self.cooldown_s = max(5, min(3600, int(raw.get("cooldown_s", 15))))
             except (TypeError, ValueError):
-                self.cooldown_s = 60
+                self.cooldown_s = 15
             out: list[Entry] = []
             for row in raw.get("entries") or []:
                 if not isinstance(row, dict) or not row.get("id") or not row.get("vendor"):

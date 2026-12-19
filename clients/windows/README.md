@@ -29,13 +29,12 @@ Get-FileHash -Algorithm SHA256 .\release\windows\Opendive-v1.1-Installer.exe
 Get-FileHash -Algorithm SHA256 .\release\windows\Opendive-v1.1-x64.exe
 ```
 
-User data stays in `%APPDATA%\Opendive` across upgrades: settings, DPAPI-encrypted secrets (`secrets.dat`), chat (`chat.db`), workflows (`workflows.db`), MCP policy and `mcp-audit.jsonl`.
+User data stays in `%APPDATA%\Opendive` across upgrades: settings, DPAPI-encrypted secrets (`secrets.dat`), chat (`chat.db`) and workflows (`workflows.db`).
 
 ## Desktop app (v1.1.0)
 
 - **Chat workspace (default view):** persistent SQLite chat history, task cards and workflow cards. Type a task or a plain-language schedule; schedule phrases show a confirmation card before anything is saved.
 - **Workflows:** persistent SQLite scheduler with intervals, daily times, chosen weekdays, one-time runs, pause/resume/edit/delete, **Run now**, duplicate-run leases, retry once or twice, run history and optional catch-up of a missed run on next start while Opendive is open. Schedules use PC local time or fixed UTC offsets only.
-- **MCP server management:** hidden child on `127.0.0.1` (Streamable HTTP) with per-client hashed tokens shown once, permission presets, mode cap, rotation/revocation, local stdio configuration and audit log at `%APPDATA%\Opendive\mcp-audit.jsonl`.
 - **Dynamic Island:** always-on-top pill showing real task state with **Talk**, **Stop** and **Open**; switching apps can minimize the window to the Island. Pause/Resume is not in the brain protocol; Stop ends the current task.
 - **Cursor overlay:** indigo while acting/clicked, teal for your clicks, grey when idle; real click pulses in Drive and adjustable strength (30%–100%).
 - **Modes:** Dry run is the default (plans only). Guide explains and points without acting. Drive uses real mouse/keyboard through Windows `SendInput` after **Allow mouse and keyboard control** and the Drive consent dialog. Background exists in the engine and the headless `opendive-windows` client, not in the v1.1.0 desktop mode picker.

@@ -3,8 +3,8 @@
 The same System One request as Jev (POST /systemone), with no key. The model
 reads text only, so frames are never sent: a screenshot question is judged from
 the text that comes with it (task, plan, accessibility state). A question with
-nothing but a screenshot fails, so Live mode's `check` tool and the MCP
-`decide` op do not work with this backend. `text_only` makes the safety gate
+nothing but a screenshot fails, so Live mode's `check` tool and the
+`decide` control op do not work with this backend. `text_only` makes the safety gate
 keep its offline check as a floor: this model cannot see what a pixel click
 lands on.
 

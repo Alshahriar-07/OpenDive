@@ -46,6 +46,7 @@ pub mod ev {
     pub const SAFETY_STARTED: &str = "computer.safety.started";
     pub const SAFETY_FINISHED: &str = "computer.safety.finished";
     pub const CONFIRM_REQUEST: &str = "confirm.request";
+    pub const APPROVAL_UPDATE: &str = "approval.update";
     pub const INK_DRAW: &str = "ink.draw";
     pub const SAY: &str = "say";
     pub const TASK_UPDATED: &str = "task.updated";
@@ -78,13 +79,14 @@ pub const CLIENT_TO_BRAIN: [&str; 19] = [
     ev::ANSWER_INSERT,
     ev::DRAW_EVENT,
 ];
-pub const BRAIN_TO_CLIENT: [&str; 15] = [
+pub const BRAIN_TO_CLIENT: [&str; 16] = [
     ev::SESSION_CREATED,
     ev::LABEL_UPDATED,
     ev::COMMANDS,
     ev::SAFETY_STARTED,
     ev::SAFETY_FINISHED,
     ev::CONFIRM_REQUEST,
+    ev::APPROVAL_UPDATE,
     ev::INK_DRAW,
     ev::SAY,
     ev::TASK_UPDATED,
@@ -399,6 +401,29 @@ pub struct ConfirmRequest {
     pub cmd_id: Option<String>,
     pub summary: String,
     pub countdown_s: f64,
+    /// v2.0 smart permission route: auto, approve or voice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub route: Option<String>,
+    /// v2.0: spoken phrase required for a voice-kind approval.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phrase: Option<String>,
+    /// v2.0: why approval is required.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// v2.0 smart permission state for the Dynamic Island and approval UI.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ApprovalUpdate {
+    pub id: String,
+    pub action_id: String,
+    pub summary: String,
+    pub route: String,
+    pub phrase: String,
+    pub state: String,
+    pub reason: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -437,6 +462,7 @@ pub enum BrainEvent {
     Label(LabelUpdated),
     Commands(Commands),
     ConfirmRequest(ConfirmRequest),
+    ApprovalUpdate(ApprovalUpdate),
     Say(Say),
     Error(ErrorEvent),
     AxQuery(AxQuery),
@@ -465,6 +491,7 @@ impl BrainEvent {
                 BrainEvent::Commands(batch)
             }
             ev::CONFIRM_REQUEST => BrainEvent::ConfirmRequest(data(&env)?),
+            ev::APPROVAL_UPDATE => BrainEvent::ApprovalUpdate(data(&env)?),
             ev::SAY => BrainEvent::Say(data(&env)?),
             ev::ERROR => BrainEvent::Error(data(&env)?),
             ev::AX_QUERY => BrainEvent::AxQuery(data(&env)?),

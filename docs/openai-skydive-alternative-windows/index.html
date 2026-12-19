@@ -7,12 +7,11 @@
 <meta name="description" content="Opendive is a Windows-first, open-source AI desktop assistant for Windows 10/11 x64. v1.1.0 local installer and portable artifacts, features, requirements and limitations.">
 <link rel="canonical" href="https://opendive-ai.vercel.app/openai-skydive-alternative-windows/">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="OpenDive">
 <meta property="og:title" content="Opendive for Windows 10/11 x64 — AI desktop assistant (Dec 2026)">
-<meta property="og:description" content="Windows-first AI desktop assistant: chat, voice, scheduled workflows, MCP and computer-use. v1.1.0, GPL-3.0, no telemetry.">
+<meta property="og:description" content="Windows-first AI desktop assistant: chat, voice, scheduled workflows and computer-use. v1.1.0, GPL-3.0, no telemetry.">
 <meta property="og:url" content="https://opendive-ai.vercel.app/openai-skydive-alternative-windows/">
 <meta property="og:image" content="https://opendive-ai.vercel.app/og.png">
 <meta property="og:image:width" content="1200">
@@ -21,7 +20,7 @@
 <meta property="article:modified_time" content="2026-12-18">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Opendive for Windows 10/11 x64 — AI desktop assistant (Dec 2026)">
-<meta name="twitter:description" content="Windows-first AI desktop assistant: chat, voice, scheduled workflows, MCP and computer-use. v1.1.0, GPL-3.0, no telemetry.">
+<meta name="twitter:description" content="Windows-first AI desktop assistant: chat, voice, scheduled workflows and computer-use. v1.1.0, GPL-3.0, no telemetry.">
 <meta name="twitter:image" content="https://opendive-ai.vercel.app/og.png">
 <meta name="twitter:image:alt" content="Opendive — your open-source AI desktop assistant for Windows">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -91,7 +90,6 @@
   <ul>
     <li><b>Chat workspace (default view):</b> type a task or a plain-language schedule. Chat history, task cards and workflow cards persist in SQLite at <code>%APPDATA%\Opendive\chat.db</code>.</li>
     <li><b>Workflows:</b> persistent scheduler in <code>%APPDATA%\Opendive\workflows.db</code> with intervals, daily times, selected weekdays, one-time runs, pause/resume/edit/delete, <b>Run now</b>, duplicate-run leases, retry once or twice, run history and optional catch-up of a missed run on the next start. Workflows run only while Opendive is open.</li>
-    <li><b>MCP server management:</b> hidden child process on <code>127.0.0.1</code> (Streamable HTTP) with per-client hashed tokens shown once, permission presets, a maximum mode cap, rotate/revoke/delete, a local stdio configuration and an audit log at <code>%APPDATA%\Opendive\mcp-audit.jsonl</code>.</li>
     <li><b>Dynamic Island:</b> always-on-top pill showing the real state (Ready, Listening, Transcribing, Thinking, Working, Needs approval, Speaking, Done, Error) with <b>Talk</b>, <b>Stop</b> and <b>Open</b>. Switching apps can minimize the main window to the Island.</li>
     <li><b>Cursor overlay:</b> indigo while Opendive is working or clicked, teal for your clicks, grey when idle; real click pulses in Drive mode; overlay strength 30%–100%.</li>
     <li><b>Modes:</b> Dry run is the desktop default. Guide explains and points without clicking or typing. Drive moves the real mouse and keyboard through Windows <code>SendInput</code> after explicit consent. Background mode exists in the engine and headless <code>opendive-windows</code> client, not in the v1.1.0 desktop mode picker.</li>

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "opendive"
-version = "1.2.0"
+version = "2.1.0"
 description = "Open-source, model-agnostic AI desktop assistant for Windows"
 readme = "README.md"
 license = { text = "GPL-3.0-only" }
@@ -18,33 +18,9 @@ classifiers = [
 # Exact pins on purpose: this tool injects input into your computer, so the
 # dependency set is fixed and reviewed. Bump deliberately.
 dependencies = [
-  # MCP SDK and its additional runtime dependencies. 1.30.0 fixes the
-  # advisories on 1.26.0 (GHSA-jpw9-pfvf-9f58, GHSA-hvrp-rf83-w775,
-  # GHSA-vj7q-gjh5-988w and others); no new dependencies.
-  "mcp==1.30.0",
-  # mcp's Windows-only dependency; pinned so the MSI's hash lock
-  # (scripts/brain-lock-windows.txt) holds every wheel it installs.
-  "pywin32==312; sys_platform == 'win32'",
-  "annotated-types==0.8.0",
-  "attrs==26.1.0",
-  "cffi==2.1.1",
-  "pycparser==3.12",
   "click==8.5.1",
   "cryptography==51.0.1",
-  "httpx-sse==0.4.3",
-  "jsonschema==4.26.0",
-  "jsonschema-specifications==2025.9.1",
-  "pydantic==2.14.4",
-  "pydantic-core==2.50.5",
-  "pydantic-settings==2.16.4",
-  "pyjwt==2.15.1",
-  "python-dotenv==1.2.4",
-  "python-multipart==0.0.34",
-  "referencing==0.37.0",
-  "rpds-py==2026.9.1",
-  "sse-starlette==3.8.0",
   "starlette==1.10.0",
-  "typing-inspection==0.4.5",
   "uvicorn==0.57.0",
 
   "httpx==0.29.0",
@@ -55,6 +31,19 @@ dependencies = [
   "idna==3.20",
   "typing-extensions==4.16.0",
   "websockets==15.0.1",
+  # v2.0 local wake word: Vosk keyword spotting with the small English model,
+  # and PortAudio capture (sounddevice). Both ship in the Windows brain and the
+  # MSI hash lock (scripts/brain-lock-windows.txt).
+  # Windows-only: the macOS DMG keeps its own lock and STT (scripts/brain-lock.txt).
+  "vosk==0.3.45; sys_platform == 'win32'",
+  "sounddevice==0.5.6; sys_platform == 'win32'",
+  # vosk declares these at runtime (pip check requires them); tqdm needs colorama on Windows.
+  "requests==2.34.2; sys_platform == 'win32'",
+  "charset-normalizer==3.5.3; sys_platform == 'win32'",
+  "urllib3==2.8.1; sys_platform == 'win32'",
+  "srt==3.5.3; sys_platform == 'win32'",
+  "tqdm==4.70.2; sys_platform == 'win32'",
+  "colorama==0.4.6; sys_platform == 'win32'",
   # Live: websockets needs this adapter when the OS selects a SOCKS proxy.
   # Its [asyncio] extra only adds async-timeout on Python < 3.11, so no extra here.
   "python-socks==3.2.2",
@@ -69,6 +58,7 @@ dependencies = [
   "clr-loader==0.3.1; sys_platform == 'win32'",
   "bottle==0.13.5; sys_platform == 'win32'",
   "proxy-tools==0.1.0; sys_platform == 'win32'",
+  "pywin32==312; sys_platform == 'win32'",
   "pyobjc-core==13.1; sys_platform == 'darwin'",
   "pyobjc-framework-Cocoa==13.1; sys_platform == 'darwin'",
   "pyobjc-framework-Quartz==13.1; sys_platform == 'darwin'",
@@ -81,8 +71,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Live microphone input. Not needed for --voice-file.
-voice = ["sounddevice==0.5.6"]
+# Kept for backwards compatibility: sounddevice is now a default dependency.
+voice = []
 # On-device speech-to-text (audio/local_speech.py), about 121 MB. Not in the
 # default dependencies: OpenDive.dmg's brain ships with these pins (hashed in
 # scripts/brain-lock.txt) and install.sh adds them on Python 3.12 or 3.13.

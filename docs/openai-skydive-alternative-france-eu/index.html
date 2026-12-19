@@ -7,7 +7,6 @@
 <meta name="description" content="Opendive is a Windows-first, open-source (GPL-3.0) AI desktop assistant for Windows 10/11 x64. No ChatGPT plan or seat required; choose a local model to keep data on your PC.">
 <link rel="canonical" href="https://opendive-ai.vercel.app/openai-skydive-alternative-france-eu/">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="OpenDive">
@@ -94,7 +93,7 @@
       <tr><th>Plan or seat required</th><td>No. Use your own provider key, a local model, or the offline scripted Demo provider.</td></tr>
       <tr><th>License</th><td>GPL-3.0-only, free and open source; full license text in <code>LICENSE</code>.</td></tr>
       <tr><th>Platforms</th><td>Windows 10/11 x64. No Linux or macOS release is provided or supported.</td></tr>
-      <tr><th>Data storage</th><td>Local under <code>%APPDATA%\\Opendive</code> (settings, encrypted keys, chat, workflows, MCP policy and audit log).</td></tr>
+      <tr><th>Data storage</th><td>Local under <code>%APPDATA%\\Opendive</code> (settings, encrypted keys, chat, workflows and the local action log).</td></tr>
       <tr><th>API key protection</th><td>Encrypted with Windows DPAPI in <code>%APPDATA%\\Opendive\\secrets.dat</code>, bound to the current Windows user.</td></tr>
       <tr><th>Telemetry</th><td>None built in. No remote analytics.</td></tr>
       <tr><th>Local models</th><td>Ollama, LM Studio, vLLM or any OpenAI-compatible server. The default decision model is the offline <code>local</code> heuristic.</td></tr>
@@ -109,7 +108,7 @@
     <li>Choose a local planner and point it at a model server on loopback: Ollama, LM Studio, vLLM or an OpenAI-compatible server.</li>
     <li>Keep the decision model and safety checker on the default offline <code>local</code> heuristic.</li>
     <li>Leave speech-to-text <b>Off</b> (the default) and leave Live voice off; type your requests so no audio is sent.</li>
-    <li>There is no telemetry. Chat history, workflows, settings and MCP audit records stay under <code>%APPDATA%\\Opendive</code>.</li>
+    <li>There is no telemetry. Chat history, workflows, settings and the local action log stay under <code>%APPDATA%\\Opendive</code>.</li>
     <li>Use Private capture (Settings → Screen Capture) to limit the desktop engine to one selected app window region. Drive refuses to act when that app is not in front.</li>
   </ul>
   <p>With a hosted provider (OpenRouter, OpenAI, Anthropic, Google Gemini, DeepSeek, Vercel AI Gateway or ChatGPT plan via Codex CLI), the data required for that provider's role leaves your PC and goes to that provider under its terms. See <a href="../what-leaves-your-computer/">what leaves your computer</a> for the per-role breakdown.</p>

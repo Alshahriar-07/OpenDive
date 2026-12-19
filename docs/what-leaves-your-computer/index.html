@@ -7,7 +7,6 @@
 <meta name="description" content="What Opendive v1.1.0 sends to each configured model role, where API keys and data are stored on Windows, what Private mode limits, and how to run with local models.">
 <link rel="canonical" href="https://opendive-ai.vercel.app/what-leaves-your-computer/">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="OpenDive">
@@ -45,7 +44,7 @@
       "@type": "FAQPage",
       "mainEntity": [
         { "@type": "Question", "name": "Does Opendive have telemetry?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. No remote telemetry or analytics is built in. Chat, workflows, settings, MCP policy and audit data stay locally under %APPDATA%\\Opendive." } },
+          "acceptedAnswer": { "@type": "Answer", "text": "No. No remote telemetry or analytics is built in. Chat, workflows, settings and the local action log stay locally under %APPDATA%\\Opendive." } },
         { "@type": "Question", "name": "Can Opendive run with nothing leaving my PC?",
           "acceptedAnswer": { "@type": "Answer", "text": "Yes, if you use a local model on loopback, keep the offline local decision model and safety checker, leave speech-to-text Off and Live off, and type requests." } },
         { "@type": "Question", "name": "Where are API keys stored?",
@@ -114,7 +113,6 @@
       <tr><th>Live voice</th><td>Gemini Live (optional, only while Live runs)</td><td>Audio and screen frames while Live is active; can be switched to OpenAI Realtime or Qwen Omni.</td></tr>
       <tr><th>Spoken replies</th><td>Off; uses Windows voices when enabled</td><td>Local speech synthesis; no provider needed.</td></tr>
       <tr><th>ChatGPT plan (optional)</th><td>Off unless selected</td><td>Runs the signed-in Codex CLI locked down, read-only and ephemeral; command lines and task context go through it with one tool.</td></tr>
-      <tr><th>MCP server</th><td>Hidden loopback child on <code>127.0.0.1</code></td><td>Stays on loopback. Per-client hashed tokens, permission rules and an audit log at <code>%APPDATA%\\Opendive\\mcp-audit.jsonl</code>.</td></tr>
     </tbody>
   </table>
   </div>
@@ -142,8 +140,7 @@
   <ul>
     <li><b>Telemetry:</b> none. Opendive does not send usage analytics or timing logs to its authors.</li>
     <li><b>API keys:</b> encrypted with Windows DPAPI (<code>CryptProtectData</code>, bound to the current Windows user plus app entropy) and stored in <code>%APPDATA%\\Opendive\\secrets.dat</code>. The UI only knows whether a key is saved and never displays it. Only the brain child process started by the app receives the keys it needs in its environment; a key is sent only to the provider it belongs to.</li>
-    <li><b>Chat, workflows and settings:</b> stored locally under <code>%APPDATA%\\Opendive</code>, including <code>chat.db</code>, <code>workflows.db</code>, settings and MCP policy. The exact folder is shown in Settings → Advanced → Storage.</li>
-    <li><b>MCP audit log:</b> <code>%APPDATA%\\Opendive\\mcp-audit.jsonl</code>, local. Per-client tokens are stored hashed and shown once.</li>
+    <li><b>Chat, workflows and settings:</b> stored locally under <code>%APPDATA%\\Opendive</code>, including <code>chat.db</code>, <code>workflows.db</code>, settings and the local action log. The exact folder is shown in Settings → Advanced → Storage.</li>
     <li><b>Portable app unpack:</b> the portable executable unpacks under <code>%LOCALAPPDATA%\\Opendive\\portable\\&lt;tag&gt;</code>.</li>
     <li><b>Spoken replies:</b> when enabled, rendered locally with Windows speech voices.</li>
   </ul>
@@ -163,7 +160,7 @@
   <section class="faq">
   <h2>FAQ</h2>
   <h3>Does Opendive have telemetry?</h3>
-  <p>No. No remote telemetry or analytics is built in. Chat, workflows, settings, MCP policy and audit data stay locally under <code>%APPDATA%\\Opendive</code>.</p>
+  <p>No. No remote telemetry or analytics is built in. Chat, workflows, settings and the local action log stay locally under <code>%APPDATA%\\Opendive</code>.</p>
   <h3>Can Opendive run with nothing leaving my PC?</h3>
   <p>Yes, if you use a local model on loopback, keep the offline local decision model and safety checker, leave speech-to-text Off and Live off, and type requests.</p>
   <h3>Where are API keys stored?</h3>

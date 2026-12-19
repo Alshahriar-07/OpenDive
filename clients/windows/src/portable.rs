@@ -107,7 +107,11 @@ fn main() -> ExitCode {
     }
     let mut cmd = Command::new(&python);
     cmd.args(["-I", "-B", "-m", "opendive.cli", "desktop"])
-        .current_dir(&target)
+        .current_dir(&target);
+    if std::env::args().any(|a| a == "--background") {
+        cmd.arg("--background");
+    }
+    cmd
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())

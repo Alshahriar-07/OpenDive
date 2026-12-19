@@ -1,0 +1,468 @@
+<Window x:Class="OpendiveInstaller.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Opendive Setup" Height="640" Width="920" MinHeight="500" MinWidth="700"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Black}"
+        Foreground="{StaticResource Cloud}" FontFamily="{StaticResource FontSans}"
+        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+
+  <Window.Resources>
+    <Style x:Key="PageTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="22"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource Cloud}"/>
+      <Setter Property="Margin" Value="0,0,0,8"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="Lead" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{StaticResource CloudSecondary}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="LineHeight" Value="20"/>
+    </Style>
+    <Style x:Key="Muted" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="{StaticResource CloudTertiary}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="PrimaryButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Cloud}"/>
+      <Setter Property="Background" Value="{StaticResource Blue}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="20,10"/>
+      <Setter Property="MinWidth" Value="110"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="root" Background="{TemplateBinding Background}" CornerRadius="{StaticResource RadiusControl}"
+                    BorderBrush="Transparent" BorderThickness="2" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="root" Property="Opacity" Value="0.9"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="root" Property="Opacity" Value="0.8"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="root" Property="BorderBrush" Value="{StaticResource Cloud}"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="root" Property="Opacity" Value="0.4"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="SecondaryButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Cloud}"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Padding" Value="16,10"/>
+      <Setter Property="MinWidth" Value="84"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="root" Background="{TemplateBinding Background}" CornerRadius="{StaticResource RadiusControl}"
+                    BorderBrush="{StaticResource BorderStrong}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="root" Property="Background" Value="{StaticResource Hover}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="root" Property="Background" Value="{StaticResource Pressed}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="root" Property="BorderBrush" Value="{StaticResource Blue}"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="root" Property="Opacity" Value="0.4"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="LinkButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource CloudTertiary}"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Padding" Value="4,2"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="root" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" Padding="{TemplateBinding Padding}">
+              <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="False"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource CloudSecondary}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="root" Property="BorderBrush" Value="{StaticResource Blue}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="OptionCheck" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{StaticResource Cloud}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Margin" Value="0,0,0,14"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Grid Background="Transparent">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Border x:Name="Box" Grid.Column="0" Width="20" Height="20" CornerRadius="6"
+                      Background="{StaticResource Black}" BorderBrush="{StaticResource BorderStrong}" BorderThickness="1.5"
+                      VerticalAlignment="Center">
+                <Path x:Name="Check" Data="M 3,8 L 7,12 L 14,4" Stroke="{StaticResource Cloud}" StrokeThickness="2"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                      Visibility="Collapsed"/>
+              </Border>
+              <ContentPresenter Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Box" Property="Background" Value="{StaticResource Blue}"/>
+                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Blue}"/>
+                <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource CloudSecondary}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Blue}"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Box" Property="Opacity" Value="0.4"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="AcceptCheck" TargetType="CheckBox" BasedOn="{StaticResource OptionCheck}">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0"/>
+    </Style>
+    <Style x:Key="ModeRadio" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource Cloud}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Margin" Value="0,0,0,10"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="FieldBox" TargetType="TextBox">
+      <Setter Property="Background" Value="{StaticResource Black}"/>
+      <Setter Property="Foreground" Value="{StaticResource Cloud}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Blue}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Padding" Value="10,8"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="root" Background="{TemplateBinding Background}" CornerRadius="{StaticResource RadiusControl}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+              <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="root" Property="BorderBrush" Value="{StaticResource Blue}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="PolicyText" TargetType="TextBox">
+      <Setter Property="IsReadOnly" Value="True"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="AcceptsReturn" Value="True"/>
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+      <Setter Property="Background" Value="{StaticResource Black}"/>
+      <Setter Property="Foreground" Value="{StaticResource CloudSecondary}"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Padding" Value="12"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    </Style>
+    <Style x:Key="ModernTab" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource CloudSecondary}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="root" Background="Transparent" Padding="14,8" Margin="0,0,4,0"
+                    CornerRadius="{StaticResource RadiusControl}" BorderThickness="1" BorderBrush="Transparent">
+              <ContentPresenter ContentSource="Content" RecognizesAccessKey="False" HorizontalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="root" Property="Background" Value="{StaticResource Hover}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="root" Property="Background" Value="{StaticResource BlueSoft}"/>
+                <Setter TargetName="root" Property="BorderBrush" Value="{StaticResource Blue}"/>
+                <Setter Property="Foreground" Value="{StaticResource Cloud}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="248"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- Left panel: logo, step list, one muted line at the bottom. -->
+    <Border Grid.Column="0" Background="{StaticResource Black}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,1,0" Padding="24,28,20,20">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+          <Image x:Name="SideLogo" Source="assets/opendive-logo-dark.png" Width="176" HorizontalAlignment="Left"
+                 Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <TextBlock x:Name="SideVersion" Style="{StaticResource Muted}" Margin="2,6,0,0"/>
+        </StackPanel>
+        <StackPanel x:Name="StepPanel" Grid.Row="1" Margin="2,22,0,0"/>
+        <TextBlock Grid.Row="2" Style="{StaticResource Muted}" FontSize="12"
+                   Text="Windows 10 / 11 · x64 · Local wake word · No telemetry"/>
+      </Grid>
+    </Border>
+
+    <!-- Right side: pages + footer. -->
+    <Grid Grid.Column="1" Background="{StaticResource Graphite}">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+
+      <Grid Grid.Row="0" Margin="32,28,32,16">
+        <!-- 0: Welcome -->
+        <Grid x:Name="PageWelcome" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <StackPanel Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <Image x:Name="WelcomeLogo" Source="assets/icon.png" Width="128" Height="128"
+                   RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5">
+              <Image.RenderTransform>
+                <ScaleTransform x:Name="WelcomeLogoScale" ScaleX="1" ScaleY="1"/>
+              </Image.RenderTransform>
+              <Image.Triggers>
+                <EventTrigger RoutedEvent="Image.Loaded">
+                  <BeginStoryboard>
+                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                      <DoubleAnimation Storyboard.TargetName="WelcomeLogoScale" Storyboard.TargetProperty="ScaleX"
+                                       From="0.96" To="1.04" Duration="0:0:2.2">
+                        <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
+                      <DoubleAnimation Storyboard.TargetName="WelcomeLogoScale" Storyboard.TargetProperty="ScaleY"
+                                       From="0.96" To="1.04" Duration="0:0:2.2">
+                        <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </EventTrigger>
+              </Image.Triggers>
+            </Image>
+            <TextBlock Text="Welcome to Opendive" Style="{StaticResource PageTitle}" FontSize="28" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" Margin="0,22,0,10"/>
+            <TextBlock Style="{StaticResource Lead}" TextAlignment="Center" MaxWidth="430"
+                       Text="A voice-first AI assistant for Windows. Say the wake word, talk, or type — Opendive can listen, answer, and act on your screen with the AI provider you choose."/>
+          </StackPanel>
+          <Border x:Name="ExistingPanel" Grid.Row="1" Background="{StaticResource Black}" BorderBrush="{StaticResource BorderStrong}"
+                  BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16,14" Visibility="Collapsed" Margin="0,16,0,0">
+            <StackPanel>
+              <TextBlock x:Name="ExistingText" Style="{StaticResource Lead}" Foreground="{StaticResource Cloud}" FontWeight="SemiBold" Margin="0,0,0,12"/>
+              <RadioButton x:Name="ModeModify" Style="{StaticResource ModeRadio}" GroupName="SetupMode" IsChecked="True" Checked="Mode_Changed" Content="Modify — keep or change options and update Opendive"/>
+              <RadioButton x:Name="ModeRepair" Style="{StaticResource ModeRadio}" GroupName="SetupMode" Checked="Mode_Changed" Content="Repair — reinstall the files and keep my settings"/>
+              <RadioButton x:Name="ModeUninstall" Style="{StaticResource ModeRadio}" GroupName="SetupMode" Checked="Mode_Changed" Margin="0" Content="Uninstall — remove Opendive from this PC"/>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- 1: Agreement -->
+        <Grid x:Name="PageAgreement" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <TextBlock Grid.Row="0" Text="Agreement" Style="{StaticResource PageTitle}"/>
+          <TextBlock Grid.Row="1" Style="{StaticResource Lead}" Margin="0,0,0,12"
+                     Text="Read the Terms and the Privacy Policy, then accept them to continue."/>
+          <Border Grid.Row="2" Background="{StaticResource Black}" CornerRadius="{StaticResource RadiusCard}"
+                  BorderBrush="{StaticResource Border}" BorderThickness="1">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+              <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="8,8,8,4">
+                <RadioButton x:Name="TabTerms" Style="{StaticResource ModernTab}" GroupName="AgreementTab" IsChecked="True"
+                             Content="Terms" Checked="AgreementTab_Changed"/>
+                <RadioButton x:Name="TabPrivacy" Style="{StaticResource ModernTab}" GroupName="AgreementTab"
+                             Content="Privacy" Checked="AgreementTab_Changed"/>
+              </StackPanel>
+              <TextBox x:Name="TermsText" Grid.Row="1" Style="{StaticResource PolicyText}"/>
+              <TextBox x:Name="PrivacyText" Grid.Row="1" Style="{StaticResource PolicyText}" Visibility="Collapsed"/>
+            </Grid>
+          </Border>
+          <Border x:Name="AcceptRow" Grid.Row="3" MinHeight="48" Margin="0,12,0,0" Padding="14,10"
+                  Background="{StaticResource Black}" BorderBrush="{StaticResource BorderStrong}" BorderThickness="1"
+                  CornerRadius="{StaticResource RadiusCard}">
+            <CheckBox x:Name="AcceptCheck" Style="{StaticResource AcceptCheck}"
+                      AutomationProperties.AutomationId="AcceptCheck"
+                      Checked="Accept_Changed" Unchecked="Accept_Changed"
+                      Content="I have read and accept the Terms and the Privacy Policy"/>
+          </Border>
+        </Grid>
+
+        <!-- 2: Install Location -->
+        <Grid x:Name="PageLocation" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <TextBlock Grid.Row="0" Text="Install location" Style="{StaticResource PageTitle}"/>
+          <TextBlock Grid.Row="1" Style="{StaticResource Lead}" Margin="0,0,0,16"
+                     Text="Opendive installs for your Windows account by default, so no administrator prompt is needed."/>
+          <TextBlock Grid.Row="2" Text="Install folder" Style="{StaticResource Muted}" Margin="2,0,0,6"/>
+          <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="DirBox" Grid.Column="0" Style="{StaticResource FieldBox}" TextChanged="Dir_Changed"/>
+            <Button x:Name="BrowseButton" Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Browse…"
+                    Margin="8,0,0,0" Click="Browse_Click"/>
+          </Grid>
+          <StackPanel Grid.Row="4" Margin="0,18,0,0">
+            <CheckBox x:Name="AllUsersCheck" Style="{StaticResource OptionCheck}" Checked="AllUsers_Changed" Unchecked="AllUsers_Changed"
+                      Content="Install for all users on this PC"/>
+            <TextBlock Style="{StaticResource Muted}" Margin="30,0,0,0"
+                       Text="Installs to Program Files for every account. Windows asks for administrator approval only when this is ticked."/>
+          </StackPanel>
+          <TextBlock x:Name="LocationNote" Grid.Row="5" Style="{StaticResource Muted}"/>
+        </Grid>
+
+        <!-- 3: Options -->
+        <Grid x:Name="PageOptions" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <TextBlock Grid.Row="0" Text="Options" Style="{StaticResource PageTitle}"/>
+          <TextBlock Grid.Row="1" Style="{StaticResource Lead}" Margin="0,0,0,20"
+                     Text="Choose how Opendive starts and where it is easy to find."/>
+          <StackPanel Grid.Row="2">
+            <CheckBox x:Name="StartCheck" Style="{StaticResource OptionCheck}" IsChecked="True"
+                      Content="Start Opendive when I sign in to Windows"/>
+            <CheckBox x:Name="ShortcutCheck" Style="{StaticResource OptionCheck}" IsChecked="True"
+                      Content="Create a desktop shortcut"/>
+            <CheckBox x:Name="RunCheck" Style="{StaticResource OptionCheck}" IsChecked="True"
+                      Content="Run Opendive after the install finishes"/>
+          </StackPanel>
+          <TextBlock Grid.Row="3" Style="{StaticResource Muted}"
+                     Text="Your AI provider (Google Gemini by default) and its API key are set up later in Settings → AI Providers."/>
+        </Grid>
+
+        <!-- 4: Install -->
+        <Grid x:Name="PageInstall" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+          <TextBlock x:Name="ProgressHeadline" Grid.Row="0" Text="Installing Opendive…" Style="{StaticResource PageTitle}"/>
+          <Grid Grid.Row="1" Margin="0,6,0,14">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <ProgressBar x:Name="ProgressBar" Grid.Column="0" Height="8" Minimum="0" Maximum="100" Value="0"
+                         Foreground="{StaticResource Blue}" Background="{StaticResource Pressed}" BorderThickness="0"/>
+            <TextBlock x:Name="ProgressPercent" Grid.Column="1" Text="0%" Style="{StaticResource Lead}"
+                       Foreground="{StaticResource Cloud}" Margin="12,0,0,0" MinWidth="42" TextAlignment="Right"/>
+          </Grid>
+          <StackPanel x:Name="PhaseList" Grid.Row="2" Margin="0,4,0,0"/>
+        </Grid>
+
+        <!-- 5: Done -->
+        <Grid x:Name="PageDone" Visibility="Collapsed">
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="480">
+            <Border x:Name="CompleteBadge" Width="56" Height="56" CornerRadius="28" Background="{StaticResource Blue}" HorizontalAlignment="Center" Margin="0,0,0,18">
+              <TextBlock x:Name="CompleteGlyph" Text="✓" Foreground="{StaticResource Cloud}" FontSize="26" FontWeight="SemiBold"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <TextBlock x:Name="CompleteTitle" Style="{StaticResource PageTitle}" FontSize="28" TextAlignment="Center" Margin="0,0,0,10"/>
+            <TextBlock x:Name="CompleteText" Style="{StaticResource Lead}" TextAlignment="Center"/>
+            <TextBlock x:Name="RunNote" Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,14,0,0" Visibility="Collapsed"/>
+          </StackPanel>
+        </Grid>
+      </Grid>
+
+      <!-- Footer: hint on the left, buttons on the right, never overlapping. -->
+      <Border Grid.Row="1" Background="{StaticResource Black}" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="28,14">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock x:Name="FooterNote" Grid.Column="0" Style="{StaticResource Muted}" VerticalAlignment="Center"
+                     Margin="0,0,16,0" TextTrimming="CharacterEllipsis"/>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="ReleaseNotesLink" Style="{StaticResource LinkButton}" Content="Open release notes"
+                    Click="ReleaseNotes_Click" Margin="0,0,12,0" Visibility="Collapsed"/>
+            <Button x:Name="BackButton" Style="{StaticResource SecondaryButton}" Content="Back" Click="Back_Click" Margin="0,0,8,0"/>
+            <Button x:Name="CancelButton" Style="{StaticResource SecondaryButton}" Content="Cancel" Click="Cancel_Click" Margin="0,0,8,0"/>
+            <Button x:Name="NextButton" Style="{StaticResource PrimaryButton}" Content="Continue" Click="Next_Click"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

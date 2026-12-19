@@ -8,8 +8,7 @@
   - Apps and features lists Opendive (an uninstall entry named Opendive, with
     its version and the uninstall command);
   - the Start menu entry "Opendive" points at opendive.cmd in the install folder;
-  - the installed files are there, and the installed brain imports, with the
-    parts of pywin32 that mcp uses;
+  - the installed files are there, and the installed brain imports;
   - bin\ is on the machine PATH, and opendive-brain.cmd and opendive-windows.exe
     found by name there are the installed ones;
   - removing it takes away the entry, the Start menu entry, the folder and the
@@ -17,7 +16,7 @@
   Both msiexec logs are written next to the MSI.
 
 .EXAMPLE
-  pwsh clients/windows/packaging/check-msi.ps1 -Msi clients/windows/packaging/out/Opendive-0.3.0-x64.msi
+  pwsh clients/windows/packaging/check-msi.ps1 -Msi clients/windows/packaging/out/Opendive-2.1.0-x64.msi
 #>
 param(
   [Parameter(Mandatory = $true)] [string] $Msi,
@@ -112,8 +111,11 @@ if ($Link.TargetPath -ne $Want) { throw "the Start menu entry points at '$($Link
 Write-Host "Start menu: Opendive -> $($Link.TargetPath)"
 
 $Python = Join-Path $InstallDir "brain\python\python.exe"
-& $Python -I -B -c "import opendive.cli, pywintypes, win32api, win32con, win32job, mcp.os.win32.utilities; print('installed brain imports')"
+& $Python -I -B -c "import opendive.cli; print('installed brain imports')"
 if ($LASTEXITCODE -ne 0) { throw "the installed brain does not import" }
+# v2.0 wake word: Vosk keyword spotting + PortAudio capture are in the brain too.
+& $Python -I -B -c "import vosk, sounddevice; print('installed wake-word imports')"
+if ($LASTEXITCODE -ne 0) { throw "the installed wake-word dependencies do not import" }
 
 Write-Host "uninstall"
 Invoke-Msiexec @("/x", "`"$Msi`"", "/qn", "/norestart", "/l*v", "`"$(Join-Path $Logs 'uninstall.log')`"")

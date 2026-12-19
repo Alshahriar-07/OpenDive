@@ -73,23 +73,17 @@ const S = {
   hotkeyNotes: [],
   ws: null,
   wsOpen: false,
-  view: 'chat',
+  view: 'assistant',
   tab: 'general',
-  chat: [],
-  chatDraft: null,
+  draft: null,
+  autoLiveDone: false,
   workflows: [],
   workflowRuns: [],
   provEdit: null,
-  mcp: null,
-  mcpToken: null,
-  mcpNew: { name: '', preset: 'read' },
-  mcpEdit: null,
   wfEdit: null,
   activityCount: 0,
   lastLiveEls: { user: null, agent: null },
   gateEl: null,
-  confirm: null,
-  confirmTimer: null,
   mic: { stream: null, ctx: null, source: null, node: null, mode: null },
   // Live Voice Mode microphone state from the engine (voice_state.py).
   micState: { state: 'OFF', live: false, wanted: false, error: null, detail: '' },
@@ -103,7 +97,7 @@ const S = {
   conn: null,
 };
 
-const MODE_LABEL = { 'dry-run': 'dry run', 'guide': 'guide', 'drive': 'drive' };
+const MODE_LABEL = { 'dry-run': 'Dry run', 'guide': 'Guide', 'drive': 'Drive' };
 
 function send(obj) {
   if (S.ws && S.ws.readyState === 1) { S.ws.send(JSON.stringify(obj)); return true; }
@@ -205,11 +199,11 @@ function effectiveMode() {
 async function requestConsent() {
   const ok = await dialog({
     title: 'Allow Opendive to control this PC?',
-    text: 'Drive mode moves the real mouse, clicks, scrolls and types in your apps. Opendive asks before sensitive actions when Confirmations are on. Press Stop, press Esc twice, use the emergency shortcut, or move the mouse yourself to take back control.',
+    text: 'Drive mode moves the real mouse, clicks, scrolls and types in your apps. Normal safety mode asks inline on the Island only for a few irreversible actions; Max mode never asks. Press Esc twice, or move the mouse yourself, to stop at any time.',
     okText: 'Allow computer control',
     cancelText: 'Not now',
     icon: 'pointer',
-    note: 'You can turn this off at any time in Settings → Safety & Permissions.',
+    note: 'You can turn this off at any time in Settings → Safety.',
   });
   return !!ok;
 }
@@ -239,13 +233,12 @@ function applySnapshot(snap) {
   S.displays = snap.displays || [];
   S.windows = snap.windows || [];
   S.hotkeyNotes = snap.hotkey_notes || [];
-  if (!S.models.init) { S.models.vendor = S.settings.provider; S.models.draftModel = S.settings.model || ''; S.models.init = true; }
+  syncSafetySelectors();
+  if (!S.models.init) { S.models.vendor = S.settings.provider || 'gemini'; S.models.draftModel = S.settings.model || ''; S.models.init = true; }
   S.liveStarting = false;
   if (snap.mic) S.micState = { state: snap.mic.state || 'OFF', live: !!snap.mic.live, wanted: !!snap.mic.wanted, error: snap.mic.error || null, detail: snap.mic.detail || '' };
-  S.chat = snap.chat || [];
   S.workflows = snap.workflows || [];
   S.workflowRuns = snap.workflow_runs || [];
-  S.mcp = snap.mcp || null;
   if (S.snap.version && $('#verTag')) $('#verTag').textContent = 'v' + String(S.snap.version).replace(/^v/, '');
   updateConn();
   updateTopbar();
@@ -253,9 +246,10 @@ function applySnapshot(snap) {
   renderTasks();
   updateStateLine();
   updateLiveUI();
-  renderChat();
+  renderDraftCard();
+  updateSetupBanner();
+  maybeAutoLive();
   renderWorkflows();
-  renderMcp();
   if (S.view === 'settings') renderSettings();
 }
 
@@ -269,21 +263,25 @@ function updateConn() {
   const s = S.settings;
   let cls = 'conn', text = 'Starting…', detail = 'Connecting to Opendive';
   if (snap.connected) {
-    cls = 'conn ok'; text = 'Connected';
+    cls = 'conn ok';
     const p = S.providers.find(x => x.id === s.provider);
     const conn = S.conn || {};
     const provName = p ? p.name : (conn.provider || s.provider || '');
-    const dec = s.decider === 'local' || !s.decider ? 'offline checker' : s.decider;
-    detail = `${provName} · ${dec}`;
+    text = provName ? `Connected · ${provName}` : 'Connected';
+    detail = s.model && s.provider !== 'fake' ? String(s.model) : '';
   } else if (snap.status === 'error') {
     cls = 'conn err'; text = "Can't reach Opendive"; detail = String(snap.error || 'Check settings').split('\n')[0].slice(0, 80);
   } else if (snap.status === 'starting') {
     cls = 'conn start'; text = 'Starting…'; detail = s.provider ? `Preparing ${s.provider}` : 'Connecting to Opendive';
   }
   if (S.ws && !S.wsOpen && snap.connected) { cls = 'conn warn'; text = 'Interface offline'; detail = 'Reconnecting to the app…'; }
-  pill.className = cls;
+  pill.className = cls + ' status-box';
   label.textContent = text;
   sub.textContent = detail;
+  const tip = detail ? `${text} · ${detail}` : text;
+  pill.title = tip;
+  label.title = tip;
+  sub.title = tip;
   $('#providerTag').textContent = (s.provider || '—');
 }
 
@@ -291,16 +289,17 @@ function updateTopbar() {
   const s = S.settings;
   const p = S.providers.find(x => x.id === s.provider);
   const summary = $('#activeSummary');
-  if (p) {
-    const model = s.provider === 'fake' ? 'scripted demo' : (s.model || 'no model');
-    summary.textContent = `${p.name} · ${model}`;
-  } else summary.textContent = s.provider ? `${s.provider} · ${s.model || ''}` : 'No provider configured';
+  if (summary) {
+    if (p) {
+      const model = s.provider === 'fake' ? 'scripted demo' : (s.model || 'no model');
+      summary.textContent = `${p.name} · ${model}`;
+    } else summary.textContent = s.provider ? `${s.provider} · ${s.model || ''}` : 'No provider configured';
+  }
   const eff = effectiveMode();
   const chip = $('#modeChip');
   chip.textContent = MODE_LABEL[eff] || eff;
-  chip.className = 'chip mono' + (eff === 'drive' ? ' err' : eff === 'guide' ? ' accent' : ' teal');
-  const d = chip.previousElementSibling;
-  if (d) d.textContent = '·';
+  chip.className = 'mode-badge' + (eff === (s.mode || 'dry-run') ? ' on' : '');
+  chip.title = eff === 'drive' ? 'Drive — real mouse and keyboard control' : (chip.title || 'Current control mode');
   const vc = $('#voiceChip');
   const sttOn = s.stt && s.stt !== 'off';
   const liveOn = !!s.live_provider;
@@ -313,9 +312,6 @@ function updateTopbar() {
   const ot = $('#overlayToggleText');
   ot.textContent = s.overlay ? 'Overlay on' : 'Overlay off';
   $('#overlayToggle').classList.toggle('on', !!s.overlay);
-  const cs = $('#chatSummary'), cm = $('#chatModeChip');
-  if (cs) cs.textContent = p ? `${p.name} · ${s.provider === 'fake' ? 'scripted demo' : (s.model || 'no model')}` : 'Tell Opendive what to do on this PC';
-  if (cm) { cm.textContent = MODE_LABEL[eff] || eff; cm.className = 'chip mono' + (eff === 'drive' ? ' err' : eff === 'guide' ? ' accent' : ' teal'); }
   // greeting
   const hour = new Date().getHours();
   $('#greeting').textContent = hour < 5 ? 'Working late' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -334,23 +330,17 @@ function renderModeUI() {
   $$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === (S.settings.mode || 'dry-run')));
   $('#modeSeg button[data-mode="drive"]').title = S.settings.drive_consent ? 'Real mouse and keyboard control' : 'Real control — asks for your permission first';
   const chip = $('#modeChip');
-  if (chip) { chip.textContent = MODE_LABEL[eff] || eff; chip.className = 'chip mono' + (eff === 'drive' ? ' err' : eff === 'guide' ? ' accent' : ' teal'); }
+  if (chip) { chip.textContent = MODE_LABEL[eff] || eff; chip.className = 'mode-badge' + (eff === (S.settings.mode || 'dry-run') ? ' on' : ''); }
 }
 
 function updateStateLine() {
   const label = (S.snap && S.snap.label) || 'Idle';
   const busy = ['Thinking', 'Working', 'Acting', 'Verifying'].includes(label);
-  for (const [lineId, textId] of [['#stateLine', '#stateText'], ['#chatStateLine', '#chatStateText']]) {
-    const line = $(lineId), text = $(textId);
-    if (line) line.className = 'state-line' + (busy ? ' busy' : '');
-    if (text) text.textContent = label;
-  }
-  for (const id of ['#stopBtn', '#chatStopBtn']) {
-    const stopBtn = $(id);
-    if (!stopBtn) continue;
-    stopBtn.classList.toggle('stop-live', busy);
-    stopBtn.classList.toggle('danger', !busy);
-  }
+  const line = $('#stateLine'), text = $('#stateText');
+  if (line) line.className = 'state-line' + (busy ? ' busy' : '');
+  if (text) text.textContent = label;
+  const stopBtn = $('#stopBtn');
+  if (stopBtn) { stopBtn.hidden = !busy; stopBtn.classList.toggle('danger', true); }
 }
 
 // ------------------------------------------------------------------ activity
@@ -527,32 +517,41 @@ async function taskAction(op, task_id) {
   }
 }
 
-// ------------------------------------------------------------- confirmation
-function showConfirm(data) {
-  S.confirm = { id: data.confirm_id, summary: data.summary || '', total: Math.max(1, Number(data.countdown_s) || 30), deadline: Date.now() + Math.max(1, Number(data.countdown_s) || 30) * 1000 };
-  $('#confirmSummary').textContent = S.confirm.summary;
-  $('#confirmLayer').classList.add('on');
-  clearInterval(S.confirmTimer);
-  const tick = () => {
-    if (!S.confirm) return;
-    const left = Math.max(0, S.confirm.deadline - Date.now());
-    $('#confirmTimer').style.width = Math.max(0, Math.min(100, (left / (S.confirm.total * 1000)) * 100)) + '%';
-    if (left <= 0) clearInterval(S.confirmTimer);
-  };
-  tick();
-  S.confirmTimer = setInterval(tick, 200);
-  try { $('#confirmApprove').focus({ preventScroll: true }); } catch (e) {}
-}
-function answerConfirm(approved) {
-  if (!S.confirm) return;
-  const id = S.confirm.id;
-  clearInterval(S.confirmTimer);
-  S.confirm = null;
-  $('#confirmLayer').classList.remove('on');
-  if (!send({ type: 'confirm', confirm_id: id, approved })) {
-    apiPost('/api/confirm', { confirm_id: id, approved }).catch(e => toast('error', e.message));
+// ------------------------------------------------------- safety mode (v2.1)
+// Exactly two modes: Normal (default) and Max. Selecting Max shows ONE
+// message the first time; after it is accepted it is never asked again.
+// Esc twice always stops everything, in both modes.
+async function applySafetyMode(mode) {
+  const want = mode === 'max' ? 'max' : 'normal';
+  if (want === ((S.settings && S.settings.safety_mode) || 'normal')) { syncSafetySelectors(); return true; }
+  if (want === 'max' && !(S.settings && S.settings.max_mode_ack)) {
+    const ok = await dialog({
+      title: 'Enable Max mode?',
+      text: 'Max mode lets OpenDive do anything on this PC without asking. Press Esc twice to stop it any time.',
+      okText: 'Enable Max',
+      cancelText: 'Cancel',
+      icon: 'shield',
+    });
+    if (!ok) { syncSafetySelectors(); return false; }
+    try { await saveSettings({ max_mode_ack: true, safety_mode: 'max' }, { note: 'Max mode is on. Opendive will not ask before it acts.' }); }
+    catch (e) { syncSafetySelectors(); return false; }
+  } else {
+    try { await saveSettings({ safety_mode: want }, { note: want === 'max' ? 'Max mode is on. Opendive will not ask before it acts.' : 'Normal mode is on.' }); }
+    catch (e) { syncSafetySelectors(); return false; }
   }
-  toast(approved ? 'ok' : 'warn', approved ? 'Approved' : 'Denied', { timeout: 2200 });
+  syncSafetySelectors();
+  if (S.view === 'settings' && S.tab === 'safety' && !isEditingSettings()) renderSettings();
+  return true;
+}
+function syncSafetySelectors() {
+  const mode = ((S.settings && S.settings.safety_mode) === 'max') ? 'max' : 'normal';
+  const sel = $('#liveSafetySel');
+  if (sel) {
+    if (sel.value !== mode) sel.value = mode;
+    sel.title = mode === 'max'
+      ? 'Safety mode: Max — Opendive acts without asking. Press Esc twice to stop.'
+      : 'Safety mode: Normal — asks inline on the Island only for a few high-risk actions.';
+  }
 }
 
 // -------------------------------------------------------------- audio: voice
@@ -695,7 +694,7 @@ function pttStop() {
 }
 
 function renderMicUI() {
-  for (const [btnId, labelId] of [['#micBtn', '#micLabel'], ['#chatMicBtn', '#chatMicLabel']]) {
+  for (const [btnId, labelId] of [['#micBtn', '#micLabel']]) {
     const btn = $(btnId), label = $(labelId);
     if (!btn || !label) continue;
     if (S.mic.mode === 'live') {
@@ -716,7 +715,7 @@ const MIC_LABELS = {
 function renderMicState() {
   const ms = S.micState || { state: 'OFF' };
   const label = MIC_LABELS[ms.state] || ms.state || 'Mic off';
-  for (const id of ['#micState', '#chatMicState']) {
+  for (const id of ['#micState']) {
     const el = $(id);
     if (!el) continue;
     el.textContent = ms.state === 'ERROR' && ms.error ? 'Mic error: ' + ms.error : label;
@@ -730,7 +729,7 @@ function renderMicState() {
 function updateLiveUI() {
   const live = (S.snap && S.snap.live) || {};
   const on = !!live.on || S.liveStarting || !!(S.micState && S.micState.wanted);
-  for (const [btnId, labelId] of [['#liveBtn', '#liveLabel'], ['#chatLiveBtn', '#chatLiveLabel']]) {
+  for (const [btnId, labelId] of [['#liveBtn', '#liveLabel']]) {
     const btn = $(btnId), label = $(labelId);
     if (!btn || !label) continue;
     if (on) {
@@ -778,6 +777,51 @@ async function toggleLive() {
   send({ type: 'live', on: true });
   updateLiveUI();
   setTimeout(() => { if (S.liveStarting && !(S.snap && S.snap.live && S.snap.live.on)) { S.liveStarting = false; updateLiveUI(); } }, 8000);
+}
+
+// --------------------------------------------------- Gemini setup & auto Live (v2.0)
+function updateSetupBanner() {
+  const banner = $('#setupBanner');
+  if (!banner) return;
+  const provider = S.settings.provider || 'gemini';
+  banner.hidden = !(provider === 'gemini' && !S.keysSaved.includes('GEMINI_API_KEY'));
+}
+async function saveGeminiKey() {
+  const input = $('#geminiKeyInput');
+  const btn = $('#geminiKeySave');
+  const value = ((input && input.value) || '').trim();
+  if (!value) { toast('warn', 'Paste your Gemini API key first.'); return; }
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const r = await apiPost('/api/keys', { account: 'GEMINI_API_KEY', value });
+    S.keysSaved = r.keys_saved || S.keysSaved;
+    if (input) input.value = '';
+    toast('ok', 'Gemini key saved securely. Starting Live Voice Mode…');
+    updateTopbar(); updateSetupBanner();
+    if (S.settings.provider !== 'gemini') {
+      try { await saveSettings({ provider: 'gemini', model: 'gemini-3.1-flash-lite' }); } catch (e) {}
+    }
+    S.autoLiveDone = false;
+    setTimeout(() => { maybeAutoLive(true); }, 1200);
+  } catch (e) { toast('error', e.message); }
+  btn.disabled = false; btn.textContent = 'Save key';
+}
+async function maybeAutoLive(force) {
+  if (S.autoLiveDone && !force) return;
+  if (!S.snap || !S.wsOpen) return;
+  const provider = S.settings.provider || 'gemini';
+  if (provider !== 'gemini') { S.autoLiveDone = true; return; }
+  if (!S.keysSaved.includes('GEMINI_API_KEY')) { updateSetupBanner(); return; }
+  const live = (S.snap && S.snap.live) || {};
+  if (live.on || S.liveStarting || (S.micState && (S.micState.wanted || S.micState.state === 'CONNECTING'))) {
+    S.autoLiveDone = true;
+    return;
+  }
+  S.autoLiveDone = true;
+  if (!(S.settings.live_provider || '')) {
+    try { await saveSettings({ live_provider: 'gemini-live:gemini-live-1' }); } catch (e) {}
+  }
+  await toggleLive();
 }
 
 // --------------------------------------------------------------- text to speech
@@ -898,9 +942,9 @@ function handleEvent(msg) {
       break;
     case 'workflow_draft':
       if (d.draft) {
-        S.chatDraft = d.draft;
-        renderChat();
-        toast('info', 'Workflow draft ready. Confirm it in Chat.', { action: { label: 'Open Chat', run: () => switchView('chat') } });
+        S.draft = d.draft;
+        renderDraftCard();
+        toast('info', 'Workflow draft ready. Review it in Activity.');
       }
       break;
     case 'providers':
@@ -908,10 +952,8 @@ function handleEvent(msg) {
       if (S.view === 'settings') renderSettings();
       break;
     case 'confirm':
-      showConfirm(d);
-      break;
     case 'confirm_closed':
-      if (S.confirm && S.confirm.id === d.confirm_id) { clearInterval(S.confirmTimer); S.confirm = null; $('#confirmLayer').classList.remove('on'); }
+      // v2.1: confirmations are inline on the Island; never a dialog here.
       break;
     case 'attention':
       // The app flashes in the taskbar; focus stays on the app being controlled.
@@ -947,7 +989,7 @@ function handleEvent(msg) {
     case 'settings':
       S.settings = d.settings || S.settings;
       if (S.snap) S.snap.settings = S.settings;
-      updateTopbar(); renderModeUI();
+      updateTopbar(); renderModeUI(); syncSafetySelectors();
       if (S.view === 'settings' && !isEditingSettings()) renderSettings();
       break;
     case 'test':
@@ -961,16 +1003,6 @@ function handleEvent(msg) {
     case 'hotkey':
       if (d.name === 'talk') { if (S.ptt) pttStop(); else pttStart(); }
       break;
-    case 'chat':
-      if (d.cleared) { S.chat = []; S.chatDraft = null; renderChat(); break; }
-      if (d.message) {
-        S.chat = S.chat || [];
-        if (!S.chat.some(m => m.id === d.message.id)) S.chat.push(d.message);
-        if (S.chat.length > 300) S.chat = S.chat.slice(-300);
-        S._chatForceScroll = true;
-        renderChat();
-      }
-      break;
     case 'workflows':
       S.workflows = d.workflows || [];
       renderWorkflows();
@@ -983,10 +1015,6 @@ function handleEvent(msg) {
       renderWorkflowRuns();
       break;
     }
-    case 'mcp':
-      S.mcp = d.mcp || S.mcp;
-      renderMcp();
-      break;
   }
 }
 
@@ -1049,6 +1077,7 @@ const TABS = [
   { id: 'safety', name: 'Safety & Permissions', icon: 'shield' },
   { id: 'shortcuts', name: 'Keyboard Shortcuts', icon: 'kbd' },
   { id: 'advanced', name: 'Advanced', icon: 'cpu' },
+  { id: 'legal', name: 'Legal', icon: 'shield' },
   { id: 'about', name: 'About', icon: 'info' },
 ];
 
@@ -1057,9 +1086,7 @@ function switchView(view) {
   $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
   $$('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
   if (view === 'settings') renderSettings();
-  if (view === 'chat') { S._chatForceScroll = true; renderChat(); }
   if (view === 'workflows') renderWorkflows();
-  if (view === 'mcp') renderMcp();
 }
 function openSettings(tab) {
   if (tab) S.tab = tab;
@@ -1216,24 +1243,30 @@ function renderGeneral() {
     await setMode(want);
   });
 
+  const overlayOn = !!S.settings.overlay;
+  const subRow = (title, desc, key) => {
+    const el = toggleRow(title, desc, key);
+    return el;
+  };
   return h('div', { class: 'set-section' },
     h('p', { class: 'set-intro', text: 'How Opendive looks and behaves on this PC. Provider, model and voice settings have their own pages.' }),
     group('Control mode',
       setRow('How Opendive acts', 'Dry run and Guide never touch your apps. Drive controls the real pointer and keyboard after you allow it.', modeSel),
-      setRow('Preview the floating overlay', 'Shows the cursor ring, caption bubbles and drawing shapes on your screen for a few seconds.', h('button', { class: 'btn sm', onclick: () => apiPost('/api/preview').catch(e => toast('error', e.message)) }, icon('eye'), 'Preview overlay')),
     ),
-    group('Floating overlay',
-      toggleRow('Show the floating overlay', 'Cursor ring, captions near the pointer, and on-screen drawings.', 'overlay'),
-      toggleRow('Caption bubbles', 'Show short captions near the cursor for your speech and Opendive\'s explanations.', 'captions'),
-      toggleRow('Follow the cursor', 'Keep captions next to the real cursor. Turn off to pin them in place.', 'follow_cursor'),
-      toggleRow('Draw on screen', 'Let Opendive highlight, circle, point and label things on your screen.', 'drawing'),
-      selectRow('Cursor speed', 'How the pointer glides to each target in Drive mode.', 'cursor_speed', [
-        { value: 'slow', label: 'Slow and careful' }, { value: 'normal', label: 'Normal' }, { value: 'fast', label: 'Fast' },
+    group('Overlay',
+      toggleRow('Show the floating overlay', 'The response bubble near the pointer and on-screen drawings. One switch controls them all.', 'overlay'),
+      h('div', { class: 'overlay-sub' + (overlayOn ? '' : ' off') },
+        subRow('Caption bubbles', 'Show short captions near the cursor for your speech and Opendive\'s explanations.', 'captions'),
+        subRow('Follow the cursor', 'Keep captions next to the real cursor. Turn off to pin them in place.', 'follow_cursor'),
+        subRow('Draw on screen', 'Let Opendive highlight, circle, point and label things on your screen.', 'drawing'),
+      ),
+      selectRow('Cursor highlight', 'Off keeps your real Windows cursor exactly as it is. Ring and dot adds a thin blue ring and a small dot that follow the pointer.', 'cursor_highlight', [
+        { value: 'off', label: 'Off' }, { value: 'ring', label: 'Ring and dot' },
       ]),
-      rangeRow('Overlay strength', 'How strong the cursor ring, click pulses and captions look. Indigo means Opendive is acting; teal means you clicked.', 'overlay_intensity', { min: 0.3, max: 1.0, step: 0.05, format: v => Math.round(Number(v) * 100) + '%' }),
+      setRow('Preview', 'Shows the overlay, caption bubbles and drawings on your screen for a few seconds.', h('button', { class: 'btn sm', onclick: () => apiPost('/api/preview').catch(e => toast('error', e.message)) }, icon('eye'), 'Preview')),
     ),
     group('Dynamic Island',
-      toggleRow('Show the Dynamic Island', 'A small pill at the top of the screen with the live state and Talk, Stop and Open buttons.', 'island'),
+      toggleRow('Show the Dynamic Island', 'A small pill at the top of the screen with the live state and controls.', 'island'),
       toggleRow('Minimize to the Island', 'When you switch to another app, Opendive minimizes its window and stays reachable from the Island.', 'island_auto_minimize'),
     ),
     group('Shortcut reminder',
@@ -1297,7 +1330,7 @@ function providerCard(p) {
     }
     delete S.testing[p.id];
     if (S.view === 'settings') renderSettings();
-  } }, icon('refresh'), testing ? 'Testing…' : 'Test connection');
+  } }, icon('refresh'), testing ? 'Testing…' : 'Test');
 
   const useBtn = active ? null : h('button', { class: 'btn sm primary', onclick: async () => {
     if (p.key_env && !S.keysSaved.includes(p.key_env)) {
@@ -1317,7 +1350,7 @@ function providerCard(p) {
       await saveSettings({ provider: p.id, model }, { note: p.name + ' is now the active provider.' });
       renderSettings();
     } catch (err) {}
-  } }, 'Use this provider');
+  } }, 'Set as primary');
 
   statusRow.append(statusChip, testBtn, useBtn);
   body.append(statusRow);
@@ -1443,7 +1476,8 @@ function renderProviderLibrary() {
   const routes = {};
   for (const r of (lib.routing && lib.routing.entries) || []) routes[r.id] = r;
   const wrap = h('div', { class: 'set-section' });
-  wrap.append(h('p', { class: 'set-intro', text: 'Saved providers hold several AI accounts at once. The first enabled provider is the Primary; the others are fallbacks in order. On quota, rate limit, auth, server or network failures Opendive moves to the next provider automatically and returns to the Primary when it is healthy again.' }));
+  wrap.append(h('p', { class: 'set-intro' }, 'Several AI accounts with automatic fallback in order. ',
+    h('span', { class: 'info-tip', title: 'The first enabled provider is the Primary; the others are fallbacks in order. On quota, rate limit, auth, server or network failures Opendive moves to the next provider automatically and returns to the Primary when it is healthy again.' }, 'i')));
   const primary = entries.find(e => routes[e.id] && routes[e.id].kind === 'primary');
   const active = entries.find(e => e.id === lib.active);
   const activeRoute = active ? routes[active.id] : null;
@@ -1456,7 +1490,7 @@ function renderProviderLibrary() {
   const autoRow = h('div', { class: 'prov-row' },
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!lib.library.auto_fallback, onchange: (e) => providerAction({ action: 'settings', auto_fallback: e.target.checked }) }), h('span', { text: 'Automatic fallback and primary recovery' })),
     h('label', { class: 'prov-note', text: 'Cooldown (s): ' }),
-    h('input', { class: 'input', type: 'number', min: '5', max: '3600', value: String(lib.library.cooldown_s || 60), style: { width: '90px' }, onchange: (e) => providerAction({ action: 'settings', cooldown_s: Number(e.target.value) || 60 }) }),
+    h('input', { class: 'input', type: 'number', min: '5', max: '3600', value: String(lib.library.cooldown_s || 15), style: { width: '90px' }, onchange: (e) => providerAction({ action: 'settings', cooldown_s: Number(e.target.value) || 15 }) }),
     h('button', { class: 'btn sm primary', onclick: () => { S.provEdit = { isNew: true }; renderSettings(); } }, 'Add provider'),
   );
   wrap.append(group('Provider routing', overview, autoRow));
@@ -1466,21 +1500,59 @@ function renderProviderLibrary() {
     const route = routes[e.id] || {};
     const hs = e.health || {};
     const statusChip = providerHealthChip(e, route);
+    const lastOk = hs.last_ok ? fmtFriendly(hs.last_ok) : '';
+    const lastErr = hs.last_error ? fmtFriendly(hs.last_error) : '';
     const info = h('div', { class: 'prov-note', text: (e.custom ? 'Custom OpenAI-compatible' : ((S.providers.find(p => p.id === e.vendor) || {}).name || e.vendor)) + ' · model ' + (e.model || '—') + (e.base_url ? ' · ' + e.base_url : '') + ' · key ' + (e.key_saved ? 'saved' : 'not saved') });
-    const healthLine = h('div', { class: 'prov-detail ' + (hs.last_kind && route.cooldown_left > 0 ? 'err' : 'ok'), text: (route.kind === 'primary' ? 'Primary' : 'Fallback #' + idx) + ' · ' + (hs.last_error ? 'Last error (' + (hs.last_kind || 'error') + '): ' + hs.last_error : (hs.last_ok ? 'Last success: ' + hs.last_ok : 'No request yet')) + (route.cooldown_left > 0 ? ' · retry in ' + Math.ceil(route.cooldown_left) + 's' : '') });
-    const btns = h('div', { class: 'prov-row wrap' },
+    const healthText = (route.kind === 'primary' ? 'Primary' : 'Fallback #' + idx) + ' · ' +
+      (hs.last_error ? 'Last error (' + (hs.last_kind || 'error') + '): ' + hs.last_error + (lastErr ? ' · ' + lastErr : '')
+        : (lastOk ? 'Last success: ' + lastOk : 'No request yet')) +
+      (route.cooldown_left > 0 ? ' · retry in ' + Math.ceil(route.cooldown_left) + 's' : '');
+    const healthLine = h('div', { class: 'prov-detail ' + (hs.last_kind && route.cooldown_left > 0 ? 'err' : 'ok'), text: healthText });
+
+    const menuOpen = S.provMenuId === e.id;
+    const deleting = S.provDeleteId === e.id;
+    const menu = h('div', { class: 'menu-wrap' },
+      h('button', { class: 'btn sm ghost', title: 'More actions', 'aria-label': 'More actions', 'aria-expanded': menuOpen ? 'true' : 'false', text: '…', onclick: (ev) => { ev.stopPropagation(); S.provMenuId = menuOpen ? null : e.id; renderSettings(); } }),
+      menuOpen ? h('div', { class: 'menu', role: 'menu' },
+        h('button', { role: 'menuitem', onclick: () => { S.provMenuId = null; S.provEdit = { isNew: false, entry: e }; renderSettings(); } }, 'Edit'),
+        h('button', { role: 'menuitem', onclick: () => { S.provMenuId = null; providerAction({ action: 'toggle', id: e.id, enabled: !e.enabled }); } }, e.enabled ? 'Disable' : 'Enable'),
+        h('button', { role: 'menuitem', class: 'danger', onclick: () => { S.provMenuId = null; S.provDeleteId = e.id; renderSettings(); } }, 'Delete'),
+      ) : null,
+    );
+
+    const handle = h('span', { class: 'drag-handle', draggable: 'true', title: 'Drag to reorder', 'aria-label': 'Drag to reorder', text: '⋮⋮' });
+    handle.addEventListener('dragstart', (ev) => { S.provDragId = e.id; try { ev.dataTransfer.setData('text/plain', e.id); ev.dataTransfer.effectAllowed = 'move'; } catch (err) {} });
+    handle.addEventListener('dragend', () => { S.provDragId = null; });
+
+    const mainBtns = h('div', { class: 'prov-row wrap' },
+      handle,
       h('button', { class: 'btn sm', onclick: async () => { const t = await providerAction({ action: 'test', id: e.id }); if (t) toast(t.ok ? 'ok' : 'error', (t.ok ? 'Connected: ' : 'Test failed: ') + (t.detail || '')); } }, icon('refresh'), 'Test'),
       route.kind === 'primary' ? null : h('button', { class: 'btn sm primary', onclick: () => providerAction({ action: 'set_primary', id: e.id }) }, 'Set as primary'),
-      idx > 0 ? h('button', { class: 'btn sm ghost', title: 'Move up (higher fallback priority)', onclick: () => providerAction({ action: 'move', id: e.id, delta: -1 }) }, '↑') : null,
-      idx < entries.length - 1 ? h('button', { class: 'btn sm ghost', title: 'Move down', onclick: () => providerAction({ action: 'move', id: e.id, delta: 1 }) }, '↓') : null,
-      h('button', { class: 'btn sm ghost', onclick: () => providerAction({ action: 'toggle', id: e.id, enabled: !e.enabled }) }, e.enabled ? 'Disable' : 'Enable'),
-      h('button', { class: 'btn sm ghost', onclick: () => { S.provEdit = { isNew: false, entry: e }; renderSettings(); } }, 'Edit'),
-      h('button', { class: 'btn sm danger', onclick: async () => { const ok = await dialog({ title: 'Delete ' + e.name + '?', text: 'Its saved configuration and key are removed from this PC.', okText: 'Delete', danger: true, icon: 'trash' }); if (ok) providerAction({ action: 'delete', id: e.id }); } }, 'Delete'),
+      h('div', { class: 'spacer', style: { flex: '1' } }),
+      menu,
     );
-    rows.push(h('div', { class: 'card wf-card', style: { margin: '8px 0' } },
+    const cardEl = h('div', { class: 'card wf-card', 'data-prov-id': e.id, style: { margin: '8px 0' } },
       h('div', { class: 'card-head' }, h('div', { class: 'card-title', text: e.name }), statusChip),
-      info, healthLine, btns,
-    ));
+      info, healthLine, mainBtns,
+    );
+    cardEl.addEventListener('dragover', (ev) => { if (S.provDragId) { ev.preventDefault(); try { ev.dataTransfer.dropEffect = 'move'; } catch (err) {} } });
+    cardEl.addEventListener('drop', (ev) => {
+      ev.preventDefault();
+      const fromId = S.provDragId || (ev.dataTransfer && ev.dataTransfer.getData('text/plain'));
+      S.provDragId = null;
+      if (!fromId || fromId === e.id) return;
+      const fromIdx = entries.findIndex(x => x.id === fromId);
+      if (fromIdx < 0) return;
+      providerAction({ action: 'move', id: fromId, delta: idx - fromIdx });
+    });
+    if (deleting) {
+      cardEl.append(h('div', { class: 'inline-confirm' },
+        h('span', { text: `Delete ${e.name}? Its saved configuration and key are removed from this PC.` }),
+        h('button', { class: 'btn sm outline', onclick: async () => { S.provDeleteId = null; await providerAction({ action: 'delete', id: e.id }); renderSettings(); } }, 'Delete'),
+        h('button', { class: 'btn sm ghost', onclick: () => { S.provDeleteId = null; renderSettings(); } }, 'Cancel'),
+      ));
+    }
+    rows.push(cardEl);
   });
   if (!rows.length) rows.push(noteBox('No saved providers yet. Add a provider to keep several accounts and fallbacks ready. Until then the classic provider cards below set the single active provider.', '', 'info'));
   wrap.append(group('Saved providers', ...rows));
@@ -1489,9 +1561,10 @@ function renderProviderLibrary() {
 
 function renderProviders() {
   const wrap = h('div', { class: 'set-section' });
-  wrap.append(h('p', { class: 'set-intro', text: 'Connect the AI provider you already use. Keys are encrypted with Windows DPAPI for your Windows account and are never written to settings files or logs. A provider only shows Connected after a real test request succeeds.' }));
+  wrap.append(h('p', { class: 'set-intro' }, 'Connect the AI provider you already use. ',
+    h('span', { class: 'info-tip', title: 'Keys are encrypted with Windows DPAPI for your Windows account and are never written to settings files or logs. A provider only shows Connected after a real test request succeeds.' }, 'i')));
   wrap.append(renderProviderLibrary());
-  wrap.append(noteBox('Opendive asks before sensitive actions and asks for your explicit permission before Drive mode. Choose one provider as active; all other saved keys stay available for speech, voice and safety roles.', '', 'shield'));
+  wrap.append(noteBox('Google Gemini is the default provider. Normal safety mode lets OpenDive act without prompts and asks inline on the Island only for a short list of high-risk actions; Max mode never asks. Press Esc twice to stop anything. Other saved keys stay available for speech and live voice.', '', 'shield'));
   for (const p of S.providers) wrap.append(providerCard(p));
   wrap.append(group('Extra keys for speech and live voice',
     setRow('Groq API key', 'Used when you pick Groq speech-to-text in Voice & Speech. Account: GROQ_API_KEY', keyControls('GROQ_API_KEY', { name: 'Groq', testVendor: 'groq' }).row, { stack: true }),
@@ -1561,8 +1634,6 @@ function renderModels() {
     setRow('', '', statusLine, { stack: true }),
   ));
   wrap.append(group('Agent roles',
-    selectRow('Decision and risk model', 'Checks each planned action before it runs. The offline checker needs no key and stays on this PC.', 'decider',
-      (S.snap.safety_models || []).map(x => ({ value: x.id, label: x.name }))),
     selectRow('Speech-to-text model', 'Turns your spoken instructions into text for hold-to-talk and spoken tasks.', 'stt',
       (S.snap.stt_choices || []).map(x => ({ value: x.id, label: x.name }))),
     selectRow('Live voice and screen model', 'Streams your microphone and screen to a real-time voice model when you press Go Live.', 'live_provider',
@@ -1576,7 +1647,7 @@ function renderModels() {
     const env = keyEnvFor(vendor);
     if (env && !S.keysSaved.includes(env)) missing.push(`${label} needs ${env}`);
   };
-  need(s.stt, 'Speech-to-text'); need(s.live_provider, 'Live voice'); need(s.decider, 'The safety model');
+  need(s.stt, 'Speech-to-text'); need(s.live_provider, 'Live voice');
   if (missing.length) wrap.append(noteBox(missing.join(' · ') + '. Add the key on the AI Providers page.', 'warn', 'alert'));
   if (s.provider === 'fake') wrap.append(noteBox('The scripted demo provider always runs in dry run or guide. Pick a real provider above to plan real tasks.', '', 'info'));
   return wrap;
@@ -1619,6 +1690,10 @@ function renderVoice() {
   };
   check(s.stt, 'Speech-to-text'); check(s.live_provider, 'Live voice');
   if (missing.length) wrap.append(noteBox(missing.join(' · ') + '. Save the key on the AI Providers page.', 'warn', 'alert'));
+  wrap.append(group('Hands-free wake word',
+    toggleRow('Wake word ("Opendive")', 'Listen on this PC for "Opendive", "Open Drive" or "Open Dive". Detection runs offline; no audio leaves this PC while idle.', 'wake_word'),
+    rangeRow('Wake threshold', 'Higher is stricter (fewer false accepts, more misses).', 'wake_threshold', { min: 0.05, max: 0.95, step: 0.05, format: v => Number(v).toFixed(2) }),
+  ));
   wrap.append(noteBox('How to talk: hold the mic button on the Assistant page, or press the talk shortcut (default Ctrl+Alt+Q) to start and stop once. Press Go Live for a continuous full-duplex conversation. Your words appear live in Activity and in the overlay caption.', '', 'mic'));
   return wrap;
 }
@@ -1660,8 +1735,6 @@ function renderControl() {
         try { await saveSettings(patch); input.checked = false; toast('ok', 'Computer control is off. Opendive can no longer move the mouse or type.'); if (S.view === 'settings') renderSettings(); } catch (e) { return false; }
       }
     }),
-    toggleRow('Confirm sensitive actions', 'Opendive pauses and asks, with a countdown, before actions like sending, deleting, buying or changing settings.', 'confirmations'),
-    toggleRow('Risk check before each action', 'Runs the safety model (Models → Decision and risk model) on every step and blocks harmful ones.', 'safety_check'),
     toggleRow('Remember app notes', 'Lets Opendive keep short notes about how apps behaved to plan better next time.', 'app_notes'),
   ));
 
@@ -1728,44 +1801,50 @@ function renderCapture() {
   );
 }
 
-// ---------------------------------------------------- settings: Safety & Permissions
+// ---------------------------------------------------- settings: Safety
 function renderSafety() {
+  const s = S.settings || {};
+  const current = s.safety_mode === 'max' ? 'max' : 'normal';
   const wrap = h('div', { class: 'set-section' });
-  wrap.append(h('p', { class: 'set-intro', text: 'You stay in control. Opendive stops the moment you ask it to, asks before sensitive actions and yields when you take the mouse.' }));
-  wrap.append(group('Sensitive actions',
-    toggleRow('Confirm before sensitive actions', 'Pauses and asks with a countdown before sending, deleting, buying, closing without saving or changing settings.', 'confirmations'),
-    toggleRow('Allow mouse and keyboard control', 'Permission for Drive mode. Off means Opendive can only plan or guide.', 'drive_consent', async (checked) => {
-      if (checked) {
-        if (!(await requestConsent())) return false;
-        try { await saveSettings({ drive_consent: true }); renderSettings(); } catch (e) { return false; }
-      } else {
-        const patch = { drive_consent: false };
-        if (S.settings.mode === 'drive') patch.mode = 'dry-run';
-        try { await saveSettings(patch); renderSettings(); } catch (e) { return false; }
-      }
-    }),
-    toggleRow('Risk check before each action', 'The safety model reviews every planned step and blocks harmful ones.', 'safety_check'),
-    toggleRow('Remember app notes', 'Lets Opendive keep short notes about apps to plan better next time.', 'app_notes'),
+  wrap.append(h('p', { class: 'set-intro', text: 'Choose how much Opendive asks before it acts. There are exactly two modes. Pressing Esc twice always stops everything immediately, in both modes.' }));
+
+  const card = (value, title, desc, tag) => {
+    const btn = h('button', {
+      class: 'safety-mode' + (current === value ? ' on' : ''),
+      type: 'button',
+      'aria-pressed': current === value ? 'true' : 'false',
+      onclick: () => applySafetyMode(value),
+    },
+      h('b', null, title, tag ? h('span', { class: 'tag', text: tag }) : null),
+      h('span', { text: desc }));
+    return btn;
+  };
+  wrap.append(group('Safety mode',
+    h('div', { class: 'safety-modes' },
+      card('normal', 'Normal', 'Everything runs without asking. Only a few irreversible actions show a small inline confirmation on the Island, with 8 seconds to answer before it counts as No:', null),
+      card('max', 'Max', 'No restrictions and no prompts. Opendive can do anything on this PC without asking. A small blue MAX tag shows on the Island while it is on.', 'MAX'),
+    ),
+    h('div', { class: 'mode-explain on' },
+      h('div', null, h('b', { text: 'Normal asks only for' }), 'Bulk deletes, formatting or wiping a drive, uninstalling system software, sending money, and changing system security settings. An unanswered question counts as No.'),
+      h('div', null, h('b', { text: 'Everything else' }), 'Opening apps, clicking, typing, browsing, settings changes and normal file work run without a prompt.'),
+    ),
   ));
+
+  wrap.append(group('Emergency stop',
+    setRow('Esc twice', 'Press Escape twice quickly, from any app. It works even if Opendive is busy and stops actions, voice and running tasks at once. The Island shows Stopped.', h('span', { class: 'chip mono', text: 'Esc Esc' })),
+    setRow('Stop button', 'On the Assistant page. Stops the current task and releases every held key or mouse button immediately.', h('span', { class: 'chip', text: 'Always available' })),
+    setRow('Emergency shortcut', 'Optional extra stop shortcut. Works from any app while Opendive runs.', h('span', { class: 'chip mono', text: (s.shortcuts || {}).stop || '—' })),
+  ));
+
+  wrap.append(group('Local action log',
+    setRow('Action log', 'Every action and confirmation is written to a log file on this PC only. It is never uploaded anywhere.', h('div', { class: 'set-control wrap' }, h('span', { class: 'mono-text', text: ((S.snap && S.snap.app_dir) || '') + '\\action_log.jsonl' }), h('button', { class: 'btn sm', onclick: () => apiPost('/api/open-folder').catch(e => toast('error', e.message)) }, 'Open folder')), { stack: true }),
+  ));
+
   wrap.append(group('Limits',
     textRow('Task time limit (seconds)', 'Opendive stops planning after this many seconds in one task. Between 5 and 3600.', 'max_seconds', { number: true, cls: 'num', fallback: 120 }),
     textRow('Maximum turns', 'Upper limit on planning turns per task. 0 means the engine default. Up to 100.', 'max_turns', { number: true, cls: 'num', fallback: 0 }),
   ));
-  wrap.append(group('Emergency control',
-    setRow('Stop button', 'On the Assistant page. Stops the current task and releases every held key or mouse button immediately.', h('span', { class: 'chip err', text: 'Always available' })),
-    setRow('Esc twice', 'Press Escape twice on your keyboard to stop from anywhere on the desktop.', h('span', { class: 'chip mono', text: 'Esc Esc' })),
-    setRow('Emergency shortcut', 'Works from any app while Opendive runs.', h('span', { class: 'chip mono', text: (S.settings.shortcuts || {}).stop || '—' })),
-    setRow('Take back the mouse', 'In Drive mode, moving the mouse yourself stops the task and hands control back to you at once.', h('span', { class: 'chip', text: 'Automatic' })),
-  ));
-  wrap.append(group('Permissions and privacy',
-    h('div', { class: 'check-list' },
-      h('div', { class: 'check-row' }, h('div', null, h('b', { text: 'Screen capture' }), h('span', { text: 'Uses the desktop capture API. No system permission prompt is needed.' })), h('span', { class: 'chip ok', text: 'Ready' })),
-      h('div', { class: 'check-row' }, h('div', null, h('b', { text: 'Mouse and keyboard input' }), h('span', { text: 'Uses Windows SendInput. Apps running as administrator need Opendive to run as administrator.' })), h('span', { class: 'chip ok', text: 'Ready' })),
-      h('div', { class: 'check-row' }, h('div', null, h('b', { text: 'Microphone' }), h('span', { text: 'Windows asks the first time you hold the mic button or press Go Live.' })), h('span', { class: 'chip', text: 'On first use' })),
-      h('div', { class: 'check-row' }, h('div', null, h('b', { text: 'API keys' }), h('span', { text: 'Encrypted with Windows DPAPI for your user account. Never stored in plain text.' })), h('span', { class: 'chip ok', text: 'Protected' })),
-      h('div', { class: 'check-row' }, h('div', null, h('b', { text: 'Brain connection' }), h('span', { text: 'The brain runs as a hidden child process and listens only on 127.0.0.1 with an owner token.' })), h('span', { class: 'chip ok', text: 'Local' })),
-    ),
-  ));
+  wrap.append(noteBox('Max mode removes the inline confirmations entirely. Use it only when you want Opendive to act without stopping. Esc twice still stops everything.', '', 'info'));
   return wrap;
 }
 
@@ -1859,6 +1938,12 @@ function renderAdvanced() {
       try { const r = await apiPost('/api/reset'); S.settings = r.settings; if (S.snap) S.snap.settings = r.settings; S.models.init = false; updateTopbar(); renderModeUI(); toast('ok', 'Settings reset to defaults.'); renderSettings(); } catch (e) { toast('error', e.message); }
     } }, 'Reset settings')),
   ));
+  wrap.append(group('Overlay and pointer',
+    selectRow('Cursor speed', 'How the pointer glides to each target in Drive mode.', 'cursor_speed', [
+      { value: 'slow', label: 'Slow and careful' }, { value: 'normal', label: 'Normal' }, { value: 'fast', label: 'Fast' },
+    ]),
+    rangeRow('Overlay strength', 'How strong the caption bubbles and drawings look.', 'overlay_intensity', { min: 0.3, max: 1.0, step: 0.05, format: v => Math.round(Number(v) * 100) + '%' }),
+  ));
   wrap.append(group('Advanced overrides',
     textRow('Pointer lane', 'Optional pointer lane for pointer-capable models. Leave empty to use the default.', 'pointer', { placeholder: 'default' }),
   ));
@@ -1872,15 +1957,14 @@ function renderAbout() {
   const hero = h('div', { class: 'set-group' },
     h('div', { class: 'about-hero' },
       h('div', { class: 'about-logo' }, h('img', { src: '/assets/brand-128.png', alt: 'Opendive', width: 48, height: 48 })),
-      h('div', null, h('h2', { text: 'Opendive Desktop' }), h('p', { text: 'Version ' + (snap.version || '1.1.0') + ' · Windows' })),
+      h('div', null, h('h2', { text: 'Opendive Desktop' }), h('p', { text: 'Version ' + (snap.version || '2.1.0') + ' · Windows' })),
     ),
   );
-  wrap.append(h('p', { class: 'set-intro', text: 'Opendive is a computer-use agent that sees your screen and acts on it. This desktop app is built on the Opendive engine (originally Freefall) and gives it a native Windows home: one window, no terminals, secure keys, real input, a cursor-following overlay and voice.' }));
+  wrap.append(h('p', { class: 'set-intro', text: 'Opendive is a computer-use agent that sees your screen and acts on it. This desktop app is built on the Opendive engine and gives it a native Windows home: one window, no terminals, secure keys, real input, a cursor-following overlay and voice.' }));
   wrap.append(hero);
   wrap.append(group('Links',
     setRow('Website', 'Product site and guides.', h('button', { class: 'btn sm', onclick: () => openUrl('https://opendive-ai.vercel.app/') }, icon('globe'), 'opendive-ai.vercel.app')),
     setRow('Source code', 'This project on GitHub.', h('button', { class: 'btn sm', onclick: () => openUrl('https://github.com/Alshahriar-07/Opendive') }, 'GitHub')),
-    setRow('Upstream', 'Freefall, the original project.', h('button', { class: 'btn sm', onclick: () => openUrl('https://github.com/walidboulanouar/freefall') }, 'Freefall')),
   ));
   const hk = (snap.hotkey_notes || []).length ? snap.hotkey_notes.join('; ') : 'No conflicts';
   wrap.append(group('Diagnostics',
@@ -1900,17 +1984,41 @@ function renderAbout() {
   return wrap;
 }
 
+function renderLegal() {
+  const snap = S.snap || {};
+  const legal = snap.legal || {};
+  const wrap = h('div', { class: 'set-section' });
+  wrap.append(h('p', { class: 'set-intro', text: 'How Opendive handles your voice, screen, data and permissions, and the terms for using it.' }));
+  wrap.append(h('div', { class: 'legal-text', text: legal.privacy || 'Privacy policy unavailable.' }));
+  wrap.append(h('div', { class: 'legal-text', text: legal.terms || 'Terms unavailable.' }));
+  return wrap;
+}
+
 const RENDERERS = {
   general: renderGeneral, providers: renderProviders, models: renderModels, voice: renderVoice,
   control: renderControl, capture: renderCapture, safety: renderSafety, shortcuts: renderShortcuts,
-  advanced: renderAdvanced, about: renderAbout,
+  advanced: renderAdvanced, legal: renderLegal, about: renderAbout,
 };
 
-// ===================================================================== Chat
-const TASK_STATE_LABEL = { queued: 'queued', active: 'running', running: 'running', done: 'done', stopped: 'stopped', needs_input: 'needs you' };
+// ============================================================== Transcript helpers
 const RUN_STATE_LABEL = { running: 'running', ok: 'done', error: 'failed', stopped: 'stopped' };
 function fmtClock(ts) { try { return new Date(ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
 function fmtWhen(ts) { if (!ts) return '—'; try { return new Date(ts * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return '—'; } }
+// Friendly local time for provider health: "Today, 8:02 AM", "Yesterday, 8:02 AM" or "Dec 18, 8:02 AM".
+function fmtFriendly(value) {
+  if (!value) return '';
+  let d;
+  if (typeof value === 'number') d = new Date(value < 1e12 ? value * 1000 : value);
+  else d = new Date(value);
+  if (isNaN(d.getTime())) return String(value);
+  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const now = new Date();
+  const dayStart = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((dayStart(now) - dayStart(d)) / 86400000);
+  if (diff === 0) return 'Today, ' + time;
+  if (diff === 1) return 'Yesterday, ' + time;
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + time;
+}
 function describeScheduleJs(s) {
   if (!s) return 'Schedule';
   const tz = s.timezone || 'local';
@@ -1929,117 +2037,45 @@ function describeScheduleJs(s) {
   if (s.schedule_kind === 'once') return `Once on ${fmtWhen(s.run_at)} (${tzl})`;
   return 'Schedule';
 }
-function chatMessageEl(m) {
-  const meta = m.meta || {};
-  if (m.kind === 'task') {
-    const state = String(meta.state || '');
-    const cls = state === 'done' ? 'ok' : state === 'stopped' ? 'warn' : state === 'needs_input' ? 'accent' : state === 'active' || state === 'running' ? 'accent' : '';
-    return h('div', { class: 'chat-card task' },
-      h('div', { class: 'chat-card-ico' }, icon('check')),
-      h('div', { class: 'chat-card-body' },
-        h('div', { class: 'chat-card-top' }, h('b', { text: meta.title || m.text || 'Task' }), h('span', { class: 'chip ' + cls, text: TASK_STATE_LABEL[state] || state || 'task' })),
-        meta.note ? h('div', { class: 'chat-card-note', text: meta.note }) : null,
-        h('div', { class: 'chat-card-meta', text: 'Task · ' + fmtClock(m.created) }),
-      ),
-    );
-  }
-  if (m.kind === 'workflow') {
-    const wf = meta.workflow || {};
-    const run = meta.run;
-    if (run) {
-      const st = String(run.status || '');
-      const cls = st === 'ok' ? 'ok' : st === 'error' ? 'err' : st === 'stopped' ? 'warn' : 'accent';
-      return h('div', { class: 'chat-card workflow' },
-        h('div', { class: 'chat-card-ico' }, icon('clock')),
-        h('div', { class: 'chat-card-body' },
-          h('div', { class: 'chat-card-top' }, h('b', { text: 'Workflow: ' + (wf.name || m.text || 'Workflow') }), h('span', { class: 'chip ' + cls, text: RUN_STATE_LABEL[st] || st })),
-          wf.schedule_text ? h('div', { class: 'chat-card-note', text: wf.schedule_text + (run.trigger === 'manual' ? ' · run now' : run.trigger === 'catch-up' ? ' · caught up' : '') }) : null,
-          run.error ? h('div', { class: 'chat-card-note err', text: run.error }) : (run.detail ? h('div', { class: 'chat-card-note', text: run.detail }) : null),
-          h('div', { class: 'chat-card-meta', text: 'Workflow run · ' + fmtWhen(run.finished || run.started) }),
-        ),
-      );
-    }
-    return h('div', { class: 'chat-card workflow' },
-      h('div', { class: 'chat-card-ico' }, icon('clock')),
-      h('div', { class: 'chat-card-body' },
-        h('div', { class: 'chat-card-top' }, h('b', { text: 'Workflow created: ' + (wf.name || m.text || 'Workflow') }), h('span', { class: 'chip ok', text: 'scheduled' })),
-        h('div', { class: 'chat-card-note', text: (wf.schedule_text || '') + (wf.prompt ? ' — ' + wf.prompt : '') }),
-        h('div', { class: 'chat-card-meta', text: 'Workflows · ' + fmtClock(m.created) }),
-      ),
-    );
-  }
-  if (m.kind === 'error' || m.role === 'system') {
-    return h('div', { class: 'chat-msg system error' },
-      h('div', { class: 'chat-avatar' }, icon('alert')),
-      h('div', { class: 'chat-bubble' }, h('div', { class: 'chat-text', text: m.text }), h('div', { class: 'chat-meta', text: 'Opendive · ' + fmtClock(m.created) })),
-    );
-  }
-  const mine = m.role === 'user';
-  return h('div', { class: 'chat-msg ' + (mine ? 'user' : 'assistant') },
-    h('div', { class: 'chat-avatar' }, icon(mine ? 'user' : 'bot')),
-    h('div', { class: 'chat-bubble' },
-      h('div', { class: 'chat-text', text: m.text }),
-      h('div', { class: 'chat-meta' }, (mine ? 'You' : 'Opendive') + (m.kind === 'voice' ? ' · voice' : '') + ' · ' + fmtClock(m.created)),
-    ),
-  );
-}
-function chatDraftEl(d) {
+function draftCardEl(d) {
   const sched = d.schedule || {};
-  return h('div', { class: 'chat-card draft' },
-    h('div', { class: 'chat-card-ico' }, icon('clock')),
-    h('div', { class: 'chat-card-body' },
-      h('div', { class: 'chat-card-top' }, h('b', { text: 'Create this workflow?' }), h('span', { class: 'chip accent', text: 'needs confirmation' })),
-      h('div', { class: 'chat-card-note' }, h('b', { text: d.name }), ' — ' + describeScheduleJs(sched)),
-      h('div', { class: 'chat-card-note', text: 'Task: ' + d.prompt }),
-      h('div', { class: 'chat-card-actions' },
+  return h('div', { class: 'draft-card' },
+    h('div', { class: 'draft-ico' }, icon('clock')),
+    h('div', { class: 'draft-body' },
+      h('div', { class: 'draft-top' }, h('b', { text: 'Create this workflow?' }), h('span', { class: 'chip accent', text: 'needs confirmation' })),
+      h('div', { class: 'draft-note' }, h('b', { text: d.name }), ' — ' + describeScheduleJs(sched)),
+      h('div', { class: 'draft-note', text: 'Task: ' + d.prompt }),
+      h('div', { class: 'draft-actions' },
         h('button', { class: 'btn sm primary', onclick: confirmDraft }, icon('check'), 'Create workflow'),
         h('button', { class: 'btn sm', onclick: editDraft }, icon('edit'), 'Edit'),
-        h('button', { class: 'btn sm ghost', onclick: () => { S.chatDraft = null; renderChat(); } }, 'Dismiss'),
+        h('button', { class: 'btn sm ghost', onclick: () => { S.draft = null; renderDraftCard(); } }, 'Dismiss'),
       ),
     ),
   );
 }
-function renderChat() {
-  const list = $('#chatList');
-  if (!list) return;
-  const sc = $('#chatScroll');
-  const near = sc ? (sc.scrollHeight - sc.scrollTop - sc.clientHeight < 180) : true;
-  list.replaceChildren();
-  const msgs = S.chat || [];
-  const empty = $('#chatEmpty');
-  if (empty) empty.style.display = (msgs.length || S.chatDraft) ? 'none' : '';
-  for (const m of msgs) list.append(chatMessageEl(m));
-  if (S.chatDraft) list.append(chatDraftEl(S.chatDraft));
-  if (sc && (near || S._chatForceScroll)) { sc.scrollTop = sc.scrollHeight; S._chatForceScroll = false; }
-}
-async function chatSend() {
-  const input = $('#chatInput');
-  const text = input.value.trim();
-  if (!text) return;
-  try {
-    const r = await apiPost('/api/chat/send', { text });
-    input.value = ''; autoGrow(input);
-    if (r.workflow_draft) { S.chatDraft = r.workflow_draft; S._chatForceScroll = true; renderChat(); }
-    if (!S.wsOpen) refreshState();
-  } catch (e) { toast('error', e.message); }
+function renderDraftCard() {
+  const host = $('#draftHost');
+  if (!host) return;
+  host.replaceChildren();
+  if (S.draft) host.append(draftCardEl(S.draft));
 }
 async function confirmDraft() {
-  const d = S.chatDraft;
+  const d = S.draft;
   if (!d) return;
   try {
     const wf = Object.assign({ name: d.name, prompt: d.prompt }, d.schedule || {});
     const r = await apiPost('/api/workflows', { action: 'create', workflow: wf, from_chat: true });
-    S.chatDraft = null;
+    S.draft = null;
     S.workflows = r.workflows || S.workflows;
-    renderChat(); renderWorkflows();
+    renderDraftCard(); renderWorkflows();
     toast('ok', 'Workflow created: ' + ((r.workflow && r.workflow.name) || d.name));
   } catch (e) { toast('error', e.message); }
 }
 function editDraft() {
-  const d = S.chatDraft;
+  const d = S.draft;
   if (!d) return;
-  S.chatDraft = null;
-  renderChat();
+  S.draft = null;
+  renderDraftCard();
   openWorkflowEditor({ name: d.name, prompt: d.prompt, schedule: d.schedule });
 }
 
@@ -2097,11 +2133,13 @@ function renderWorkflows() {
   const list = $('#wfList');
   if (!list) return;
   const wfs = S.workflows || [];
+  const newBtn = $('#wfNewBtn');
+  if (newBtn) newBtn.hidden = !wfs.length;
   list.replaceChildren();
   if (!wfs.length) {
     list.append(h('div', { class: 'wf-empty' },
       h('b', { text: 'No workflows yet' }),
-      h('span', { text: 'Create one here, or type a schedule in Chat such as “Every day at 9:00 check my inbox” and confirm it.' }),
+      h('span', { text: 'Create one here, or type a schedule in the Live prompt such as “Every day at 9:00 check my inbox” and confirm it.' }),
       h('button', { class: 'btn sm primary', onclick: () => openWorkflowEditor(null) }, icon('plus'), 'New workflow'),
     ));
   } else {
@@ -2136,7 +2174,7 @@ async function workflowAction(action, id, extra) {
   try {
     const r = await apiPost('/api/workflows', Object.assign({ action, id }, extra || {}));
     if (r.workflows) S.workflows = r.workflows;
-    if (action === 'run') toast('ok', 'Workflow started. Watch Chat for the result.');
+    if (action === 'run') toast('ok', 'Workflow started. Watch Activity for the result.');
     if (action === 'delete') toast('ok', 'Workflow deleted.');
     renderWorkflows();
   } catch (e) { toast('error', e.message); }
@@ -2245,175 +2283,6 @@ async function saveWorkflowForm() {
   } catch (err) { toast('error', err.message); }
 }
 
-// ====================================================================== MCP
-function copyText(text, label) {
-  const done = () => toast('ok', (label || 'Copied') + ' copied to the clipboard.', { timeout: 1800 });
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(done).catch(() => fallback());
-  } else fallback();
-  function fallback() {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); done();
-    } catch (e) { toast('error', 'Could not copy. Select the text and copy it manually.'); }
-  }
-}
-function permSummary(p) {
-  if (!p) return 'No access';
-  if (p.allow_drive && p.allow_act && p.allow_run_task) return 'Full control';
-  if (p.allow_run_task) return 'Tasks only';
-  return 'Read only';
-}
-function permPreset(p) {
-  if (!p) return 'read';
-  if (p.allow_drive && p.allow_act && p.allow_run_task && p.allow_point && p.allow_set_mode) return 'control';
-  if (p.allow_run_task && !p.allow_act && !p.allow_point && !p.allow_drive) return 'tasks';
-  if (!p.allow_run_task && !p.allow_act && !p.allow_point && !p.allow_drive) return 'read';
-  return 'custom';
-}
-async function mcpAction(action, extra) {
-  try {
-    const r = await apiPost('/api/mcp', Object.assign({ action }, extra || {}));
-    if (r.mcp) S.mcp = r.mcp;
-    if (r.token) S.mcpToken = { name: (r.client && r.client.name) || 'Client', token: r.token };
-    renderMcp();
-    return r;
-  } catch (e) { toast('error', e.message); return null; }
-}
-function renderMcp() {
-  const host = $('#mcpContent');
-  if (!host) return;
-  const m = S.mcp;
-  const chip = $('#mcpStatusChip');
-  if (!m) {
-    if (chip) { chip.className = 'chip'; chip.textContent = 'Unavailable'; }
-    host.replaceChildren(noteBox('The MCP server is not available in this session.', 'err', 'alert'));
-    return;
-  }
-  const cfg = m.config || {};
-  if (chip) {
-    chip.className = 'chip ' + (m.running ? 'ok' : (cfg.enabled ? 'warn' : ''));
-    chip.textContent = m.running ? 'Running · 127.0.0.1:' + m.port : (cfg.enabled ? 'Stopped' : 'Off');
-  }
-  const wrap = h('div', { class: 'set-section mcp-wrap' });
-  wrap.append(noteBox('The MCP server listens on 127.0.0.1 only. Every request needs a client token; tokens are stored hashed and shown once when created. Each client has its own tool permissions, and every tool call is written to the audit log. Sensitive actions still ask for your approval in the app.', '', 'shield'));
-
-  // Server
-  const portIn = h('input', { class: 'input num', type: 'number', min: '1024', max: '65535', value: String(cfg.port || 8766) });
-  const portBtn = h('button', { class: 'btn sm', onclick: () => mcpAction('set_config', { port: parseInt(portIn.value, 10) }) }, 'Apply port');
-  const mcpToggle = (title, desc, checked, onchange) => {
-    const input = h('input', { type: 'checkbox', checked: !!checked, onchange: async (e) => { const r = await mcpAction('set_config', onchange(e.target.checked)); if (!r) e.target.checked = !e.target.checked; } });
-    return setRow(title, desc, h('label', { class: 'toggle' }, input, h('span')));
-  };
-  const rows = [
-    mcpToggle('Enable the MCP server', 'Runs a hidden local MCP server as a child process while Opendive is open.', cfg.enabled, (checked) => ({ enabled: checked })),
-    mcpToggle('Local HTTP endpoint', 'Streamable HTTP on 127.0.0.1 for apps that connect over HTTP. Off means only the stdio config below is available.', cfg.http_enabled, (checked) => ({ http_enabled: checked })),
-    setRow('Port', 'Loopback port for the HTTP endpoint. If it is busy, Opendive picks a free port and shows it here.', h('div', { class: 'prov-row' }, portIn, portBtn)),
-    setRow('Status', 'Live state of the MCP child process.', h('span', { class: 'chip ' + (m.running ? 'ok' : 'warn'), text: m.running ? 'Running (pid ' + m.pid + ')' : (m.error || 'Stopped') })),
-    setRow('HTTP endpoint', 'Give this URL and a client token to an MCP client that supports Streamable HTTP.', h('div', { class: 'set-control wrap' }, h('span', { class: 'mono-text', text: m.endpoint || 'Not running' }), m.endpoint ? h('button', { class: 'btn sm', onclick: () => copyText(m.endpoint, 'Endpoint') }, 'Copy') : null), { stack: true }),
-    setRow('Brain port', 'The MCP server talks to the running Opendive brain on this loopback port. It restarts when the brain restarts.', h('span', { class: 'mono-text', text: m.brain_port ? String(m.brain_port) : 'Not connected yet' })),
-  ];
-  if (m.error) rows.push(setRow('Last error', 'Details are in the MCP log file.', h('span', { class: 'prov-detail err', text: m.error })));
-  wrap.append(group('Server', rows));
-
-  // New client
-  const nameIn = h('input', { class: 'input', type: 'text', placeholder: 'Client name, e.g. Claude Desktop', value: S.mcpNew.name || '', maxlength: '80' });
-  nameIn.addEventListener('input', () => { S.mcpNew.name = nameIn.value; });
-  const presetSel = h('select', { class: 'select' });
-  const presets = m.presets || {};
-  for (const key of ['read', 'tasks', 'control']) {
-    if (!presets[key]) continue;
-    presetSel.append(h('option', { value: key, selected: S.mcpNew.preset === key, text: presets[key].label }));
-  }
-  presetSel.addEventListener('change', () => { S.mcpNew.preset = presetSel.value; });
-  const createBtn = h('button', { class: 'btn sm primary', onclick: async () => {
-    const name = (S.mcpNew.name || '').trim();
-    if (!name) { toast('warn', 'Enter a name for the client.'); nameIn.focus(); return; }
-    const r = await mcpAction('create_client', { name, preset: S.mcpNew.preset || 'read' });
-    if (r) { S.mcpNew.name = ''; toast('ok', 'Client created. Copy its token now — it is shown only once.'); }
-  } }, icon('plus'), 'Create client');
-  wrap.append(group('Add a client',
-    setRow('Client name and access', 'Read only: observe and list tasks. Tasks: start tasks in dry run. Full control: real actions, still with safety checks and approvals.', h('div', { class: 'prov-row' }, nameIn, presetSel, createBtn), { stack: true }),
-  ));
-
-  if (S.mcpToken) {
-    const t = S.mcpToken;
-    wrap.append(group('New token — copy it now',
-      setRow('Token for ' + t.name, 'This token is shown once. Opendive stores only a hash of it. If you lose it, rotate the token.', h('div', { class: 'prov-row' }, h('span', { class: 'mono-text', text: t.token }), h('button', { class: 'btn sm', onclick: () => copyText(t.token, 'Token') }, 'Copy'), h('button', { class: 'btn sm ghost', onclick: () => { S.mcpToken = null; renderMcp(); } }, 'Hide')), { stack: true }),
-    ));
-  }
-
-  // Clients
-  const clientRows = [];
-  for (const c of (m.clients || [])) {
-    const perms = c.permissions || {};
-    const preset = permPreset(perms);
-    const editing = S.mcpEdit && S.mcpEdit.id === c.id;
-    const head = h('div', { class: 'mcp-client-head' },
-      h('div', null,
-        h('div', { class: 'mcp-client-name' }, c.name, c.kind === 'stdio' ? h('span', { class: 'chip', text: 'local stdio' }) : null, c.revoked ? h('span', { class: 'chip err', text: 'revoked' }) : h('span', { class: 'chip ok', text: 'active' })),
-        h('div', { class: 'mcp-client-meta', text: `Token ${c.token_prefix || '—'} · ${permSummary(perms)} · ${c.request_count || 0} calls · last used ${c.last_seen ? fmtWhen(c.last_seen) : 'never'}` }),
-      ),
-    );
-    const sel = h('select', { class: 'select' });
-    for (const key of ['read', 'tasks', 'control', 'custom']) {
-      const label = key === 'custom' ? 'Custom permissions…' : ((presets[key] && presets[key].label) || key);
-      sel.append(h('option', { value: key, selected: preset === key, text: label }));
-    }
-    sel.addEventListener('change', () => {
-      if (sel.value === 'custom') { S.mcpEdit = { id: c.id, permissions: JSON.parse(JSON.stringify(perms)) }; renderMcp(); }
-      else { S.mcpEdit = null; mcpAction('update_client', { id: c.id, permissions: (presets[sel.value] || {}).permissions || {} }); }
-    });
-    const actions = h('div', { class: 'prov-row' }, sel,
-      (c.revoked || c.kind === 'stdio') ? null : h('button', { class: 'btn sm', title: 'Revoke this token now', onclick: () => mcpAction('revoke', { id: c.id }) }, 'Revoke'),
-      h('button', { class: 'btn sm', title: 'Create a new token and invalidate the old one', onclick: async () => { const r = await mcpAction('rotate', { id: c.id }); if (r) toast('ok', 'New token created. Copy it now — it is shown only once.'); } }, 'Rotate token'),
-      c.kind === 'stdio' ? null : h('button', { class: 'btn sm ghost', onclick: async () => { const ok = await dialog({ title: 'Delete client?', text: `“${c.name}” will lose access immediately.`, okText: 'Delete', danger: true, icon: 'trash' }); if (ok) mcpAction('delete_client', { id: c.id }); } }, icon('trash'), 'Delete'),
-    );
-    const block = h('div', { class: 'mcp-client' + (c.revoked ? ' revoked' : '') }, head, actions);
-    if (editing) {
-      const p = S.mcpEdit.permissions;
-      const checks = [];
-      for (const [key, label] of [['allow_run_task', 'Start tasks (run_task)'], ['allow_act', 'Run command lines (act)'], ['allow_point', 'Pointer steps (point)'], ['allow_set_mode', 'Change mode (set_mode)'], ['allow_drive', 'Allow Drive mode (real input)'], ['allow_background', 'Allow Background mode'], ['allow_stop', 'Allow Stop']]) {
-        const cb = h('input', { type: 'checkbox', checked: !!p[key] });
-        cb.addEventListener('change', () => { p[key] = cb.checked; });
-        checks.push(h('label', { class: 'wf-check' }, cb, h('span', { text: label })));
-      }
-      const modeSel = h('select', { class: 'select' });
-      for (const mo of ['dry-run', 'guide', 'drive', 'background']) modeSel.append(h('option', { value: mo, selected: p.max_mode === mo, text: 'Max mode: ' + mo }));
-      modeSel.addEventListener('change', () => { p.max_mode = modeSel.value; });
-      const save = h('button', { class: 'btn sm primary', onclick: async () => { const r = await mcpAction('update_client', { id: c.id, permissions: p }); if (r) { S.mcpEdit = null; renderMcp(); toast('ok', 'Permissions saved.'); } } }, 'Save permissions');
-      const cancel = h('button', { class: 'btn sm ghost', onclick: () => { S.mcpEdit = null; renderMcp(); } }, 'Cancel');
-      block.append(h('div', { class: 'mcp-custom' }, h('div', { class: 'wf-checks' }, checks), h('div', { class: 'prov-row' }, modeSel, save, cancel)));
-    }
-    clientRows.push(block);
-  }
-  if (!clientRows.length) clientRows.push(h('div', { class: 'wf-run-empty', text: 'No clients yet.' }));
-  wrap.append(group('Clients and permissions', clientRows));
-
-  // Stdio config
-  const stdioText = JSON.stringify((m.stdio || {}).mcpServers || {}, null, 2);
-  wrap.append(group('Local stdio client (Claude Desktop, Cursor, other stdio clients)',
-    setRow('Configuration', 'Paste this into the MCP servers configuration of a stdio client. It starts its own local Opendive MCP process with the local stdio token. The app must be open for tasks to run.', h('div', { class: 'set-control wrap' }, h('button', { class: 'btn sm', onclick: () => copyText(stdioText, 'Configuration') }, 'Copy JSON')), { stack: false }),
-    h('div', { class: 'mcp-stdio' }, h('pre', { class: 'log-pre', text: stdioText })),
-  ));
-
-  // Audit log
-  const auditRows = [];
-  for (const a of (m.audit || [])) {
-    auditRows.push(h('div', { class: 'mcp-audit-row' },
-      h('span', { class: 'mcp-audit-time', text: fmtWhen(a.time) }),
-      h('span', { class: 'mcp-audit-client', text: a.client || '—' }),
-      h('span', { class: 'mcp-audit-tool', text: a.tool || '' }),
-      h('span', { class: 'chip ' + (a.ok ? 'ok' : 'err'), text: a.ok ? 'allowed' : 'denied' }),
-      h('span', { class: 'mcp-audit-detail', text: (a.error || a.args || '') + (a.ms ? ' · ' + a.ms + ' ms' : '') }),
-    ));
-  }
-  if (!auditRows.length) auditRows.push(h('div', { class: 'wf-run-empty', text: 'No tool calls yet. Every MCP tool call appears here.' }));
-  wrap.append(group('Audit log', auditRows));
-  host.replaceChildren(wrap);
-}
-
 // ------------------------------------------------------------------- actions
 function triggerTalkShortcut() {
   if (S.ptt) pttStop(); else pttStart();
@@ -2436,43 +2305,52 @@ function wire() {
   $('#sendIconBtn').addEventListener('click', submitPrompt);
 
   const micBtn = $('#micBtn');
-  micBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (S.mic.mode === 'live') return; pttStart(); try { micBtn.setPointerCapture(e.pointerId); } catch (err) {} });
-  micBtn.addEventListener('pointerup', (e) => { e.preventDefault(); pttStop(); });
-  micBtn.addEventListener('pointercancel', () => pttStop());
-  micBtn.addEventListener('contextmenu', (e) => e.preventDefault());
-  micBtn.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); pttStart(); } });
-  micBtn.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pttStop(); } });
+  if (micBtn) {
+    micBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (S.mic.mode === 'live') return; pttStart(); try { micBtn.setPointerCapture(e.pointerId); } catch (err) {} });
+    micBtn.addEventListener('pointerup', (e) => { e.preventDefault(); pttStop(); });
+    micBtn.addEventListener('pointercancel', () => pttStop());
+    micBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+    micBtn.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); pttStart(); } });
+    micBtn.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pttStop(); } });
+  }
+
+  // Collapsible sidebar (state remembered in this browser profile).
+  const sidebar = $('#sidebar');
+  const sideToggle = $('#sidebarToggle');
+  if (sidebar && sideToggle) {
+    const applyCollapsed = (c) => {
+      sidebar.classList.toggle('collapsed', c);
+      sideToggle.title = c ? 'Expand sidebar' : 'Collapse sidebar';
+      sideToggle.setAttribute('aria-label', sideToggle.title);
+      sideToggle.style.transform = c ? 'rotate(180deg)' : '';
+    };
+    applyCollapsed(localStorage.getItem('opendive.sidebar.collapsed') === '1');
+    sideToggle.addEventListener('click', () => {
+      const c = !sidebar.classList.contains('collapsed');
+      applyCollapsed(c);
+      try { localStorage.setItem('opendive.sidebar.collapsed', c ? '1' : '0'); } catch (err) {}
+    });
+  }
+  const minBtn = $('#minimizeIslandBtn');
+  if (minBtn) minBtn.addEventListener('click', () => apiPost('/api/window/minimize-to-island').catch(e => toast('error', e.message)));
 
   $('#liveBtn').addEventListener('click', toggleLive);
   $('#stopBtn').addEventListener('click', () => {
     if (!send({ type: 'stop' })) apiPost('/api/stop').catch(e => toast('error', e.message));
   });
 
-  $('#confirmApprove').addEventListener('click', () => answerConfirm(true));
-  $('#confirmDeny').addEventListener('click', () => answerConfirm(false));
+  const safetySel = $('#liveSafetySel');
+  if (safetySel) safetySel.addEventListener('change', async () => {
+    const want = safetySel.value;
+    syncSafetySelectors();
+    safetySel.value = ((S.settings && S.settings.safety_mode) === 'max') ? 'max' : 'normal';
+    await applySafetyMode(want);
+  });
 
-  // Chat view
-  const chatInput = $('#chatInput');
-  chatInput.addEventListener('input', () => autoGrow(chatInput));
-  chatInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chatSend(); }
-  });
-  $('#chatSendBtn').addEventListener('click', chatSend);
-  $('#chatStopBtn').addEventListener('click', () => { if (!send({ type: 'stop' })) apiPost('/api/stop').catch(e => toast('error', e.message)); });
-  $('#chatLiveBtn').addEventListener('click', toggleLive);
-  const chatMic = $('#chatMicBtn');
-  chatMic.addEventListener('pointerdown', (e) => { e.preventDefault(); if (S.mic.mode === 'live') return; pttStart(); try { chatMic.setPointerCapture(e.pointerId); } catch (err) {} });
-  chatMic.addEventListener('pointerup', (e) => { e.preventDefault(); pttStop(); });
-  chatMic.addEventListener('pointercancel', () => pttStop());
-  chatMic.addEventListener('contextmenu', (e) => e.preventDefault());
-  chatMic.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); pttStart(); } });
-  chatMic.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pttStop(); } });
-  $('#chatClearBtn').addEventListener('click', async () => {
-    const ok = await dialog({ title: 'Clear chat history?', text: 'All chat messages, task cards and workflow cards are removed from this PC. Workflows themselves are kept.', okText: 'Clear chat', danger: true, icon: 'trash' });
-    if (!ok) return;
-    try { await apiPost('/api/chat/clear'); S.chat = []; S.chatDraft = null; renderChat(); toast('ok', 'Chat cleared.'); } catch (e) { toast('error', e.message); }
-  });
-  $$('#chatSuggest button').forEach(b => b.addEventListener('click', () => { chatInput.value = b.dataset.text || ''; autoGrow(chatInput); chatInput.focus(); }));
+  // Gemini first-run setup card
+  $('#geminiKeySave').addEventListener('click', saveGeminiKey);
+  $('#geminiKeyInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveGeminiKey(); } });
+  $('#geminiKeyGet').addEventListener('click', () => openUrl('https://aistudio.google.com/apikey'));
 
   // Workflows view
   $('#wfNewBtn').addEventListener('click', () => openWorkflowEditor(null));
@@ -2481,11 +2359,6 @@ function wire() {
   $('#wfLayer').addEventListener('click', (e) => { if (e.target === $('#wfLayer')) { $('#wfLayer').classList.remove('on'); S.wfEdit = null; } });
 
   document.addEventListener('keydown', (e) => {
-    if (S.confirm) {
-      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); answerConfirm(true); }
-      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); answerConfirm(false); }
-      return;
-    }
     if (e.key === 'Escape' && $('#wfLayer').classList.contains('on')) { $('#wfLayer').classList.remove('on'); S.wfEdit = null; return; }
     if (e.key === 'Escape' && S.recordingShortcut) { S.recordingShortcut = null; renderSettings(); }
   }, true);
@@ -2504,7 +2377,7 @@ function wire() {
 async function boot() {
   wire();
   renderModeUI();
-  $('#verTag').textContent = 'v1.1.0';
+  $('#verTag').textContent = 'v2.1.0';
   try {
     const snap = await apiGet('/api/state');
     applySnapshot(snap);

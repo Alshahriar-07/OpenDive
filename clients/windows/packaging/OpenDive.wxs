@@ -1,5 +1,5 @@
 <!--
-  OpenDive for Windows: the client binary and the bundled brain (python.org's
+  Opendive for Windows: the client binary and the bundled brain (python.org's
   signed embeddable CPython with the brain and its pinned dependencies). WiX
   Toolset 5 and its UI extension, built by build-msi.ps1, which stages the
   files and passes the three variables below.
@@ -28,21 +28,32 @@
          fails the build (WIX0091, duplicate property). -->
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/Alshahriar-07/OpenDive" />
     <Property Id="ARPHELPLINK" Value="https://github.com/Alshahriar-07/OpenDive/issues" />
+    <!-- Public properties passed by the v2.0 setup wizard (msiexec /i ...).
+         INSTALLDIR itself is the directory property below. The wizard applies
+         these options itself (per-user Run key, desktop shortcut and
+         %APPDATA%\Opendive\install_options.json); the MSI accepts them so the
+         command line is complete and documented. -->
+    <Property Id="STARTUP" Value="1" Secure="yes" />
+    <Property Id="BACKGROUND" Value="1" Secure="yes" />
+    <Property Id="WAKE_WORD" Value="1" Secure="yes" />
+    <Property Id="DESKTOP_SHORTCUT" Value="1" Secure="yes" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="Opendive" />
+      <Directory Id="INSTALLDIR" Name="Opendive" />
     </StandardDirectory>
+    <!-- Apps & features shows the install folder. -->
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLDIR]" After="CostFinalize" />
 
     <Icon Id="OpendiveIcon" SourceFile="$(var.StageDir)\assets\opendive.ico" />
     <Property Id="ARPPRODUCTICON" Value="OpendiveIcon" />
 
     <!-- Everything build-msi.ps1 staged: bin\, brain\, opendive.cmd, opendive-brain.cmd, LICENSE.txt. -->
-    <ComponentGroup Id="Staged" Directory="INSTALLFOLDER">
+    <ComponentGroup Id="Staged" Directory="INSTALLDIR">
       <Files Include="$(var.StageDir)\**" />
     </ComponentGroup>
 
-    <Component Id="PathEntry" Directory="INSTALLFOLDER" Guid="5B0D6E43-2C55-4B7A-9E0E-4C1E8F0B9A21">
-      <Environment Id="OpenDivePath" Name="PATH" Value="[INSTALLFOLDER]bin" Permanent="no" Part="last" Action="set" System="yes" />
+    <Component Id="PathEntry" Directory="INSTALLDIR" Guid="5B0D6E43-2C55-4B7A-9E0E-4C1E8F0B9A21">
+      <Environment Id="OpenDivePath" Name="PATH" Value="[INSTALLDIR]bin" Permanent="no" Part="last" Action="set" System="yes" />
     </Component>
 
     <!-- The Start menu entry, for all users (ProgramMenuFolder is the common
@@ -54,9 +65,9 @@
         <Shortcut Id="OpenDiveStart"
                   Name="Opendive"
                   Description="Opendive — your AI agent for Windows"
-                  Target="[INSTALLFOLDER]bin\opendive-desktop.exe"
+                  Target="[INSTALLDIR]bin\opendive-desktop.exe"
                   Icon="OpendiveIcon"
-                  WorkingDirectory="INSTALLFOLDER" />
+                  WorkingDirectory="INSTALLDIR" />
         <RegistryValue Root="HKCU" Key="Software\OpenDive" Name="StartMenuEntry" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </StandardDirectory>
@@ -68,11 +79,11 @@
     </Feature>
 
     <!-- License, progress and a last page. The last page names the folder,
-         set at run time so [INSTALLFOLDER] is the real one. -->
+         set at run time so [INSTALLDIR] is the real one. -->
     <ui:WixUI Id="WixUI_Minimal" />
     <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
     <SetProperty Id="WIXUI_EXITDIALOGOPTIONALTEXT"
-                 Value="Opendive is installed in [INSTALLFOLDER]. Start it from the Start menu: Opendive."
+                 Value="Opendive is installed in [INSTALLDIR]. Start it from the Start menu: Opendive."
                  After="CostFinalize"
                  Sequence="ui" />
   </Package>

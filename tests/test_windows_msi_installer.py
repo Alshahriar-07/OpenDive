@@ -40,7 +40,7 @@ def test_the_package_keeps_its_identity():
     pkg = wxs().find(f"{W}Package")
     # The same upgrade code, so a new MSI upgrades the v0.2.0 one in place.
     assert pkg.get("UpgradeCode") == "8CE23E8A-4ACA-422D-93C7-FC73103F1D20"
-    assert pkg.get("Scope") == "perMachine" and pkg.get("Name") == "OpenDive" and pkg.get("Manufacturer") == "Eagox Studio"
+    assert pkg.get("Scope") == "perMachine" and pkg.get("Name") == "Opendive" and pkg.get("Manufacturer") == "Eagox Studio"
     assert pkg.find(f"{W}MajorUpgrade") is not None
 
 
@@ -50,8 +50,8 @@ def test_a_start_menu_entry_runs_the_launcher():
     assert len(menu) == 1
     (comp,) = menu[0].findall(f"{W}Component")
     (link,) = comp.findall(f"{W}Shortcut")
-    assert link.get("Name") == "OpenDive" and link.get("Target") == "[INSTALLFOLDER]opendive.cmd"
-    assert link.get("WorkingDirectory") == "INSTALLFOLDER"
+    assert link.get("Name") == "Opendive" and link.get("Target") == "[INSTALLDIR]bin\\opendive-desktop.exe"
+    assert link.get("WorkingDirectory") == "INSTALLDIR"
     key = comp.find(f"{W}RegistryValue")
     assert key.get("KeyPath") == "yes" and key.get("Root") == "HKCU"  # ICE43
     feature = pkg.find(f"{W}Feature")
@@ -66,7 +66,7 @@ def test_the_installer_has_pages_and_says_where_opendive_went():
     (last,) = [p for p in pkg.findall(f"{W}SetProperty") if p.get("Id") == "WIXUI_EXITDIALOGOPTIONALTEXT"]
     # Set at run time in the UI sequence, so [INSTALLFOLDER] is the real folder.
     assert last.get("Sequence") == "ui" and last.get("After") == "CostFinalize"
-    assert "[INSTALLFOLDER]" in last.get("Value") and "Start menu" in last.get("Value")
+    assert "[INSTALLDIR]" in last.get("Value") and "Start menu" in last.get("Value")
     assert len(last.get("Value")) <= 120, "the last page has room for about three short lines"
 
 
@@ -144,7 +144,7 @@ def test_opendive_wxs_defines_nothing_wixui_minimal_defines():
     # SetProperty is a custom action named Set<Id>; the property it sets is not defined.
     clashes = {kind: ours[kind] & WIXUI_MINIMAL_502[kind] for kind in ours}
     assert not any(clashes.values()), clashes
-    assert ours["Property"] == {"ARPURLINFOABOUT", "ARPHELPLINK"}, "the check sees our properties"
+    assert ours["Property"] == {"ARPURLINFOABOUT", "ARPHELPLINK", "ARPPRODUCTICON", "STARTUP", "BACKGROUND", "WAKE_WORD", "DESKTOP_SHORTCUT"}, "the check sees our properties"
 
 
 def test_the_build_pins_the_ui_extension_and_passes_the_license():
@@ -157,7 +157,13 @@ def test_the_build_pins_the_ui_extension_and_passes_the_license():
 def test_no_new_program_ships_for_the_start_menu():
     # The only program the build copies in is the client; cmd.exe runs the launchers.
     copied = re.findall(r"Copy-Item -LiteralPath \(Join-Path [^)]*\"([^\"]+\.exe)\"\)", SCRIPT)
-    assert copied == ["clients\\target\\release\\opendive-windows.exe"]
+    # v2.0 also stages the desktop launcher and embeds the MSI in the WPF wizard.
+    assert copied == [
+        "clients\\target\\release\\opendive-windows.exe",
+        "clients\\target\\release\\opendive-desktop.exe",
+        "OpendiveInstaller.exe",
+        "clients\\target\\release\\opendive-portable.exe",
+    ]
     assert 'foreach ($Launcher in @("opendive.cmd", "opendive-brain.cmd", "bin\\opendive-brain.cmd"))' in SCRIPT
     assert '($Text -replace "`r?`n", "`r`n")' in SCRIPT, "launchers are written with CRLF"
 
@@ -168,7 +174,7 @@ def test_opendive_brain_cmd_works_by_name_from_path():
     sits one folder up. bin\\opendive-brain.cmd runs it, and the install check
     finds both commands on the new PATH and starts the brain by name."""
     envs = [e for e in wxs().iter(f"{W}Environment") if e.get("Name") == "PATH"]
-    assert [e.get("Value") for e in envs] == ["[INSTALLFOLDER]bin"], "PATH gets bin\\ and nothing else"
+    assert [e.get("Value") for e in envs] == ["[INSTALLDIR]bin"], "PATH gets bin\\ and nothing else"
     # The machine PATH, taken away on uninstall (public #1131).
     assert envs[0].get("System") == "yes" and envs[0].get("Permanent") == "no"
     shim = (PKG / "bin" / "opendive-brain.cmd").read_text(encoding="utf-8")
@@ -321,36 +327,24 @@ def test_ci_and_release_install_check_and_remove_the_msi():
         job = re.search(r"(?ms)^  msi:\n(.*?)(?=^  [\w-]+:\n|\Z)", text).group(1)
         assert job.index("build-msi.ps1") < job.index("check-msi.ps1"), name
     for needle in (
-        'DisplayName -ceq "OpenDive"',
-        "Start Menu\\Programs\\OpenDive.lnk",
-        'Join-Path $InstallDir "opendive.cmd"',
+        'DisplayName -ceq "Opendive"',
+        "Start Menu\\Programs\\Opendive.lnk",
+        '"opendive.cmd", "opendive-brain.cmd"',
         "/qn",
         "/l*v",
         "-notin @(0, 3010, 1641)",
-        "still lists OpenDive after uninstall",
+        "still lists Opendive after uninstall",
         "is still there after uninstall",
-        "import opendive.cli, pywintypes, win32api, win32con, win32job, mcp.os.win32.utilities",
+        "import opendive.cli",
+        "import vosk, sounddevice",
     ):
         assert needle in CHECK, needle
 
 
 def test_only_what_the_brain_runs_is_shipped():
-    for name in ('"setuptools"', '"_distutils_hack"', '"distutils-precedence.pth"', '"pythonwin"', '"win32comext"'):
+    for name in ('"setuptools"', '"_distutils_hack"', '"distutils-precedence.pth"'):
         assert name in SCRIPT, name
-    assert '$Win32Keep = @("win32api.pyd", "win32job.pyd", "_win32sysloader.pyd")' in SCRIPT
-    # The build proves the pruned pywin32 still loads what mcp imports.
-    assert "import pywintypes, win32api, win32con, win32job, mcp.os.win32.utilities" in SCRIPT
-    prune = SCRIPT.index("$Win32Keep")
-    assert prune < SCRIPT.index("import pywintypes, win32api") and prune < SCRIPT.index("-m compileall")
-
-
-def test_mcp_needs_no_more_of_pywin32_than_is_kept():
-    import mcp
-
-    utilities = Path(mcp.__file__).parent / "os" / "win32" / "utilities.py"
-    imported = set(re.findall(r"^\s*import (\w+)", utilities.read_text(encoding="utf-8"), re.M))
-    pywin32 = {m for m in imported if m.startswith(("win32", "pywin", "pythoncom"))}
-    assert pywin32 == {"pywintypes", "win32api", "win32con", "win32job"}
+    assert "-m compileall" in SCRIPT
 
 
 def test_the_lock_tool_reads_and_writes_utf8():

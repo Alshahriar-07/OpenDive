@@ -44,7 +44,13 @@ fn main() -> ExitCode {
     }
     let mut cmd = Command::new(&python);
     cmd.args(["-I", "-B", "-m", "opendive.cli", "desktop"])
-        .current_dir(&root)
+        .current_dir(&root);
+    // Start with Windows in the background passes --background: hidden in the
+    // tray with the Dynamic Island and the wake word active.
+    if std::env::args().any(|a| a == "--background") {
+        cmd.arg("--background");
+    }
+    cmd
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())

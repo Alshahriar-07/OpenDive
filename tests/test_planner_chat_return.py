@@ -126,9 +126,13 @@ def test_return_with_unknown_focus_still_asks(monkeypatch):
     assert "press return" not in ran
 
 
-def test_a_send_word_in_the_task_still_makes_the_offline_check_ask_at_the_click(monkeypatch):
+def test_a_send_word_in_the_task_still_makes_the_offline_check_ask_before_return(monkeypatch):
+    # v2.0 smart permissions run the safe click and typing, but the Return in
+    # the composer still asks before anything can be sent.
     ran, asked = run(monkeypatch, [MESSAGE, SEND], CLICK_THEN_RETURN, task="Reply to Bob: on my way", decider="local")
-    assert asked == [(0, "click 20 78")] and ran == []
+    assert asked and asked[0][0] == 2 and asked[0][1].startswith("press return")
+    assert ran[:2] == ["click 20 78", 'type "on my way"']
+    assert "press return" not in ran
 
 
 @pytest.mark.parametrize(

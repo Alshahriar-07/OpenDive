@@ -84,6 +84,11 @@ def _writable(folder: Path) -> str:
     if not folder.is_dir():
         return "missing"
     try:
+        if not (folder.stat().st_mode & stat.S_IWUSR):
+            return "not writable (no write permission)"
+    except OSError:
+        pass
+    try:
         fd, name = tempfile.mkstemp(dir=folder, prefix=".doctor-", suffix=".tmp")
     except OSError as exc:
         return f"not writable ({exc.strerror or type(exc).__name__})"

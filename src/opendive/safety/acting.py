@@ -38,7 +38,7 @@ MESSAGE = (
 
 class AgentActing(ValueError):
     """Another run holds the acting lock. A ValueError, so the control
-    endpoint and MCP callers get its message, not "control request failed"."""
+    endpoint and control callers get its message, not "control request failed"."""
 
     def __init__(self, message: str = MESSAGE):
         super().__init__(message)

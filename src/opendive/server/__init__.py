@@ -97,7 +97,7 @@ class Hub:
         # local client, and those can only make settings stricter.
         self._owner_token = owner_token
         # Task ids for every session of this brain: a reconnect starts a new
-        # session but never reuses an id, so an MCP client polling an id from
+        # session but never reuses an id, so a control client polling an id from
         # before it gets "unknown task", not a newer task (public #1039). The
         # starting block is per process, so a task id from before a brain
         # restart cannot name a task of the new process either (public #1159).
@@ -198,7 +198,7 @@ class Hub:
                 if not self.sessions:
                     result = {"offline": True}
                 elif len(self.sessions) > 1:
-                    raise ValueError("connect only one app for MCP control")
+                    raise ValueError("connect only one app for control")
                 else:
                     result = {"value": await next(iter(self.sessions)).call(**req)}
             except ValueError as exc:

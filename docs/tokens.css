@@ -1,0 +1,39 @@
+/* GENERATED from design/tokens.json by design/gen_tokens.py. Do not edit. */
+:root {
+  --black: #06080C;
+  --graphite: #12161D;
+  --cloud: #F4F7FB;
+  --blue: #2563EB;
+  --black-rgb: 6, 8, 12;
+  --graphite-rgb: 18, 22, 29;
+  --cloud-rgb: 244, 247, 251;
+  --blue-rgb: 37, 99, 235;
+  --text-secondary: rgba(var(--cloud-rgb), 0.72);
+  --text-tertiary: rgba(var(--cloud-rgb), 0.56);
+  --border: rgba(var(--cloud-rgb), 0.08);
+  --border-strong: rgba(var(--cloud-rgb), 0.16);
+  --hover: rgba(var(--cloud-rgb), 0.04);
+  --pressed: rgba(var(--cloud-rgb), 0.08);
+  --glass: rgba(var(--black-rgb), 0.7);
+  --glass-raised: rgba(var(--graphite-rgb), 0.6);
+  --blue-soft: rgba(var(--blue-rgb), 0.14);
+  --black-soft: rgba(var(--black-rgb), 0.45);
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-panel: 20px;
+  --radius-pill: 999px;
+  --font-sans: "Geist", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Geist Mono", "Cascadia Mono", Consolas, monospace;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-15: 15px;
+  --fs-17: 17px;
+  --fs-22: 22px;
+  --fs-28: 28px;
+  --ease-enter: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-leave: cubic-bezier(0.4, 0, 1, 1);
+  --dur-hover: 150ms;
+  --dur-panel: 280ms;
+  --dur-morph: 420ms;
+  --press-scale: 0.97;
+}

@@ -43,7 +43,7 @@ class Task:
 class TaskStore:
     """`next_id`: where new task ids come from. The brain's Hub passes one
     counter to every app session, so a task id is never reused while the
-    brain runs: an MCP client still polling an id from before a reconnect
+    brain runs: a control client still polling an id from before a reconnect
     gets "unknown task", never a newer task with the same number (public
     #1039). Without it, ids count from 1 in this store (SQLite AUTOINCREMENT)."""
 

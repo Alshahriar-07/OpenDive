@@ -1,8 +1,8 @@
 """Opendive Desktop entry point.
 
 Starts the floating overlay, the Dynamic Island, the client engine (which
-launches the hidden brain child process), the workflow scheduler, the MCP
-server manager and the local UI server, then shows the interface in one
+launches the hidden brain child process), the workflow scheduler and the
+local UI server, then shows the interface in one
 native window (pywebview / WebView2, with Edge app mode as a fallback).
 
     python -m opendive.cli desktop
@@ -21,8 +21,9 @@ from pathlib import Path
 
 from .chat import ChatStore
 from .engine import Engine
+from .design_tokens import BLACK
 from .island import Island
-from .mcp_manager import McpManager
+from .migrations import migrate_v21_mcp_cleanup
 from .overlay import Overlay
 from .paths import app_dir, local_dir
 from .scheduler import Scheduler, WorkflowStore
@@ -145,7 +146,6 @@ class DesktopApp:
         self.chat: ChatStore | None = None
         self.workflow_store: WorkflowStore | None = None
         self.scheduler: Scheduler | None = None
-        self.mcp: McpManager | None = None
         self.island: Island | None = None
         self.window = None
         self._stopping = False
@@ -154,6 +154,13 @@ class DesktopApp:
         self._seen_runs: set[int] = set()
         self._island_timers: list[threading.Timer] = []
         self._island_current = "idle"
+        self._esc_stop_until = 0.0
+        self.background = None
+        self.tray = None
+        self.wake = None
+        self._exiting = False
+        self._start_hidden = False
+        self._background_arg = False
 
     # -------------------------------------------------------------- hotkeys
     def apply_hotkeys(self) -> None:
@@ -168,6 +175,140 @@ class DesktopApp:
         if s.get("open"):
             bindings["open"] = (s["open"], self.show_window)
         self.overlay.set_hotkeys(bindings)  # type: ignore[arg-type]
+
+    def hide_window(self) -> None:
+        """Hide the main window only: assistant, island and wake word keep running."""
+        win = self.window
+        if win is not None:
+            try:
+                win.hide()
+                return
+            except Exception:
+                pass
+        hwnd = winutil.find_window_by_title(WINDOW_TITLE)
+        if hwnd:
+            try:
+                winutil.minimize_hwnd(hwnd)
+            except Exception:
+                pass
+
+    def exit_app(self) -> None:
+        """Explicit Exit from the tray: the only action that stops everything."""
+        self._exiting = True
+        if self.tray is not None:
+            try:
+                self.tray.stop()
+            except Exception:
+                pass
+        if self.wake is not None:
+            try:
+                self.wake.stop()
+            except Exception:
+                log.exception("wake word stop failed")
+        win = self.window
+        if win is not None:
+            try:
+                win.destroy()
+            except Exception:
+                log.exception("window destroy failed")
+        try:
+            if self._edge_proc is not None and self._edge_proc.poll() is None:
+                self._edge_proc.terminate()
+        except Exception:
+            pass
+        self.stop_backend()
+
+    # ---------------------------------------------------- background service
+    def _start_background_services(self) -> None:
+        from .background import BackgroundAssistant
+        from .tray import Tray
+
+        self.background = BackgroundAssistant(
+            on_show=self.show_window,
+            on_hide=self.hide_window,
+            on_live=lambda on: self.engine.set_live(bool(on)),
+            on_stop=self.engine.stop_now,
+            on_exit=self.exit_app,
+            on_state=self._on_bg_state,
+            on_wake=self._on_wake_word,
+        )
+        self._apply_wake_settings()
+        try:
+            self.tray = Tray(self._on_tray_action, icon_path=_icon_path(), tooltip="Opendive")
+            self.tray.start()
+        except Exception:
+            log.exception("tray icon start failed")
+
+    def _apply_runtime_settings(self) -> None:
+        self._apply_island_settings()
+        self._apply_safety_mode()
+        self._apply_wake_settings()
+
+    def _apply_safety_mode(self) -> None:
+        """Mirror the safety mode on the Island: Max shows a small blue MAX tag."""
+        if self.island is None:
+            return
+        try:
+            self.island.set_max(str(self.engine.settings.get("safety_mode") or "normal") == "max")
+        except Exception:
+            log.exception("island safety mode update failed")
+
+    def _on_island_confirm(self, approved: bool) -> None:
+        """The Island's inline confirmation (tap Yes, or 8 s timeout = No)."""
+        try:
+            self.engine.answer_pending_confirm(bool(approved))
+        except Exception:
+            log.exception("island confirm failed")
+
+    def _apply_wake_settings(self) -> None:
+        if self.background is None or not hasattr(self, "engine"):
+            return
+        s = self.engine.settings
+        enabled = bool(s.get("wake_word", True))
+        try:
+            threshold = float(s.get("wake_threshold", 0.65))
+        except (TypeError, ValueError):
+            threshold = 0.65
+        wake = self.wake
+        if wake is not None:
+            wake.threshold = threshold
+        if not enabled:
+            if wake is not None:
+                wake.stop()
+            self.background.set_wake_enabled(False)
+            return
+        if wake is None:
+            from .wakeword import WakeWord
+
+            wake = WakeWord(on_detect=self.background.wake_detected, on_error=self._on_wake_error, threshold=threshold)
+            self.wake = wake
+        self.background.attach_wake(wake, enabled=True)
+        if not wake.active:
+            wake.start()
+        if self.background.live_active or self.engine.mic.wanted or self.engine.mic.live_on:
+            wake.pause()
+
+    def _on_wake_error(self, message: str) -> None:
+        log.warning("wake word: %s", message)
+
+    def _on_bg_state(self, state: str) -> None:
+        if state == "paused":
+            self._island_state("idle", "Assistant paused — say Opendive")
+        elif state == "ai_disabled":
+            self._island_state("idle", "AI session off — wake word on")
+        elif state == "ai_enabled":
+            self._island_state("idle", "Ready")
+
+    def _on_wake_word(self, text: str, conf: float) -> None:
+        log.info("wake word detected: %s (%.2f)", text, conf)
+        self._island_state("listening", "Wake word heard")
+        if not self.engine.mic.wanted:
+            # Start Live Voice Mode with the default provider (Gemini).
+            self.engine.set_live(True)
+
+    def _on_tray_action(self, action: str) -> None:
+        if self.background is not None:
+            self.background.handle_tray(action)
 
     def show_window(self) -> None:
         def run() -> None:
@@ -191,6 +332,20 @@ class DesktopApp:
 
     # ------------------------------------------------------------ start/stop
     def start_backend(self) -> bool:
+        # Installer options (v2.0) apply once on the first launch after setup.
+        try:
+            from .install_options import apply_once
+
+            opts = apply_once(self.settings_store)
+            if opts is not None:
+                self.engine.settings = self.settings_store.load()
+                if opts.get("background"):
+                    self._start_hidden = True
+                    log.info("installer options: starting hidden in the tray")
+        except Exception:
+            log.exception("install options could not be applied")
+        if self._background_arg:
+            self._start_hidden = True
         self.overlay = Overlay()
         try:
             self.overlay.start()
@@ -201,31 +356,34 @@ class DesktopApp:
         self.engine._apply_overlay_settings()
 
         data_dir = app_dir()
+        migrate_v21_mcp_cleanup(data_dir, self.secret_store)
         self.chat = ChatStore(data_dir / "chat.db")
         self.workflow_store = WorkflowStore(data_dir / "workflows.db")
         self.scheduler = Scheduler(
             self.workflow_store, self.engine.submit_text, lambda: bool(self.engine._connected),
             on_event=self._on_scheduler_event,
         )
-        self.mcp = McpManager(self.engine, self.secret_store, data_dir)
         self.island = Island(
             on_talk=lambda: self.engine.publish({"type": "hotkey", "data": {"name": "talk"}}),
             on_stop=self.engine.stop_now,
             on_open=self.show_window,
             on_live=self._toggle_live,
+            on_confirm=self._on_island_confirm,
         )
         self.server = DesktopServer(
             self.engine, self.overlay, apply_hotkeys=self.apply_hotkeys,
-            scheduler=self.scheduler, chat=self.chat, mcp=self.mcp, island=self.island,
+            scheduler=self.scheduler, chat=self.chat, island=self.island,
+            on_minimize=self.hide_window,
         )
         self.server.start()
         self.engine.add_listener(self._on_engine_event)
-        self.engine.on_settings_changed = self._apply_island_settings
+        self.engine.on_settings_changed = self._apply_runtime_settings
         self.engine.start()
         self.apply_hotkeys()
         self.scheduler.start()
-        self.mcp.start()
         self._apply_island_settings()
+        self._apply_safety_mode()
+        self._start_background_services()
         self._start_focus_watcher()
         return True
 
@@ -233,6 +391,17 @@ class DesktopApp:
         if self._stopping:
             return
         self._stopping = True
+        for svc in (self.tray,):
+            try:
+                if svc is not None:
+                    svc.stop()
+            except Exception:
+                log.exception("tray stop failed")
+        try:
+            if self.wake is not None:
+                self.wake.stop()
+        except Exception:
+            log.exception("wake word stop failed")
         for timer in self._island_timers:
             try:
                 timer.cancel()
@@ -243,11 +412,6 @@ class DesktopApp:
                 self.scheduler.stop()
         except Exception:
             log.exception("scheduler stop failed")
-        try:
-            if self.mcp is not None:
-                self.mcp.stop()
-        except Exception:
-            log.exception("MCP stop failed")
         try:
             if self.island is not None:
                 self.island.stop()
@@ -360,8 +524,6 @@ class DesktopApp:
                     self._island_state("thinking", "Starting…")
                 elif status == "connected":
                     self._island_state("idle", "Ready")
-                    if self.mcp is not None:
-                        threading.Thread(target=self.mcp.sync, daemon=True, name="opendive-mcp-sync").start()
                     if self.server is not None:
                         self.server.on_brain_connected()
                 elif status == "error":
@@ -444,11 +606,25 @@ class DesktopApp:
                 elif akind == "stop":
                     self._island_state("idle", "Stopped")
             elif kind == "confirm":
-                self._island_state("waiting", str(d.get("summary") or "Needs your approval")[:44])
+                # v2.1: one small inline confirmation on the Island, never a
+                # modal dialog. Unanswered after 8 s it counts as No.
+                question = str(d.get("summary") or "Continue? Say or tap Yes")[:120]
+                if self.island is not None:
+                    self.island.set_confirm(question, timeout=float(d.get("countdown_s") or 8.0))
             elif kind == "confirm_closed":
-                self._island_state("executing" if d.get("approved") else "idle", "Approved" if d.get("approved") else "Denied")
+                approved = bool(d.get("approved"))
+                if self.island is not None:
+                    self.island.set_confirm(None)
+                if not approved:
+                    self._island_state("idle", "Ready")
+            elif kind == "approval":
+                # Legacy event from older brains; the v2.1 gate sends none.
+                pass
             elif kind == "stop":
-                if self.engine.mic.wanted:
+                if d.get("reason") == "escape":
+                    self._esc_stop_until = time.monotonic() + 3.0
+                    self._island_state("idle", "Stopped")
+                elif self.engine.mic.wanted:
                     self._island_state("interrupted", "Interrupted — listening")
                 else:
                     self._island_state("idle", "Stopped")
@@ -483,6 +659,13 @@ class DesktopApp:
             except Exception:
                 pass
         island_state, text = self._MIC_ISLAND.get(state, ("idle", "Ready"))
+        if self.background is not None:
+            # Live owns the microphone while it is wanted; the wake word takes
+            # the microphone back when Live ends.
+            self.background.on_live_state(bool(d.get("wanted")))
+        if state == "OFF" and time.monotonic() < self._esc_stop_until:
+            # Esc twice just stopped Live voice: keep "Stopped" on the Island.
+            return
         if state == "ERROR":
             text = str(d.get("error") or "Voice error")[:44]
             self._island_state(island_state, text)
@@ -606,17 +789,41 @@ class DesktopApp:
         except Exception:
             log.exception("could not hook the WebView2 microphone permission")
 
+    def _exclude_main_from_capture(self) -> None:
+        """Keep OpenDive's own window out of screen capture (v2.1)."""
+        try:
+            hwnd = None
+            native = getattr(getattr(self.window, "native", None), None)
+            handle = getattr(native, "Handle", None)
+            if handle is not None:
+                hwnd = int(handle.ToInt64())
+            if not hwnd:
+                gui = getattr(self.window, "gui", None)
+                if gui is not None and getattr(gui, "window", None) is not None:
+                    hwnd = int(getattr(gui.window, "Handle", 0) or 0)
+            if hwnd:
+                from .capture_exclude import exclude_from_capture
+                exclude_from_capture(hwnd)
+        except Exception:
+            log.debug("could not exclude the main window from capture", exc_info=True)
+
     def _run_webview(self, url: str) -> None:
         import webview
 
         self.window = webview.create_window(
             WINDOW_TITLE, url,
             width=1180, height=780, min_size=(920, 620),
-            background_color="#08090A", text_select=True, zoomable=False,
+            background_color="#%02X%02X%02X" % BLACK, text_select=True, zoomable=False,
             confirm_close=False, resizable=True,
         )
+        def on_loaded() -> None:
+            self._allow_microphone()
+            self._exclude_main_from_capture()
+            if self._start_hidden:
+                self.hide_window()
+
         try:
-            self.window.events.loaded += self._allow_microphone
+            self.window.events.loaded += on_loaded
         except Exception:
             pass
 
@@ -625,6 +832,19 @@ class DesktopApp:
 
         try:
             self.window.events.closed += on_closed
+        except Exception:
+            pass
+
+        def on_closing() -> bool:
+            # Closing the window hides it; the background assistant, Dynamic
+            # Island and wake word keep running. Only tray Exit quits.
+            if self._exiting:
+                return True
+            self.hide_window()
+            return False
+
+        try:
+            self.window.events.closing += on_closing
         except Exception:
             pass
         icon = _icon_path()
@@ -662,6 +882,8 @@ class DesktopApp:
                 self._run_webview(url)
             except Exception:
                 log.exception("pywebview failed; falling back to Edge app mode")
+                if self._start_hidden:
+                    log.info("starting hidden in the tray; the Edge app window stays hidden")
                 self._run_edge(url)
         finally:
             self.stop_backend()
@@ -669,7 +891,11 @@ class DesktopApp:
 
 
 def main(argv: list[str] | None = None) -> int:
-    return DesktopApp().run()
+    args = list(argv) if argv is not None else sys.argv[1:]
+    app = DesktopApp()
+    if "--background" in args:
+        app._background_arg = True
+    return app.run()
 
 
 if __name__ == "__main__":

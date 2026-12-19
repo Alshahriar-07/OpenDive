@@ -809,7 +809,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "opendive-client-core"
-version = "0.3.0"
+version = "2.1.0"
 dependencies = [
  "getrandom",
  "opendive-protocol",
@@ -820,7 +820,7 @@ dependencies = [
 
 [[package]]
 name = "opendive-gate"
-version = "0.3.0"
+version = "2.1.0"
 dependencies = [
  "fancy-regex",
  "opendive-lines",
@@ -832,7 +832,7 @@ dependencies = [
 
 [[package]]
 name = "opendive-lines"
-version = "0.3.0"
+version = "2.1.0"
 dependencies = [
  "opendive-pycompat",
  "serde_json",
@@ -840,7 +840,7 @@ dependencies = [
 
 [[package]]
 name = "opendive-linux"
-version = "0.3.0"
+version = "2.1.0"
 dependencies = [
  "jpeg-encoder",
  "opendive-client-core",
@@ -853,7 +853,7 @@ dependencies = [
 
 [[package]]
 name = "opendive-protocol"
-version = "0.3.0"
+version = "2.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -861,14 +861,14 @@ dependencies = [
 
 [[package]]
 name = "opendive-pycompat"
-version = "0.3.0"
+version = "2.1.0"
 dependencies = [
  "fancy-regex",
 ]
 
 [[package]]
 name = "opendive-windows"
-version = "0.3.0"
+version = "2.1.0"
 dependencies = [
  "opendive-client-core",
  "windows",

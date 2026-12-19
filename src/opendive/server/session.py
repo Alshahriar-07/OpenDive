@@ -86,8 +86,8 @@ def history_hint(history):
     """Earlier tasks of this session as one planner hint, fenced between
     markers and labelled untrusted like the memory: the results are a model's
     own summaries of what it saw on screen, and only tasks the user started
-    in the app are called the user's (a History replay, a Live-delegated, MCP
-    or model-made task is not). `history`: (request, result, from_user) rows."""
+    in the app are called the user's (a History replay, a Live-delegated,
+    control or model-made task is not). `history`: (request, result, from_user) rows."""
 
     def clean(v):
         v = str(v)
@@ -271,6 +271,10 @@ class Session:
         self.serial = 0
         self.sent_cmd_id = None  # the last cmd_id sent in computer.commands (dispatch.py)
         self.pending = {}
+        # v2.0: pending approvals (UI or voice), bound to one action id each.
+        from ..safety.permissions import ApprovalManager
+
+        self.approvals = ApprovalManager(on_resolve=lambda aid, ok: self.resolve(aid, ok))
         self.audio = bytearray()
         # Push to talk ran past MAX_TALK_S: the rest is dropped and input.audio.end says so.
         self.audio_overflow = False
@@ -285,7 +289,7 @@ class Session:
         self.stopping = False
         self.stopped = set()
         # Tasks whose last run ended on a question to the user (public #1164):
-        # MCP reports them as needing input, not completed.
+        # the control channel reports them as needing input, not completed.
         self.asked = set()
         self.state = {}
         self.state_t = 0.0  # monotonic time of the last client.state
@@ -295,7 +299,7 @@ class Session:
         self.focus_moved_serial = 0
         self.held = set()
         # Text typed since the last Return, for the whole session: every task,
-        # MCP act and Live act gets a fresh gate, and a command typed in one
+        # control act and Live act gets a fresh gate, and a command typed in one
         # and run by a Return in the next is still checked (gate.TypedLine).
         # Unlike held, Paused and Listening keep it: the terminal keeps the line.
         self.typed_line = TypedLine()
@@ -427,6 +431,23 @@ class Session:
         future = self.pending.get(key)
         if future and not future.done():
             future.set_result(value)
+
+    def try_voice_approval(self, text, speaking=False):
+        """Match a spoken approval against the open request (if any)."""
+        mgr = getattr(self, "approvals", None)
+        if mgr is None:
+            return None
+        mgr.set_speaking(bool(speaking))
+        active = mgr.active()
+        if active is not None and active.kind == "inline":
+            # v2.1 inline Island confirmation: "Say or tap Yes".
+            from ..safety.modes import speech_answer
+
+            answer = speech_answer(text)
+            if answer is None:
+                return None
+            return mgr.match_speech("yes" if answer else "no")
+        return mgr.match_speech(text)
 
     def validate_mode(self, mode):
         if mode not in MODES or mode not in self.modes:
@@ -660,6 +681,12 @@ class Session:
                 await self.emit("error", code="audio", message="No speech heard")
                 return
             failure = "Speech recognized. Task did not start."
+            # An inline confirmation on the Island answers to a spoken Yes/No.
+            mgr = getattr(self, "approvals", None)
+            active = mgr.active() if mgr is not None else None
+            if active is not None and active.kind == "inline":
+                if self.try_voice_approval(text, speaking=False) is not None:
+                    return
             if is_stop(text):
                 # "stop", "arrête", "توقف" ...: stop like Esc twice, even while
                 # a task runs (a new task would only be refused as busy).
@@ -920,8 +947,8 @@ class Session:
             origin="user" if t.id in self.user_tasks else "model",
         )
 
-    def describe_mcp(self, t):
-        """`describe` plus `outcome`, for MCP clients only (the app's
+    def describe_client(self, t):
+        """`describe` plus `outcome`, for control clients only (the app's
         task.updated schema stays as it is): how a finished task ended.
         "needs_input" when its last run ended on a question to the user (a
         say line, public #1164): the caller should bring the question back,
@@ -1089,7 +1116,7 @@ class Session:
     async def start(self, text, mode=None, provider=None, decider=None, key=None, user=False):
         """user=True only for tasks the user started in the app (typed, spoken,
         re-activated user task): their origin is "user" and the app may
-        remember them. Live delegation, MCP clients and model-added tasks are not."""
+        remember them. Live delegation, control clients and model-added tasks are not."""
         self.idle()
         if not text.strip():
             raise ValueError("empty task")
@@ -1571,7 +1598,7 @@ class Session:
             self.acting, self.acting_owner = False, None
 
     async def live_act(self, lines):
-        """Live tool `act`: the same path as MCP act (safety gate, modes).
+        """Live tool `act`: the same path as control act (safety gate, modes).
 
         Takes the one acting turn before the first await. Otherwise a typed
         task, an instant command, or `task` delegate can start while this
@@ -1595,7 +1622,7 @@ class Session:
 
     async def insert_answer(self, text):
         """Type an answer OpenDive gave into the focused field: one `type`
-        line through the same path as MCP act (safety gate, current mode,
+        line through the same path as control act (safety gate, current mode,
         client acknowledgement). Runs as the session job so Stop cancels it."""
         if not isinstance(text, str):
             raise ValueError("invalid answer")
@@ -1708,7 +1735,7 @@ class Session:
         if self.local and op in ("act", "decide") and not await self.ring.wait_first():
             raise ValueError("no screen frame")
         if op in ("act", "observe", "decide") and self.frames_held is not None:
-            # MCP: the newest frame may be stale, so nothing is shown, judged or acted on.
+            # Control: the newest frame may be stale, so nothing is shown, judged or acted on.
             raise ValueError(self.held_message())
         match op:
             case "observe":
@@ -1724,7 +1751,7 @@ class Session:
                     tasks=await self.call("tasks"),
                 )
             case "tasks":
-                return [self.describe_mcp(t) for t in self.tasks.list()]
+                return [self.describe_client(t) for t in self.tasks.list()]
             case "task_status":
                 t = self.tasks.get(args["id"])
                 if t is None:
@@ -1732,7 +1759,7 @@ class Session:
                     # in its own block, so this is an id from an earlier app
                     # session or brain process (or none at all): never another task.
                     raise ValueError("unknown task: not started in this app session")
-                return self.describe_mcp(t)
+                return self.describe_client(t)
             case "set_mode":
                 self.idle()
                 self.validate_mode(args["mode"])
@@ -1753,7 +1780,7 @@ class Session:
                         except ValueError as exc:
                             log(f"refused run_task: {exc}")
                             raise
-                return await self.start(**args, user=False)  # an MCP client, not the user
+                return await self.start(**args, user=False)  # a control client, not the user
             case "act":
                 self.idle()
                 self.validate_mode(self.mode)

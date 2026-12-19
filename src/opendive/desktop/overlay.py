@@ -24,6 +24,10 @@ from typing import Any, Callable
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
+from .capture_exclude import exclude_from_capture
+from .cursor_skin import CursorSkin, default_cursor_skin
+from .design_tokens import BLACK, BLUE, CLOUD, GRAPHITE, PULSE_MAX_MS, over
+
 if sys.platform == "win32":
     from ctypes import wintypes
 
@@ -52,13 +56,41 @@ VK_RBUTTON = 0x02
 WM_HOTKEY = 0x0312
 WM_QUIT = 0x0012
 
-# Brand accents for the companion and captions.
-ACCENT = (108, 140, 255)  # indigo
-ACCENT_USER = (64, 196, 180)  # teal for the user's speech
-ACCENT_WARN = (240, 170, 70)
-INK = (242, 243, 245)
-INK_DIM = (168, 173, 184)
-SURFACE = (20, 22, 27)
+CAPTION_OFFSET_Y = 24  # response bubble sits 24 px below the pointer
+REVEAL_DELAY_S = 0.08
+REVEAL_CHARS_PER_S = 42.0
+REVEAL_SLIDE_S = 0.22
+REVEAL_SLIDE_PX = 4
+
+# Palette: the four brand tokens only; shades are opacity over black/graphite.
+ACCENT = BLUE
+ACCENT_USER = CLOUD
+ACCENT_WARN = CLOUD
+INK = CLOUD
+INK_DIM = over(BLACK, CLOUD, 0.56)
+SURFACE = GRAPHITE
+
+# Hard timeouts: a click pulse never lives longer than 600 ms.
+PULSE_MAX_S = PULSE_MAX_MS / 1000.0
+RING_PULSE_S = 0.45
+AI_PULSE_S = 0.60
+BUBBLE_FADE_IN_S = 0.15
+BUBBLE_FADE_OUT_S = 0.28
+
+
+def pulse_strength(now: float, started: float, duration: float = PULSE_MAX_S) -> float:
+    """Strength of a pulse started at `started`, 0 once it has timed out.
+
+    Every pulse is clamped to at most PULSE_MAX_S (600 ms) so a pulse can never
+    stay on screen, whatever happened to the UI that started it.
+    """
+    if started <= 0.0:
+        return 0.0
+    duration = min(float(duration), PULSE_MAX_S)
+    age = now - started
+    if age < 0.0 or age >= duration:
+        return 0.0
+    return 1.0 - age / duration
 
 _FONTS = {
     "regular": ("C:/Windows/Fonts/segoeui.ttf", "DejaVuSans.ttf"),
@@ -231,31 +263,74 @@ def _rounded_bar(image: Image.Image, box: tuple[int, int, int, int], radius: int
     image.alpha_composite(overlay)
 
 
+def _cursor_skin_frame(skin: CursorSkin, color: tuple[int, int, int], intensity: float,
+                       ripple: float) -> tuple[Image.Image, int, int]:
+    """Compose the cursor skin with an optional click ripple around its hotspot.
+
+    Returns (image, hotspot_x, hotspot_y) so the pointer tip lands exactly on
+    the real cursor position.
+    """
+    pad = 22 if ripple > 0 else 4
+    w = skin.image.width + pad * 2
+    h = skin.image.height + pad * 2
+    canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    if ripple > 0:
+        overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(overlay)
+        cx = pad + skin.hotspot[0]
+        cy = pad + skin.hotspot[1]
+        base_r = max(skin.image.size) * 0.62
+        rr = base_r + (max(skin.image.size) * 0.45) * (1.0 - ripple)
+        rw = max(1, int(2.4 * ripple))
+        d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr),
+                  outline=_rgba(color, int(210 * ripple * max(0.35, intensity))), width=rw)
+        canvas.alpha_composite(overlay)
+    canvas.alpha_composite(skin.image, (pad, pad))
+    return canvas, pad + skin.hotspot[0], pad + skin.hotspot[1]
+
+
 def _ring_image(size: int, color: tuple[int, int, int], intensity: float, ripple: float) -> Image.Image:
-    """Soft glowing ring around the pointer; drawn supersampled for smooth edges."""
+    """Thin ring plus a small dot around the pointer (drawn supersampled)."""
     s = 4
     big = Image.new("RGBA", (size * s, size * s), (0, 0, 0, 0))
     d = ImageDraw.Draw(big)
     cx = cy = size * s / 2
-    # Outer glow: a few concentric translucent circles.
-    r_outer = size * s / 2 - 2 * s
-    for i in range(8):
-        frac = 1.0 - i / 8
-        rad = r_outer * frac
-        alpha = int(22 * intensity * (1 - frac) + 6)
-        d.ellipse((cx - rad, cy - rad, cx + rad, cy + rad), fill=_rgba(color, min(255, alpha)))
-    # Crisp ring line.
     r_line = size * s / 2 - 22 * s
-    lw = max(2, int(2.2 * s))
-    d.ellipse((cx - r_line, cy - r_line, cx + r_line, cy + r_line), outline=_rgba(color, int(210 * intensity)), width=lw)
-    # Small centre dot so the ring tracks the pointer even when still.
-    rd = 3.5 * s
-    d.ellipse((cx - rd, cy - rd, cx + rd, cy + rd), fill=_rgba(color, int(230 * intensity)))
+    lw = max(2, int(2.0 * s))
+    alpha = int(210 * max(0.35, intensity))
+    d.ellipse((cx - r_line, cy - r_line, cx + r_line, cy + r_line), outline=_rgba(color, alpha), width=lw)
+    # Small centre dot so the highlight tracks the pointer even when still.
+    rd = 3.0 * s
+    d.ellipse((cx - rd, cy - rd, cx + rd, cy + rd), fill=_rgba(color, min(255, int(235 * max(0.35, intensity)))))
     if ripple > 0:
         rr = r_line + (size * s / 2 - r_line - 2 * s) * (1 - ripple)
         rw = max(1, int(2.5 * s * ripple))
-        d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), outline=_rgba(color, int(230 * ripple)), width=rw)
+        d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), outline=_rgba(color, int(220 * ripple * max(0.35, intensity))), width=rw)
     return big.resize((size, size), Image.LANCZOS)
+
+
+def reveal_text(text: str, elapsed: float, *, delay: float = REVEAL_DELAY_S,
+                chars_per_sec: float = REVEAL_CHARS_PER_S) -> str:
+    """Word-by-word reveal: return the prefix visible after `elapsed` seconds."""
+    full = str(text or "")
+    if elapsed <= delay or not full:
+        return ""
+    count = int((elapsed - delay) * chars_per_sec)
+    if count >= len(full):
+        return full
+    cut = full[:count]
+    # Snap back to a word boundary so words appear whole, not letter by letter.
+    if count < len(full) and full[count] != " ":
+        space = cut.rfind(" ")
+        if space > 0:
+            cut = cut[:space]
+    return cut
+
+
+def reveal_slide(elapsed: float) -> int:
+    """Subtle upward settle of a new transcript (pixels, no bounce)."""
+    p = max(0.0, min(1.0, elapsed / REVEAL_SLIDE_S))
+    return int(round(REVEAL_SLIDE_PX * (1.0 - p)))
 
 
 def _wrap(draw: ImageDraw.ImageDraw, text: str, font, width: int, max_lines: int = 8) -> list[str]:
@@ -340,6 +415,11 @@ class Overlay:
         self._cursor_seen = False
         self._ripple_t = 0.0
         self._ai_pulse_t = 0.0
+        self._highlight = False  # cursor highlight: False = Off (system cursor only)
+        self._pulse_pos: tuple[float, float] | None = None
+        self._skin: CursorSkin | None = None
+        self._skin_key: tuple[int, int] | None = None
+        self._skin_missing_logged = False
         self._ai_pulse_pos: tuple[float, float] = (0.0, 0.0)
         self._intensity = 0.85
         self._button_down: set[int] = set()
@@ -369,6 +449,16 @@ class Overlay:
 
     def set_working(self, on: bool) -> None:
         self._cmd.put(("working", bool(on)))
+
+    def set_highlight(self, on: bool | str) -> None:
+        """Cursor highlight: Off (default, real system cursor untouched) or Ring and dot."""
+        if isinstance(on, str):
+            on = on.strip().lower() in ("ring", "ring and dot", "ring_and_dot", "on", "true", "1")
+        self._cmd.put(("highlight", bool(on)))
+
+    def cleanup(self) -> None:
+        """Force-clear transient visuals (pulses, captions) and hide the cursor window."""
+        self._cmd.put(("cleanup", None))
 
     def set_intensity(self, value: float) -> None:
         """Overall overlay strength: 0.3 (subtle) to 1.0 (strong)."""
@@ -439,6 +529,7 @@ class Overlay:
         )
         if not hwnd:
             raise OSError(ctypes.get_last_error(), "CreateWindowExW failed for the overlay")
+        exclude_from_capture(int(hwnd))
         win = _Window(int(hwnd))
         self._wins[tag].append(win)
         return win
@@ -476,6 +567,10 @@ class Overlay:
             self._cleanup()
 
     def _cleanup(self) -> None:
+        self._ripple_t = 0.0
+        self._ai_pulse_t = 0.0
+        self._caption = None
+        self._stack.clear()
         for windows in self._wins.values():
             for win in windows:
                 win.gdi.close()
@@ -511,7 +606,12 @@ class Overlay:
             last = now
             if now >= next_draw:
                 self._render(now, dt)
-                next_draw = now + (1 / 60.0 if self._enabled else 1 / 15.0)
+                active = (
+                    self._highlight or self._working or self._caption is not None or bool(self._stack)
+                    or bool(self._points) or bool(self._drawings)
+                    or pulse_strength(now, self._ripple_t) > 0 or pulse_strength(now, self._ai_pulse_t) > 0
+                )
+                next_draw = now + (1 / 60.0 if (self._enabled and active) else 1 / 8.0)
             time.sleep(0.004)
 
     def _drain_commands(self) -> None:
@@ -524,6 +624,21 @@ class Overlay:
                 self._handle_command(kind, payload)
             except Exception as exc:
                 self._error = f"overlay command {kind}: {exc}"
+                self._reset_transient()
+
+    def _reset_transient(self) -> None:
+        """Remove pulses and transient visuals from the overlay (used on timeout, errors and stop)."""
+        self._ripple_t = 0.0
+        self._ai_pulse_t = 0.0
+        self._pulse_pos = None
+        self._caption = None
+        self._stack.clear()
+        win = getattr(self, "_cursor_win", None)
+        if win is not None:
+            self._hide(win)
+        cap = getattr(self, "_caption_win", None)
+        if cap is not None:
+            self._hide(cap)
 
     def _handle_command(self, kind: str, payload: Any) -> None:
         if kind == "enabled":
@@ -545,15 +660,26 @@ class Overlay:
                 self._stack.clear()
         elif kind == "working":
             self._working = payload
+        elif kind == "highlight":
+            self._highlight = bool(payload)
+            if not self._highlight:
+                self._ripple_t = 0.0
+                self._ai_pulse_t = 0.0
+                if getattr(self, "_cursor_win", None) is not None:
+                    self._hide(self._cursor_win)
+        elif kind == "cleanup":
+            self._reset_transient()
         elif kind == "intensity":
             self._intensity = payload
         elif kind == "pulse":
             x, y, source = payload
+            now = time.monotonic()
             if source == "user":
-                self._ripple_t = time.monotonic()
+                self._ripple_t = now
             else:
-                self._ai_pulse_t = time.monotonic()
+                self._ai_pulse_t = now
                 self._ai_pulse_pos = (x, y)
+            self._pulse_pos = (x, y)
         elif kind == "caption":
             text, style, ttl, title = payload
             text = str(text or "").strip()
@@ -622,42 +748,81 @@ class Overlay:
         for vk, key in ((VK_LBUTTON, 1), (VK_RBUTTON, 2)):
             down = bool(_user32.GetAsyncKeyState(vk) & 0x8000)
             if down and key not in self._button_down:
-                self._ripple_t = now
+                if self._highlight:
+                    self._ripple_t = now
                 self._ai_pulse_pos = target
             if down:
                 self._button_down.add(key)
             else:
                 self._button_down.discard(key)
         if not self._enabled:
+            self._render_cursor(now)
             return
         self._render_cursor(now)
         self._render_caption(now)
         self._render_drawings(now)
         self._render_point(now)
 
+    def _dpi(self) -> int:
+        try:
+            getter = getattr(_user32, "GetDpiForSystem", None)
+            if getter is not None:
+                getter.restype = ctypes.c_uint
+                dpi = int(getter())
+                if dpi >= 96:
+                    return dpi
+        except Exception:
+            pass
+        try:
+            gdi32 = ctypes.WinDLL("gdi32")
+            dc = _user32.GetDC(None)
+            dpi = int(gdi32.GetDeviceCaps(dc, 88))  # LOGPIXELSX
+            _user32.ReleaseDC(None, dc)
+            if dpi >= 96:
+                return dpi
+        except Exception:
+            pass
+        return 96
+
+    def _ensure_skin(self) -> CursorSkin | None:
+        """Load assets-logo/opendive-cursor.cur at the DPI-scaled size."""
+        dpi = self._dpi()
+        target = max(8, min(128, int(round(32 * dpi / 96.0))))
+        key = (dpi, target)
+        if self._skin is not None and self._skin_key == key:
+            return self._skin
+        skin = default_cursor_skin(target)
+        self._skin = skin
+        self._skin_key = key
+        if skin is None and not self._skin_missing_logged:
+            self._skin_missing_logged = True
+            # Fallback to the drawn ring when the skin file is absent.
+        return skin
+
     def _render_cursor(self, now: float) -> None:
+        # Default: the real system cursor only; the overlay draws nothing.
+        if not self._highlight:
+            if getattr(self, "_cursor_win", None) is not None and self._cursor_win.visible:
+                self._hide(self._cursor_win)
+            return
         if not (self._follow or self._working):
             self._hide(self._cursor_win)
             return
-        size = 104
-        user_ripple = 0.0
-        age = now - self._ripple_t
-        if 0 <= age < 0.45:
-            user_ripple = 1.0 - age / 0.45
-        ai_ripple = 0.0
-        ai_age = now - self._ai_pulse_t
-        if 0 <= ai_age < 0.6:
-            ai_ripple = 1.0 - ai_age / 0.6
+        # Hard timeout: pulses are cleared once they reach 600 ms, always.
+        if self._ripple_t and now - self._ripple_t >= PULSE_MAX_S:
+            self._ripple_t = 0.0
+        if self._ai_pulse_t and now - self._ai_pulse_t >= PULSE_MAX_S:
+            self._ai_pulse_t = 0.0
+        age_u = now - self._ripple_t if self._ripple_t else 0.0
+        user_ripple = (1.0 - age_u / RING_PULSE_S) if self._ripple_t and 0.0 <= age_u < RING_PULSE_S else 0.0
+        age_a = now - self._ai_pulse_t if self._ai_pulse_t else 0.0
+        ai_ripple = (1.0 - age_a / AI_PULSE_S) if self._ai_pulse_t and 0.0 <= age_a < AI_PULSE_S else 0.0
         ripple = max(user_ripple, ai_ripple)
-        # Colour tells who is acting: indigo = Opendive, teal = you, grey = idle.
-        if ai_ripple > 0 or self._working:
-            color = ACCENT
-        elif user_ripple > 0:
-            color = ACCENT_USER
-        else:
-            color = (150, 165, 205)
-        base = 1.0 if self._working else 0.62
+        # Blue ring and dot (the only accent); cloud for the user's own click pulse.
+        color = ACCENT_USER if (user_ripple > ai_ripple and not self._working) else ACCENT
+        base = 1.0 if self._working else 0.72
         intensity = max(0.15, min(1.0, base * self._intensity))
+        size = 104
         sig = (color, round(intensity, 2), round(ripple, 1))
         x = int(round(self._cursor[0] - size / 2))
         y = int(round(self._cursor[1] - size / 2))
@@ -675,64 +840,84 @@ class Overlay:
         if not caps or not self._captions_on:
             self._hide(self._caption_win)
             return
-        img, ox, oy = self._caption_image(caps)
-        # Fade near the end of life.
+        img, ox, oy = self._caption_image(caps, now)
+        # Fade in 150 ms, fade out 280 ms after the speech ends.
+        newest_cap = max(caps, key=lambda c: c.created)
         newest = max(c.created + c.ttl for c in caps)
         remaining = newest - now
-        sig = (tuple((c.title, c.text) for c in caps), round(min(1.0, remaining / 0.35), 2) if remaining < 0.35 else 1.0)
-        if remaining < 0.35:
-            fade = max(0.0, remaining / 0.35)
+        age_newest = max(0.0, now - newest_cap.created)
+        visible = tuple((c.title, reveal_text(c.text, now - c.created)) for c in caps)
+        slide = reveal_slide(age_newest)
+        fade_in = min(1.0, age_newest / BUBBLE_FADE_IN_S)
+        fade_out = min(1.0, remaining / BUBBLE_FADE_OUT_S) if remaining < BUBBLE_FADE_OUT_S else 1.0
+        fade = max(0.0, min(fade_in, fade_out))
+        sig = (visible, slide, round(fade, 2))
+        if fade < 1.0:
             img = img.copy()
             a = img.getchannel("A").point(lambda v: int(v * fade))
             img.putalpha(a)
-        # Near the pointer, kept on screen.
+        # Transcript under the pointer, kept on screen, settling upward.
         vw = _user32.GetSystemMetrics(78) or 1920
         vh = _user32.GetSystemMetrics(79) or 1080
         vx = _user32.GetSystemMetrics(76)
         vy = _user32.GetSystemMetrics(77)
-        x = int(self._cursor[0] + 26)
-        y = int(self._cursor[1] + 34)
+        x = int(round(self._cursor[0] - img.width / 2))
+        y = int(round(self._cursor[1] + CAPTION_OFFSET_Y + slide))
+        if x < vx + 8:
+            x = vx + 8
         if x + img.width > vx + vw - 8:
-            x = int(self._cursor[0] - img.width - 26)
+            x = vx + vw - 8 - img.width
         if y + img.height > vy + vh - 8:
-            y = int(self._cursor[1] - img.height - 30)
+            y = int(round(self._cursor[1] - img.height - 10 + slide))
         x = max(vx + 8, x)
         y = max(vy + 8, y)
         if self._caption_win.visible and self._caption_win.last_sig == sig and self._caption_win.last_pos == (x, y):
             return
         self._show(self._caption_win, img, x, y, sig)
 
-    def _caption_image(self, caps: list[_Caption]) -> tuple[Image.Image, int, int]:
+    def _caption_image(self, caps: list[_Caption], now: float | None = None) -> tuple[Image.Image, int, int]:
         pad = 14
-        width = 400
         s = 2  # supersample for smooth text and corners
         measure = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
-        blocks: list[tuple[_Caption, Any, Any, list[str]]] = []
-        body_font = self._get_font(17 * s, "regular")
-        title_font = self._get_font(13 * s, "semibold")
+        body_font = self._get_font(15 * s, "regular")
+        title_font = self._get_font(12 * s, "semibold")
+        line_h = int(15 * s * 1.38)
+        max_w = 360 * s
+        blocks: list[tuple[_Caption, str, int]] = []
+        content_w = 0
         total = pad
         for cap in caps:
-            lines = _wrap(measure, cap.text, body_font, (width - 2 * pad) * s, max_lines=4 if len(caps) > 1 else 6)
-            line_h = int(17 * s * 1.38)
-            block_h = 20 * s + len(lines) * line_h + 10
-            blocks.append((cap, lines, line_h, [block_h]))
+            # Wrap to at most 3 lines when it fits; longer speech keeps going
+            # instead of cutting the sentence.
+            full_lines = _wrap(measure, cap.text, body_font, max_w - 2 * pad * s, max_lines=3)
+            if "…" in "".join(full_lines) and sum(len(x) for x in full_lines) < len(cap.text) - 1:
+                full_lines = _wrap(measure, cap.text, body_font, max_w - 2 * pad * s, max_lines=8)
+            widest = max((int(measure.textlength(t, font=body_font)) for t in full_lines), default=0)
+            content_w = max(content_w, widest, int(measure.textlength(cap.title.upper(), font=title_font)))
+            block_h = 20 * s + len(full_lines) * line_h + 10
+            elapsed = 10.0 if now is None else now - cap.created
+            blocks.append((cap, reveal_text(cap.text, elapsed), len(full_lines)))
             total += block_h
         total += pad - 6
-        W, H = width * s, max(60 * s, total)
+        width = max(150 * s, min(max_w // s, content_w // s + pad * 2 + 8))
+        W, H = width * s, max(56 * s, total)
         img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
-        # Glass surface with subtle shadow.
-        d.rounded_rectangle((1 * s, 3 * s, W - 1 * s, H - 1 * s), radius=16 * s, fill=(0, 0, 0, 70))
-        d.rounded_rectangle((0, 0, W - s, H - 3 * s), radius=16 * s, fill=(*SURFACE, 238), outline=(255, 255, 255, 28), width=s)
+        # Glass bubble: black 70% with a cloud 8% outline (no other colors).
+        d.rounded_rectangle((0, 0, W - s, H - 4 * s), radius=16 * s, fill=(*BLACK, 179), outline=(*CLOUD, 20), width=s)
         y = pad
-        for cap, lines, line_h, _ in blocks:
-            # Accent dot and speaker.
-            d.ellipse((pad, y + 4 * s, pad + 9 * s, y + 13 * s), fill=(*cap.accent, 255))
-            d.text((pad + 16 * s, y - 1 * s), cap.title.upper(), font=title_font, fill=(*cap.accent, 235))
+        for cap, visible, n_lines in blocks:
+            d.ellipse((pad, y + 5 * s, pad + 8 * s, y + 13 * s), fill=(*cap.accent, 255))
+            d.text((pad + 15 * s, y), cap.title.upper(), font=title_font, fill=(*CLOUD, 184))
             y += 20 * s
-            for line in lines:
-                d.text((pad, y), line, font=body_font, fill=(*INK, 255))
-                y += line_h
+            if visible:
+                vis_lines = _wrap(measure, visible, body_font, (width - 2 * pad) * s, max_lines=max(1, n_lines + 2))
+                for line in vis_lines:
+                    d.text((pad, y), line, font=body_font, fill=(*CLOUD, 255))
+                    y += line_h
+                y += max(0, n_lines - len(vis_lines)) * line_h
+            else:
+                y += n_lines * line_h
             y += 10
         out = img.resize((W // s, H // s), Image.LANCZOS)
         return out, 0, 0
@@ -752,11 +937,11 @@ class Overlay:
         age = now - p.created
         pulse = 0.5 + 0.5 * math.sin(age * 6.0)
         size = 84
-        img = _ring_image(size, (64, 196, 180), 0.75 + 0.25 * pulse, 0.0)
+        img = _ring_image(size, BLUE, 0.75 + 0.25 * pulse, 0.0)
         x = int(round(p.x - size / 2))
         y = int(round(p.y - size / 2))
         if p.label:
-            img2, lx, ly = self._label_chip(p.label, (64, 196, 180))
+            img2, lx, ly = self._label_chip(p.label, BLUE)
             combined = Image.new("RGBA", (max(img.width, img2.width) + 8, img.height + img2.height + 6), (0, 0, 0, 0))
             combined.alpha_composite(img, ((combined.width - img.width) // 2, 0))
             combined.alpha_composite(img2, ((combined.width - img2.width) // 2, img.height + 4))
@@ -776,7 +961,7 @@ class Overlay:
         H = len(line) * int(18 * s) + pady * 2
         img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
-        d.rounded_rectangle((0, 0, W - s, H - s), radius=9 * s, fill=(*SURFACE, 240), outline=(*accent, 180), width=s)
+        d.rounded_rectangle((0, 0, W - s, H - s), radius=9 * s, fill=(*BLACK, 179), outline=(*CLOUD, 20), width=s)
         y = pady
         for t in line:
             d.text((padx, y), t, font=font, fill=(*INK, 255))
@@ -836,10 +1021,10 @@ if sys.platform == "win32":
 
 # ------------------------------------------------------------- shape renderer
 _COLORS = {
-    "red": (239, 90, 90), "orange": (245, 150, 70), "yellow": (245, 205, 80), "green": (90, 205, 130),
-    "mint": (90, 220, 180), "teal": (64, 196, 180), "cyan": (80, 200, 230), "blue": (100, 150, 250),
-    "indigo": (120, 130, 255), "purple": (175, 130, 245), "pink": (240, 130, 190), "brown": (180, 130, 100),
-    "gray": (160, 165, 175), "white": (245, 246, 250), "black": (25, 27, 32),
+    "red": CLOUD, "orange": CLOUD, "yellow": CLOUD, "green": BLUE,
+    "mint": CLOUD, "teal": BLUE, "cyan": BLUE, "blue": BLUE,
+    "indigo": BLUE, "purple": CLOUD, "pink": CLOUD, "brown": CLOUD,
+    "gray": over(BLACK, CLOUD, 0.56), "white": CLOUD, "black": BLACK,
 }
 
 
@@ -1028,19 +1213,19 @@ def _text_card(text: str, color, kind: str, x: float, y: float) -> tuple[Image.I
         for t in lines:
             # Halo makes text readable over any background.
             for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2), (0, 0)):
-                d.text((padx + dx * s, yy + dy * s), t, font=font, fill=(12, 13, 16, 230))
+                d.text((padx + dx * s, yy + dy * s), t, font=font, fill=(*BLACK, 230))
             d.text((padx, yy), t, font=font, fill=(*accent, 255))
             yy += lh
         return img.resize((W // s, H // s), Image.LANCZOS), int(x - 6), int(y - 5)
     img = Image.new("RGBA", (W, H + 6 * s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((1 * s, 3 * s, W - s, H + 3 * s), radius=14 * s, fill=(0, 0, 0, 70))
-    d.rounded_rectangle((0, 0, W - 2 * s, H), radius=14 * s, fill=(*SURFACE, 244), outline=(*accent, 110), width=s)
+    d.rounded_rectangle((0, 0, W - 2 * s, H), radius=14 * s, fill=(*BLACK, 179), outline=(*CLOUD, 20), width=s)
     # accent bar
-    d.rounded_rectangle((0, 0, 4 * s, H), radius=2 * s, fill=(*accent, 235))
+    d.rounded_rectangle((0, 0, 4 * s, H), radius=2 * s, fill=(*BLUE, 235))
     yy = pady
     for t in lines:
-        d.text((padx + 4 * s, yy), t, font=font, fill=(*INK, 255))
+        d.text((padx + 4 * s, yy), t, font=font, fill=(*CLOUD, 255))
         yy += lh
     return img.resize((W // s, (H + 6 * s) // s), Image.LANCZOS), int(x - 14), int(y - 11)
 
@@ -1063,16 +1248,16 @@ def _step_badge(num: str, label: str, color, x: float, y: float) -> tuple[Image.
         H = max(H, 28 + len(ll) * 18 + 6)
     img = Image.new("RGBA", (W * s, H * s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.ellipse((0, 0, (rad * 2 + 2) * s, (rad * 2 + 2) * s), fill=(*accent, 245), outline=(255, 255, 255, 220), width=2 * s)
+    d.ellipse((0, 0, (rad * 2 + 2) * s, (rad * 2 + 2) * s), fill=(*BLUE, 245), outline=(*CLOUD, 220), width=2 * s)
     tw = measure.textlength(num, font=font) / s
-    d.text(((rad + 1) * s - tw * s / 2, (rad + 1) * s - 11 * s), num, font=font, fill=(18, 20, 26, 255))
+    d.text(((rad + 1) * s - tw * s / 2, (rad + 1) * s - 11 * s), num, font=font, fill=(*CLOUD, 255))
     if label:
         chip_w = int(measure.textlength(label, font=_font(14 * s, "semibold")) / s) + 22 if len(label) < 30 else 260
         lx = (rad * 2 + 8) * s
         lfont = _font(14 * s, "semibold")
         ll = _wrap(measure, label, lfont, 240 * s, max_lines=2)
         chip_h = len(ll) * 18 + 10
-        d.rounded_rectangle((lx, rad * s - chip_h * s // 2 + s, lx + chip_w * s, rad * s + chip_h * s // 2 + s), radius=8 * s, fill=(*SURFACE, 240), outline=(*accent, 190), width=s)
+        d.rounded_rectangle((lx, rad * s - chip_h * s // 2 + s, lx + chip_w * s, rad * s + chip_h * s // 2 + s), radius=8 * s, fill=(*BLACK, 179), outline=(*CLOUD, 20), width=s)
         yy = rad * s - chip_h * s // 2 + 6 * s
         for t in ll:
             d.text((lx + 10 * s, yy), t, font=lfont, fill=(*INK, 255))

@@ -33,7 +33,7 @@ param(
   [ValidatePattern('^[0-9a-fA-F]{64}$')] [string] $PythonSha256 = "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38",
   # A full Python of the same major.minor that runs pip (CI: actions/setup-python).
   [string] $HostPython = "python",
-  [string] $Version = "1.2.0",
+  [string] $Version = "2.1.0",
   [string] $WixVersion = "5.0.2"
 )
 
@@ -68,7 +68,8 @@ Copy-Item -LiteralPath (Join-Path $Root "clients\target\release\opendive-windows
 # The windowless desktop launcher: the Start menu entry runs it, and it starts
 # the bundled Python with the desktop app module.
 Copy-Item -LiteralPath (Join-Path $Root "clients\target\release\opendive-desktop.exe") -Destination (Join-Path $Stage "bin")
-Copy-Item -LiteralPath (Join-Path $Root "assets\opendive-cursor.cur") -Destination (Join-Path $Stage "assets")
+# v2.0 cursor skin comes from assets-logo/ (same file the overlay loads in a checkout).
+Copy-Item -LiteralPath (Join-Path $Root "assets-logo\opendive-cursor.cur") -Destination (Join-Path $Stage "assets")
 Copy-Item -LiteralPath (Join-Path $Root "assets\opendive.ico") -Destination (Join-Path $Stage "assets")
 & $HostPython -I (Join-Path $Root "scripts\ci\check_msi.py") imports (Join-Path $Stage "bin\opendive-windows.exe")
 if ($LASTEXITCODE -ne 0) { throw "the client needs a Visual C++ runtime DLL (see above)" }
@@ -207,29 +208,16 @@ Get-ChildItem -LiteralPath $SitePackages -Recurse -Filter "direct_url.json" | Re
 # Leave out what the brain never runs, as PRUNE_SITE in scripts\dmg_brain.py
 # does for the DMG. setuptools only builds the brain above: its unsigned cli
 # and gui launchers would ship, and distutils-precedence.pth would run at every
-# brain start, even under -I. Of pywin32 the brain uses only what mcp imports
-# (mcp\os\win32\utilities.py: pywintypes, win32api, win32con, win32job), so
-# Pythonwin, COM, ISAPI, the service host, demos, tests, headers and the other
-# extension modules go. The import check below proves what stays still loads.
+# brain start, even under -I. The import check below proves what stays still loads.
 $Pruned = @()
-foreach ($Pattern in @("setuptools", "setuptools-*.dist-info", "_distutils_hack", "distutils-precedence.pth",
-    "adodbapi", "isapi", "pythonwin", "win32com", "win32comext", "pythoncom.py",
-    "win32\Demos", "win32\test", "win32\scripts", "win32\include", "win32\libs")) {
+foreach ($Pattern in @("setuptools", "setuptools-*.dist-info", "_distutils_hack", "distutils-precedence.pth")) {
   foreach ($Item in @(Get-Item -Path (Join-Path $SitePackages $Pattern) -ErrorAction SilentlyContinue)) {
     Remove-Item -LiteralPath $Item.FullName -Recurse -Force
     $Pruned += $Item.Name
   }
 }
-$Win32Keep = @("win32api.pyd", "win32job.pyd", "_win32sysloader.pyd")
-$Win32Dir = Join-Path $SitePackages "win32"
-if (-not (Test-Path -LiteralPath (Join-Path $Win32Dir "win32api.pyd"))) { throw "pywin32's win32\win32api.pyd is missing: its layout changed" }
-foreach ($Item in @(Get-ChildItem -LiteralPath $Win32Dir -File | Where-Object $PeFilter | Where-Object { $Win32Keep -notcontains $_.Name }) +
-    @(Get-ChildItem -LiteralPath (Join-Path $SitePackages "pywin32_system32") -File -Filter "pythoncom*.dll")) {
-  Remove-Item -LiteralPath $Item.FullName -Force
-  $Pruned += $Item.Name
-}
-if (-not ($Pruned -contains "setuptools" -and $Pruned -contains "pythonwin")) {
-  throw "setuptools or pywin32's pythonwin was not found to leave out: check the prune list ($($Pruned -join ', '))"
+if (-not ($Pruned -contains "setuptools")) {
+  throw "setuptools was not found to leave out: check the prune list ($($Pruned -join ', '))"
 }
 Write-Host "left out ($($Pruned.Count)): $($Pruned -join ', ')"
 # pip --target puts console-script launchers in site-packages\bin.
@@ -241,9 +229,9 @@ Get-ChildItem -LiteralPath $PyDir -Recurse -Directory -Filter "__pycache__" | Re
 if ($LASTEXITCODE -ne 0) { throw "compileall failed" }
 & $Python -I -B -c "import opendive, sys; print('brain', opendive.__name__, sys.version)"
 if ($LASTEXITCODE -ne 0) { throw "the bundled brain does not import" }
-# What mcp needs of the pruned pywin32 (Job Objects for stdio child processes).
-& $Python -I -B -c "import pywintypes, win32api, win32con, win32job, mcp.os.win32.utilities; print('pywin32 ok')"
-if ($LASTEXITCODE -ne 0) { throw "pywin32 as pruned does not import" }
+# v2.0 wake word dependencies (locked with hashes like everything else).
+& $Python -I -B -c "import vosk, sounddevice; print('wake word ok')"
+if ($LASTEXITCODE -ne 0) { throw "the bundled wake-word dependencies (vosk, sounddevice) do not import" }
 # The launchers: opendive.cmd (the Start menu entry) starts the brain through
 # opendive-brain.cmd and asks for tasks; bin\opendive-brain.cmd runs that one
 # from PATH, which holds only bin\ (public #1105). cmd.exe runs them, so no
@@ -319,61 +307,112 @@ try {
   Pop-Location
 }
 
-Write-Host "5/5 EXE installer (WiX Burn $WixVersion)"
+Write-Host "5/6 WiX Burn bundle (kept as the fallback installer)"
 $BalExt = "WixToolset.BootstrapperApplications.wixext/$WixVersion"
-$Exe = Join-Path $Out "Opendive-$Version-Installer.exe"
+$BundleExe = Join-Path $Out "Opendive-$Version-Bundle.exe"
 $Icon = Join-Path $Root "assets\opendive.ico"
 Push-Location -LiteralPath $Out
 try {
   & $Wix extension add $BalExt
   if ($LASTEXITCODE -ne 0) { throw "cannot add $BalExt" }
   & $Wix build (Join-Path $Here "OpenDiveBundle.wxs") -arch x64 -ext $BalExt `
-    -d "Version=$Version" -d "MsiPath=$Msi" -d "IconPath=$Icon" -o $Exe
+    -d "Version=$Version" -d "MsiPath=$Msi" -d "IconPath=$Icon" -o $BundleExe
   if ($LASTEXITCODE -ne 0) { throw "wix bundle build failed" }
 } finally {
   Pop-Location
 }
 
-# Portable executable: the portable launcher with the whole staged app folder
-# (bin, brain, assets) appended as a zip plus a 16-byte footer (length + magic).
-Write-Host "6/6 portable executable"
+Write-Host "6/7 setup wizard (WPF .NET 8, embedded payload zip)"
+# The primary installer for v2.1 is a self-contained WPF wizard that copies
+# the staged app directly from the embedded Opendive.zip payload.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$Zip = Join-Path $Out "portable-payload.zip"
-if (Test-Path -LiteralPath $Zip) { Remove-Item -LiteralPath $Zip -Force }
-[System.IO.Compression.ZipFile]::CreateFromDirectory($Stage, $Zip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+$Payload = Join-Path $Out "Opendive-payload.zip"
+if (Test-Path -LiteralPath $Payload) { Remove-Item -LiteralPath $Payload -Force }
+[System.IO.Compression.ZipFile]::CreateFromDirectory($Stage, $Payload, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+$PayloadCheck = [System.IO.Compression.ZipFile]::OpenRead($Payload)
+try {
+  $PayloadNames = @($PayloadCheck.Entries | ForEach-Object { $_.FullName.Replace('/', '\') })
+  foreach ($RequiredEntry in @("bin\\opendive-desktop.exe", "bin\\opendive-windows.exe", "brain\\python\\python.exe", "assets\\opendive.ico")) {
+    if (-not ($PayloadNames -icontains $RequiredEntry)) { throw "the staged payload is missing $RequiredEntry" }
+  }
+} finally {
+  $PayloadCheck.Dispose()
+}
+$PayloadSize = (Get-Item -LiteralPath $Payload).Length
+if ($PayloadSize -lt 1048576) { throw "the staged application payload is unexpectedly small: $PayloadSize bytes" }
+$WizardProj = Join-Path $Root "clients\windows\installer-wizard\OpendiveInstaller.csproj"
+$WizardOut = Join-Path $Out "wizard"
+if (Test-Path -LiteralPath $WizardOut) { Remove-Item -LiteralPath $WizardOut -Recurse -Force }
+dotnet publish $WizardProj -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+  -p:EnableCompressionInSingleFile=true -p:Version=$Version -p:PayloadFile=$Payload -o $WizardOut
+if ($LASTEXITCODE -ne 0) { throw "dotnet publish of the setup wizard failed" }
+$Exe = Join-Path $Out "Opendive-$Version-Installer.exe"
+Copy-Item -LiteralPath (Join-Path $WizardOut "OpendiveInstaller.exe") -Destination $Exe -Force
+if (-not (Test-Path -LiteralPath $Exe)) { throw "the setup wizard executable was not built" }
+
+# Portable executable: the portable launcher with the same staged payload
+# appended as a zip plus a 16-byte footer (length + magic).
+Write-Host "7/7 portable executable"
 $Portable = Join-Path $Out "Opendive-$Version-x64.exe"
 Copy-Item -LiteralPath (Join-Path $Root "clients\target\release\opendive-portable.exe") -Destination $Portable -Force
-$ZipBytes = [IO.File]::ReadAllBytes($Zip)
+$PayloadBytes = [IO.File]::ReadAllBytes($Payload)
 $Stream = [IO.File]::Open($Portable, [IO.FileMode]::Append)
 try {
-  $Stream.Write($ZipBytes, 0, $ZipBytes.Length)
-  $LenBytes = [BitConverter]::GetBytes([uint64]$ZipBytes.Length)
+  $Stream.Write($PayloadBytes, 0, $PayloadBytes.Length)
+  $LenBytes = [BitConverter]::GetBytes([uint64]$PayloadBytes.Length)
   $Stream.Write($LenBytes, 0, 8)
   $Magic = [Text.Encoding]::ASCII.GetBytes("ODPORT1`0")
   $Stream.Write($Magic, 0, 8)
 } finally {
   $Stream.Close()
 }
-Remove-Item -LiteralPath $Zip -Force
 
 $Hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Msi).Hash
 $ExeHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Exe).Hash
 $PortableHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Portable).Hash
 Write-Host "built $Msi"
 Write-Host "sha256 $Hash"
-# Keep the release files in the repository's release/windows/ folder too.
-$ReleaseDir = Join-Path $Root "release\windows"
-New-Item -ItemType Directory -Force -Path $ReleaseDir | Out-Null
-# Release file names use the short version: Opendive-v1.1-Installer.exe, Opendive-v1.1-x64.exe.
 $ShortVersion = $Version -replace '^(\d+\.\d+)\..*$', '$1'
-$ReleaseExe = Join-Path $ReleaseDir "Opendive-v$ShortVersion-Installer.exe"
-$ReleasePortable = Join-Path $ReleaseDir "Opendive-v$ShortVersion-x64.exe"
+$ReleaseDir = Join-Path $Root "release\v$ShortVersion"
+$InstallerDir = Join-Path $ReleaseDir "Installer"
+$PortableDir = Join-Path $ReleaseDir "x64"
+New-Item -ItemType Directory -Force -Path $InstallerDir, $PortableDir | Out-Null
+$ReleaseExe = Join-Path $InstallerDir "Opendive-Setup.exe"
+$ReleasePortable = Join-Path $PortableDir "Opendive.exe"
+foreach ($Old in @(
+  (Join-Path $ReleaseDir "Opendive-v$ShortVersion-Installer.exe"),
+  (Join-Path $ReleaseDir "Opendive-v$ShortVersion-x64.exe"),
+  (Join-Path $ReleaseDir "Opendive-v$ShortVersion-Installer-build-checked.exe"),
+  (Join-Path $ReleaseDir "SHA256SUMS.txt"),
+  (Join-Path $ReleaseDir "RELEASE_INFO.md")
+)) { if (Test-Path -LiteralPath $Old) { Remove-Item -LiteralPath $Old -Force } }
 Copy-Item -LiteralPath $Exe -Destination $ReleaseExe -Force
 Copy-Item -LiteralPath $Portable -Destination $ReleasePortable -Force
+foreach ($License in @((Join-Path $Root "LICENSE"), (Join-Path $Root "THIRD_PARTY_NOTICES.md"))) {
+  if (Test-Path -LiteralPath $License) {
+    Copy-Item -LiteralPath $License -Destination $InstallerDir -Force
+    Copy-Item -LiteralPath $License -Destination $PortableDir -Force
+  }
+}
+$Sums = Get-FileHash -Algorithm SHA256 -LiteralPath $ReleaseExe, $ReleasePortable
+[IO.File]::WriteAllText((Join-Path $ReleaseDir "SHA256SUMS.txt"), (@($Sums | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($_.Path))" }) -join "`r`n") + "`r`n", [Text.Encoding]::ASCII)
+@"
+# OpenDive v$Version Windows x64 release
+
+Release date: $([DateTime]::UtcNow.ToString('yyyy-MM-dd'))
+
+## Artifacts
+
+- Installer/Opendive-Setup.exe — self-contained WPF setup wizard with an embedded, validated application payload.
+- x64/Opendive.exe — portable x64 application with the application payload appended to the executable.
+
+Both artifacts are unsigned. No artifacts are uploaded or published by this build script.
+"@ | Set-Content -LiteralPath (Join-Path $ReleaseDir "RELEASE_INFO.md") -Encoding ascii
 Write-Host "built $Exe"
 Write-Host "sha256 $ExeHash"
 Write-Host "built $Portable"
 Write-Host "sha256 $PortableHash"
 Write-Host "copied $ReleaseExe"
 Write-Host "copied $ReleasePortable"
-Write-Host "Not signed and not published. Install for a test with: `"$Exe`""
+Write-Host "Not signed and not published. Install for a test with: `"$ReleaseExe`""

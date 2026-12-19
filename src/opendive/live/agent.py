@@ -489,6 +489,14 @@ class LiveAgent:
             self.user_text = (self.user_text + ev.text) if not ev.final else ev.text
             self.trace.append({"t": round(s.clock.now(), 3), "user": self.user_text[-200:]})
             await s.emit("live.transcript", role="user", text=self.user_text[-400:], final=ev.final)
+            if ev.final:
+                # v2.0: a short direct approve/deny answer resolves an open
+                # permission request. Ignored while the assistant is speaking
+                # or when no request is pending.
+                speaking = s.clock.now() < self.playing_until + PLAYBACK_SLACK_S
+                try_voice = getattr(s, "try_voice_approval", None)
+                if try_voice is not None:
+                    try_voice(ev.text, speaking=speaking)
             if ev.final and self.duplex and is_stop(ev.text):
                 await self._spoken_stop()
         elif ev.kind == "transcript_out":

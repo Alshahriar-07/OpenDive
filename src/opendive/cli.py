@@ -1,4 +1,4 @@
-"""opendive run | doctor | replay | bench | serve | mcp | update"""
+"""opendive run | doctor | replay | bench | serve | update"""
 
 from __future__ import annotations
 
@@ -1566,6 +1566,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     serve.set_defaults(func=cmd_serve)
     desk = sub.add_parser("desktop", help="run the OpenDive Windows desktop app")
+    desk.add_argument(
+        "--background",
+        action="store_true",
+        help="start hidden in the tray with the Dynamic Island and wake word active",
+    )
     desk.set_defaults(func=cmd_desktop)
     speech = sub.add_parser("speech-model", help="on-device speech-to-text: download, check or remove the model")
     speech.add_argument("action", choices=["install", "status", "remove"])
@@ -1576,9 +1581,6 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["parakeet:v3", "canary:180m-flash", "whisper:small", "whisper:turbo"],
     )
     speech.set_defaults(func=cmd_speech_model)
-    mcp = sub.add_parser("mcp", help="expose local brain tools over stdio or HTTP")
-    mcp.add_argument("--http", metavar="127.0.0.1:8766")
-    mcp.set_defaults(func=cmd_mcp)
     from .update import add_parser as add_update_parser
 
     add_update_parser(sub)  # opendive update check|download (design: src/opendive/update.py)
@@ -1925,18 +1927,12 @@ def cmd_speech_model(args):
     return 0
 
 
-def cmd_mcp(args):
-    from .mcp import run
-
-    run(args.http)
-
-
 
 def cmd_desktop(args: argparse.Namespace) -> int:
     """Run the native Windows desktop app (window, overlay, hidden brain)."""
     from .desktop.app import main as desktop_main
 
-    return desktop_main()
+    return desktop_main(["--background"] if getattr(args, "background", False) else [])
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)

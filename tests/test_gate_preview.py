@@ -80,9 +80,13 @@ def test_a_declined_line_shows_its_target_but_never_reaches_the_client(monkeypat
     async def risky(self, cmd, frame=None, context="", under="", targets=(), held=(), app=None):
         return Verdict("confirm", "risk 0.90 >= 0.6", 0.9)
 
+    from opendive.safety import permissions
     from opendive.server import dispatch
 
     monkeypatch.setattr(SafetyGate, "assess", risky)
+    # v2.0 smart permissions auto-approve a plain click; pin the classifier to
+    # 'approve' so this test keeps checking the declined-confirmation flow.
+    monkeypatch.setattr(permissions, "classify", lambda *a, **k: permissions.Decision(permissions.APPROVE, "test approval"))
     # This planner stands in for a real model: Background asks before a
     # risky click, where dry-run would only record that it would ask.
     monkeypatch.setattr(dispatch, "SCRIPTED_VENDORS", set())

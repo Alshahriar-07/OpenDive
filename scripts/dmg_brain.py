@@ -592,7 +592,6 @@ SMOKE_IMPORTS = (
     "Quartz",
     "AppKit",
     "ScreenCaptureKit",
-    "mcp",
     "cryptography",
     "pydantic_core",
 ) + tuple(m for name in BRAIN_EXTRAS for m in EXTRA_IMPORTS[name])

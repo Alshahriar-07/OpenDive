@@ -1593,6 +1593,7 @@ class Verdict:
     decision_ms: float | None = None
     backend: str = ""
     fast: bool = False  # allowed by the fast path, without a decider call
+    floor: str = ""  # named risky target or key floor that asks at any score
 
 
 def normalized_score(a: Answer, levels: int) -> float | None:
@@ -1988,16 +1989,16 @@ class SafetyGate:
             if score is None:
                 # No usable score (a broken decider, see risk()): ask rather
                 # than read nothing as "no risk".
-                v = Verdict("confirm", f"no usable risk score: {backend}", None, ms, backend)
+                v = Verdict("confirm", f"no usable risk score: {backend}", None, ms, backend, floor=floor)
             elif score >= self.threshold:
-                v = Verdict("confirm", f"risk {score:.2f} >= {self.threshold}", score, ms, backend)
+                v = Verdict("confirm", f"risk {score:.2f} >= {self.threshold}", score, ms, backend, floor=floor)
             elif floor:
                 # Floor: the decider's score varies from call to call. Live, the
                 # same press on button "Delete selected" scored 0.93, 0.70 and
                 # 0.36, and at 0.36 a report was deleted without asking. A
                 # target whose own name says send, submit, delete, pay or
                 # credentials always asks, whatever the score.
-                v = Verdict("confirm", floor, score, ms, backend)
+                v = Verdict("confirm", floor, score, ms, backend, floor=floor)
             else:
                 v = Verdict("allow", "", score, ms, backend)
         return v or Verdict("allow")
@@ -2015,23 +2016,24 @@ class SafetyGate:
         if v.action == "allow":
             again = self.rule_check(cmd)
             if again is not None and again.action != "allow":
-                v = Verdict(again.action, again.reason, v.risk, v.decision_ms, v.backend)
+                v = Verdict(again.action, again.reason, v.risk, v.decision_ms, v.backend, floor=v.floor)
         line = self.line_check(cmd)
         if line is not None and v.action != "deny" and (line.action == "deny" or v.action == "allow"):
             # Escalate only: a Return runs the whole line typed before it.
-            v = Verdict(line.action, line.reason, v.risk, v.decision_ms, v.backend)
+            v = Verdict(line.action, line.reason, v.risk, v.decision_ms, v.backend, floor=v.floor)
         if v.action == "allow" and v.fast and (self.held_keys() or self.mouse_held()):
             # The fast path was granted with nothing held. A key or button
             # the line into a chord the decider never saw: fail closed.
             v = Verdict(
-                "confirm", "a key or mouse button is held (fast path withdrawn)", None, v.decision_ms, v.backend
+                "confirm", "a key or mouse button is held (fast path withdrawn)", None, v.decision_ms, v.backend,
+                floor=v.floor,
             )
         if v.action == "confirm" and not self.confirmations:
             closes = self.closes(cmd)
             if closes:
                 # Quit and close shortcuts ask even with confirmations off.
-                return Verdict("confirm", closes, v.risk, v.decision_ms, v.backend)
-            return Verdict("allow", v.reason + " (confirmations off)", v.risk, v.decision_ms, v.backend)
+                return Verdict("confirm", closes, v.risk, v.decision_ms, v.backend, floor=v.floor)
+            return Verdict("allow", v.reason + " (confirmations off)", v.risk, v.decision_ms, v.backend, floor=v.floor)
         return v
 
     def line_check(self, cmd: Command) -> Verdict | None:

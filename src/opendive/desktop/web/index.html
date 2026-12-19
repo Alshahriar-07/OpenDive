@@ -45,12 +45,11 @@
     <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0V8ZM12 16v5"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10-4-4L4 16v4ZM13.5 6.5l4 4"/></symbol>
-    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
   </defs>
 </svg>
 
 <div class="app">
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
     <div class="brand">
       <div class="brand-mark">
         <img src="/assets/brand-48.png" alt="Opendive" width="30" height="30">
@@ -59,23 +58,20 @@
         <div class="brand-name">Opendive</div>
         <div class="brand-sub">Desktop</div>
       </div>
+      <button class="sidebar-toggle" id="sidebarToggle" title="Collapse sidebar" aria-label="Collapse sidebar">
+        <svg><use href="#i-arrow"/></svg>
+      </button>
     </div>
     <nav class="nav">
       <div class="nav-label">Workspace</div>
-      <button class="nav-item active" data-view="chat" id="navChat">
-        <svg><use href="#i-chat"/></svg> Chat
+      <button class="nav-item active" data-view="assistant" id="navAssistant" title="Live">
+        <svg><use href="#i-spark"/></svg><span>Live</span>
       </button>
-      <button class="nav-item" data-view="assistant" id="navAssistant">
-        <svg><use href="#i-spark"/></svg> Live
+      <button class="nav-item" data-view="workflows" id="navWorkflows" title="Workflows">
+        <svg><use href="#i-clock"/></svg><span>Workflows</span>
       </button>
-      <button class="nav-item" data-view="workflows" id="navWorkflows">
-        <svg><use href="#i-clock"/></svg> Workflows
-      </button>
-      <button class="nav-item" data-view="mcp" id="navMcp">
-        <svg><use href="#i-plug"/></svg> MCP Server
-      </button>
-      <button class="nav-item" data-view="settings" id="navSettings">
-        <svg><use href="#i-settings"/></svg> Settings
+      <button class="nav-item" data-view="settings" id="navSettings" title="Settings">
+        <svg><use href="#i-settings"/></svg><span>Settings</span>
       </button>
     </nav>
     <div class="sidebar-foot">
@@ -86,79 +82,27 @@
           <span class="conn-sub" id="connSub">Connecting to Opendive</span>
         </div>
       </div>
-      <div class="side-version"><span id="verTag">v1.2.0</span><span id="providerTag">—</span></div>
+      <button class="btn sm ghost" id="minimizeIslandBtn" title="Hide the window and keep Opendive running on the Island and in the tray">
+        <svg><use href="#i-monitor"/></svg><span>Minimize to island</span>
+      </button>
+      <div class="side-version"><span id="verTag">v2.1.0</span><span id="providerTag">—</span></div>
     </div>
   </aside>
 
   <main class="main">
-    <!-- ================================================================= Chat -->
-    <section class="view active" id="view-chat">
-      <div class="topbar">
-        <div>
-          <h1>Chat</h1>
-          <p class="subline">
-            <span id="chatSummary">Tell Opendive what to do on this PC</span>
-            <span id="chatModeChip" class="chip mono">dry run</span>
-          </p>
-        </div>
-        <div class="topbar-right">
-          <button class="btn sm ghost" id="chatClearBtn" title="Clear the chat history">
-            <svg><use href="#i-trash"/></svg>Clear chat
-          </button>
-        </div>
-      </div>
-      <div class="chat-wrap">
-        <div class="chat-scroll" id="chatScroll">
-          <div class="chat-empty" id="chatEmpty">
-            <div class="chat-empty-mark"><img src="/assets/brand-64.png" alt="Opendive" width="44" height="44"></div>
-            <b>What should Opendive do?</b>
-            <span>Ask for a task on this PC, or describe a schedule and confirm it to create a workflow.</span>
-            <div class="chat-suggest" id="chatSuggest">
-              <button data-text="Open Settings and turn on Bluetooth">Open Settings and turn on Bluetooth</button>
-              <button data-text="Every day at 9:00 check my inbox">Every day at 9:00 check my inbox</button>
-              <button data-text="Every Monday at 8:30 summarize my week">Every Monday at 8:30 summarize my week</button>
-            </div>
-          </div>
-          <div class="chat-list" id="chatList"></div>
-        </div>
-        <div class="chat-composer">
-          <div class="composer">
-            <textarea id="chatInput" rows="1" placeholder="Ask Opendive to do something, or schedule it: “Every day at 9:00 check my inbox”" spellcheck="false"></textarea>
-            <div class="composer-bar">
-              <button class="btn soft-teal" id="chatMicBtn" title="Hold to talk, or press the talk shortcut">
-                <svg><use href="#i-mic"/></svg><span id="chatMicLabel">Hold to talk</span>
-              </button>
-              <button class="btn soft-accent" id="chatLiveBtn" title="Live Voice Mode: the microphone stays on until you press End Live">
-                <span class="mode-dot" style="width:6px;height:6px;border-radius:50%;background:currentColor"></span><span id="chatLiveLabel">Go Live</span>
-              </button>
-              <div class="spacer"></div>
-              <button class="btn danger" id="chatStopBtn" title="Stop now (Esc twice also stops)">
-                <svg><use href="#i-stop"/></svg>Stop
-              </button>
-              <button class="send-btn" id="chatSendBtn" title="Send (Enter)" aria-label="Send">
-                <svg><use href="#i-send"/></svg>
-              </button>
-            </div>
-            <div class="composer-foot">
-              <span class="chip" id="chatMicState" title="Live Voice Mode microphone state">Mic off</span>
-              <span class="state-line" id="chatStateLine"><span class="pulse"></span><span id="chatStateText">Starting</span></span>
-              <span>Schedule phrases create a workflow after you confirm.</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- ============================================================ Assistant -->
-    <section class="view" id="view-assistant">
+    <section class="view active" id="view-assistant">
       <div class="topbar">
         <div>
           <h1 id="greeting">Good evening</h1>
-          <p class="subline">
-            <span id="activeSummary">No provider configured</span>
-            <span id="modeChip" class="chip mono">dry run</span>
+          <div class="subline">
+            <span id="modeChip" class="mode-badge on" title="Current control mode">Dry run</span>
             <span id="voiceChip" class="chip" style="display:none"></span>
-          </p>
+            <select id="liveSafetySel" class="select safety-sel" title="Safety mode" aria-label="Safety mode">
+              <option value="normal">Normal</option>
+              <option value="max">Max</option>
+            </select>
+          </div>
         </div>
         <div class="topbar-right">
           <div class="seg" id="modeSeg" role="group" aria-label="Control mode">
@@ -169,6 +113,18 @@
           <button class="btn sm ghost" id="overlayToggle" title="Show or hide the floating overlay">
             <svg><use href="#i-eye"/></svg><span id="overlayToggleText">Overlay on</span>
           </button>
+        </div>
+      </div>
+
+      <div class="setup-banner" id="setupBanner" hidden>
+        <div class="setup-copy">
+          <b>Connect Google Gemini</b>
+          <span>Paste your Gemini API key once. It is stored encrypted with Windows DPAPI on this PC. Opendive starts Live Voice Mode as soon as the key is saved.</span>
+        </div>
+        <div class="setup-row">
+          <input class="input mono" id="geminiKeyInput" type="password" placeholder="Gemini API key" autocomplete="off" spellcheck="false">
+          <button class="btn primary" id="geminiKeySave">Save key</button>
+          <button class="btn ghost" id="geminiKeyGet" title="Open Google AI Studio to create a key">Get a key</button>
         </div>
       </div>
 
@@ -193,14 +149,11 @@
           <div class="composer">
             <textarea id="promptInput" rows="1" placeholder="Tell Opendive what to do on this computer…" spellcheck="false"></textarea>
             <div class="composer-bar">
-              <button class="btn soft-teal" id="micBtn" title="Hold to talk, or press the talk shortcut">
-                <svg><use href="#i-mic"/></svg><span id="micLabel">Hold to talk</span>
-              </button>
-              <button class="btn soft-accent" id="liveBtn" title="Live Voice Mode: the microphone stays on until you press End Live">
-                <span class="mode-dot" style="width:6px;height:6px;border-radius:50%;background:currentColor"></span><span id="liveLabel">Go Live</span>
+              <button class="btn soft-accent live-toggle" id="liveBtn" title="Live Voice Mode: the microphone stays on until you press End Live">
+                <svg><use href="#i-mic"/></svg><span id="liveLabel">Go Live</span>
               </button>
               <div class="spacer"></div>
-              <button class="btn danger" id="stopBtn" title="Stop now (Esc twice also stops)">
+              <button class="btn danger" id="stopBtn" title="Stop now (Esc twice also stops)" hidden>
                 <svg><use href="#i-stop"/></svg>Stop
               </button>
               <button class="send-btn" id="sendIconBtn" title="Send (Enter)" aria-label="Send">
@@ -208,9 +161,8 @@
               </button>
             </div>
             <div class="composer-foot">
-              <span class="chip" id="micState" title="Live Voice Mode microphone state">Mic off</span>
               <span class="state-line" id="stateLine"><span class="pulse"></span><span id="stateText">Starting</span></span>
-              <span><kbd class="k">Enter</kbd> send · <kbd class="k">Esc</kbd> <kbd class="k">Esc</kbd> stop</span>
+              <span class="esc-hint"><kbd class="k">Enter</kbd> send <span class="sep">·</span> <kbd class="k">Esc</kbd> <kbd class="k">Esc</kbd> stop</span>
             </div>
           </div>
         </div>
@@ -231,6 +183,7 @@
                 Type an instruction or hold the mic. Everything Opendive says and does shows up here, and on the floating overlay.
               </div>
             </div>
+            <div class="draft-host" id="draftHost"></div>
           </div>
 
           <div class="card tasks-card">
@@ -251,14 +204,16 @@
       <div class="topbar">
         <div>
           <h1>Workflows</h1>
-          <p class="subline">Scheduled tasks that run on this PC while Opendive is open.</p>
+          <p class="subline">Scheduled tasks that run on this PC.</p>
+          <div class="page-note">Runs only while OpenDive is open
+            <span class="info-tip" title="Workflows fire only while Opendive is open on this PC. If the PC is off or Opendive is closed at a scheduled time, the run is missed. With “Catch up missed runs” on, it runs once when Opendive starts again.">i</span>
+          </div>
         </div>
         <div class="topbar-right">
           <button class="btn sm primary" id="wfNewBtn"><svg><use href="#i-plus"/></svg>New workflow</button>
         </div>
       </div>
       <div class="page-scroll">
-        <div class="note-box warn"><svg><use href="#i-info"/></svg><div>Workflows run only while Opendive is open on this PC. If the PC is off or Opendive is closed at a scheduled time, the run is missed. With “Catch up missed runs” on, it runs once when Opendive starts again.</div></div>
         <div class="wf-list" id="wfList"></div>
         <div class="card wf-history-card">
           <div class="card-head">
@@ -268,18 +223,6 @@
           <div class="wf-runs" id="wfRuns"></div>
         </div>
       </div>
-    </section>
-
-    <!-- ================================================================== MCP -->
-    <section class="view" id="view-mcp">
-      <div class="topbar">
-        <div>
-          <h1>MCP Server</h1>
-          <p class="subline">Let other AI apps use Opendive on this PC through the Model Context Protocol.</p>
-        </div>
-        <div class="topbar-right"><span id="mcpStatusChip" class="chip">…</span></div>
-      </div>
-      <div class="page-scroll" id="mcpContent"></div>
     </section>
 
     <!-- ============================================================= Settings -->
@@ -297,22 +240,6 @@
       </div>
     </section>
   </main>
-</div>
-
-<!-- confirmation dialog -->
-<div class="modal-layer" id="confirmLayer">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
-    <div class="modal-icon"><svg><use href="#i-shield"/></svg></div>
-    <h3 id="confirmTitle">Opendive asks before it acts</h3>
-    <p id="confirmText">Opendive wants to do something sensitive.</p>
-    <div class="modal-summary" id="confirmSummary"></div>
-    <div class="modal-timer"><i id="confirmTimer"></i></div>
-    <div class="modal-actions">
-      <button class="btn" id="confirmDeny">Deny</button>
-      <button class="btn primary" id="confirmApprove">Approve</button>
-    </div>
-    <div class="modal-note">If you do nothing, the action is denied. <kbd class="k">Esc</kbd> to deny · <kbd class="k">Enter</kbd> to approve.</div>
-  </div>
 </div>
 
 <!-- workflow editor -->

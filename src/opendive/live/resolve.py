@@ -329,6 +329,9 @@ class Resolver:
         that matches (never act on its coordinates) or a changed screen frame
         after `seq` (public #71: the control usually appears with the frame,
         so the retry runs then instead of at the end of a fixed delay)."""
+        if self.ring is not None and self.elements is None:
+            await self.ring.wait_for(lambda f: f.seq > seq and f.changed, timeout=delay)
+            return
         waits = []
         if self.elements is not None:
             waits.append(self._matching_table(target, previous))

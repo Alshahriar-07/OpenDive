@@ -470,8 +470,10 @@ def test_a_fast_line_whose_ax_focus_fails_is_checked_again_and_resent(monkeypatc
     assert ran[0] == 'type #1 "Jev"'
 
 
-def test_a_fast_line_whose_recheck_asks_is_not_resent_when_declined(monkeypatch):
-    # The decider now scores it risky; the test declines the confirmation.
+def test_plain_typing_is_not_prompted_on_a_risk_score_alone(monkeypatch):
+    # v2.0: the permission classifier lets safe desktop actions run even when
+    # the risk score is high. A risky target or shell command still asks
+    # (tests/test_permissions.py).
     sent = []
 
     def reply(c):
@@ -481,8 +483,9 @@ def test_a_fast_line_whose_recheck_asks_is_not_resent_when_declined(monkeypatch)
         run_task(monkeypatch, 'type #1 "Jev"\ndone "typed"\n', reply=reply, sent=sent, risk_score=4)
     )
     typed = [c for c in sent if c["line"] == 'type #1 "Jev"']
-    assert [c.get("ax_only") for c in typed] == [True]  # declined: never sent again
-    assert risk == ['Proposed action: type #1 "Jev"'] and ran == []
+    assert [c.get("ax_only") for c in typed] == [True, None]
+    assert risk == ['Proposed action: type #1 "Jev"']
+    assert ran[0] == 'type #1 "Jev"'
 
 
 def test_ordinary_fast_lines_carry_ax_only_and_other_lines_do_not(monkeypatch):

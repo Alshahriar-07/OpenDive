@@ -10,6 +10,7 @@ newest frame, held modifiers and confirmed commands.
 from __future__ import annotations
 
 import asyncio
+import inspect
 import re
 import sys
 import time
@@ -166,6 +167,9 @@ class BrainConfig:
     max_seconds: float = 120.0
     max_tokens: int = 600
     frames_per_turn: int = 1
+    # v2.1: a provider that sends no first text token within this many seconds
+    # is treated as failed (the client moves to the next provider at once).
+    first_token_timeout_s: float = 8.0
     app_response_timeout_s: float = 1.5
     dry_run: bool = True
     verify_done: bool = True
@@ -881,6 +885,21 @@ class Brain:
             out.append(f)
         return out
 
+    async def _assess_gate(self, cmd: Command, frame, context: str, **plan):
+        """Assess a command while tolerating older test/class implementations.
+
+        v2.1 added `allow_fast`; compatibility callers and monkeypatches predating
+        that keyword must not turn a safety decision into a task error.
+        """
+        try:
+            parameters = inspect.signature(self.gate.assess).parameters
+            accepts_kwargs = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in parameters.values())
+            if "allow_fast" in plan and "allow_fast" not in parameters and not accepts_kwargs:
+                plan.pop("allow_fast", None)
+        except (TypeError, ValueError):
+            pass
+        return await self.gate.assess(cmd, frame, context, **plan)
+
     def _plan(self, cmd: Command) -> dict:
         """What the safety gate needs about where a line lands, as
         `gate.assess` keywords. Call once per command in command order: it
@@ -1373,7 +1392,7 @@ class Brain:
         if assessment is None:
             context = f"Task: {self.task}\nRecent: {'; '.join(self.confirmed[-4:])}"
             plan = self._plan(cmd)
-            assessment = asyncio.ensure_future(self.gate.assess(cmd, frame, context, **plan))
+            assessment = asyncio.ensure_future(self._assess_gate(cmd, frame, context, **plan))
         mouse = cmd.verb in ("hold", "release") and cmd.args.get("key") == "mouse"
         hold_at = self._hold_points.pop(id(cmd), None) if mouse and cmd.verb == "hold" else None
         held = set(self.gate.held)  # restored if a stop skips this line after finalize
@@ -1438,7 +1457,7 @@ class Brain:
             self.print(f"  {cmd.raw}: AX focus failed, checking it the normal way")
             self._log("fast_path_fallback", line=cmd.raw)
             context = f"Task: {self.task}\nRecent: {'; '.join(self.confirmed[-4:])}"
-            again = await self.gate.assess(cmd, frame, context, allow_fast=False, **(plan or {}))
+            again = await self._assess_gate(cmd, frame, context, allow_fast=False, **(plan or {}))
             verdict = await self._finalize(cmd, again)
             timing.extra["verdict"] = verdict.action
             timing.extra["risk_backend"] = verdict.backend
@@ -1586,7 +1605,10 @@ class Brain:
     def _report(self, cmd: Command, events: list[OSEvent], verdict: Verdict, timing: ActionTiming) -> None:
         gate = verdict.action
         if verdict.risk is not None:
-            gate += f" risk={verdict.risk:.2f} ({verdict.backend}, {verdict.decision_ms:.0f} ms)"
+            if verdict.decision_ms is not None:
+                gate += f" risk={verdict.risk:.2f} ({verdict.backend}, {verdict.decision_ms:.0f} ms)"
+            else:
+                gate += f" risk={verdict.risk:.2f} ({verdict.backend})"
         if verdict.fast or verdict.action == "confirm":
             gate += f" [{verdict.reason}]"
         evs = " ".join(e.describe() for e in events if e.kind != "sleep")
@@ -1823,6 +1845,46 @@ class Brain:
         if replan and not self.cfg.guide:
             replan_task = asyncio.create_task(self._replan_watch(request_t))
         stream = self.provider.stream(messages, images=images, max_tokens=self.cfg.max_tokens)
+
+        async def _guard_first_token(src, timeout_s: float):
+            """v2.1: fail fast when a provider sends no first text token within
+            timeout_s, so the client cools it down and moves to the next one."""
+            it = src.__aiter__()
+            loop = asyncio.get_running_loop()
+            deadline: float | None = loop.time() + timeout_s if timeout_s and timeout_s > 0 else None
+            try:
+                while True:
+                    if deadline is None:
+                        try:
+                            item = await it.__anext__()
+                        except StopAsyncIteration:
+                            return
+                    else:
+                        remaining = deadline - loop.time()
+                        if remaining <= 0:
+                            raise ProviderError(f"provider timed out: no first token within {timeout_s:g} s")
+                        try:
+                            async with asyncio.timeout(remaining):
+                                item = await it.__anext__()
+                        except TimeoutError:
+                            raise ProviderError(
+                                f"provider timed out: no first token within {timeout_s:g} s"
+                            ) from None
+                        except StopAsyncIteration:
+                            return
+                    if isinstance(item, str) and item.strip():
+                        deadline = None
+                    yield item
+            finally:
+                close = getattr(it, "aclose", None)
+                if close is not None:
+                    try:
+                        await close()
+                    except Exception:
+                        pass
+
+        if self.cfg.first_token_timeout_s:
+            stream = _guard_first_token(stream, float(self.cfg.first_token_timeout_s))
         line_start: float | None = None
         stopped = False
         text_parts: list[str] = []
@@ -1872,7 +1934,7 @@ class Brain:
                 self.print(f"cmd {turn}.{n_cmds}  {p.raw}")
                 context = f"Task: {self.task}\nRecent: {'; '.join(self.confirmed[-4:])}"
                 plan = self._plan(p)
-                assessment = asyncio.create_task(self.gate.assess(p, frame, context, **plan))
+                assessment = asyncio.create_task(self._assess_gate(p, frame, context, **plan))
                 assessments.append(assessment)
                 queue.put_nowait((p, t, assessment, plan))
                 if p.verb == "done":

@@ -588,31 +588,6 @@ def test_probe_handshake_sends_no_frames():
     assert [k for k, _ in fake.seen] == ["config"]
 
 
-def test_mcp_point_tool_quotes_the_instruction():
-    from opendive.mcp import build
-
-    class Bridge:
-        async def call(self, op, **args):
-            self.last = (op, args)
-            return ["ok"]
-
-        async def close(self):
-            pass
-
-    bridge = Bridge()
-    server = build(bridge)
-
-    async def go():
-        return await server.call_tool("opendive_point", {"instruction": 'Click "Apply" \\ now'})
-
-    asyncio.run(go())
-    op, args = bridge.last
-    assert op == "act"
-    parsed = parse_line(args["lines"][0])
-    assert parsed.verb == "point" and parsed.args["text"] == 'Click "Apply" \\ now'
-    assert json.dumps(args)  # plain data over the control channel
-
-
 @pytest.mark.parametrize(
     "url, proxy",
     [("ws://127.0.0.1:8770/ws", None), ("ws://[::1]:8770/ws", None), ("wss://gpu.example.net/ws", True)],

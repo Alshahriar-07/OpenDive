@@ -86,7 +86,7 @@ CWD_CONFIG_UNTRUSTED = frozenset(
         "keys",
         "key_envs",
         "decider",
-        # Which other providers and deciders an MCP caller or a client may
+        # Which other providers and deciders an external caller or a client may
         # pick (safety/egress.py).
         "allowed_providers",
         "allowed_deciders",
@@ -225,7 +225,7 @@ class Config:
     # that started this brain can turn it off per session (session.create
     # `confirmations: false`); other clients can only turn it on.
     confirmations: bool = True
-    # Providers and deciders an MCP caller (opendive_run_task) or the client's
+    # Providers and deciders an external control caller or the client's
     # live.start may choose besides `provider`, `decider` and `live_provider`
     # (safety/egress.py). Local ones are always allowed. An entry without a
     # model ("openrouter") allows any model of that vendor.

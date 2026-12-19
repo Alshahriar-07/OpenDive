@@ -982,7 +982,12 @@ def live_confirm_session(monkeypatch):
     async def risky(self, cmd, frame=None, context="", under="", targets=(), held=(), app=None):
         return Verdict("confirm", "risk 0.90 >= 0.6", 0.9)
 
+    from opendive.safety import permissions
+
     monkeypatch.setattr(SafetyGate, "assess", risky)
+    # v2.0 smart permissions: pin the classifier to approve so the Live
+    # confirmation flow being tested always opens a request.
+    monkeypatch.setattr(permissions, "classify", lambda *a, **k: permissions.Decision(permissions.APPROVE, "test approval"))
     monkeypatch.setattr(dispatch, "SCRIPTED_VENDORS", set())
     s, _ = local_session()
     s.local, s.target_app, s.capture_mode = False, "FixtureApp", "app"

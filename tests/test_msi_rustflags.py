@@ -24,9 +24,12 @@ def test_msi_restores_rustflags(tmp_path, original, outcome):
     (tmp_path / "assets").mkdir(parents=True, exist_ok=True)
     for asset in ("opendive-cursor.cur", "opendive.ico"):
         (tmp_path / "assets" / asset).write_bytes(b"fixture")
+    (tmp_path / "assets-logo").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "assets-logo" / "opendive-cursor.cur").write_bytes(b"fixture")
     client = tmp_path / "clients/target/release/opendive-windows.exe"
     client.parent.mkdir(parents=True)
     client.write_bytes(b"fixture")
+    (tmp_path / "clients/target/release/opendive-desktop.exe").write_bytes(b"fixture")
     env = dict(os.environ, CARGO_OUTCOME=outcome)
     if original is None:
         env.pop("RUSTFLAGS", None)

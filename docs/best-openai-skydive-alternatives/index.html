@@ -4,15 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>OpenDive overview: Windows-first OpenAI Skydive alternative (Dec 2026)</title>
-<meta name="description" content="OpenDive is a Windows-first, open-source (GPL-3.0) OpenAI Skydive alternative for Windows 10/11 x64: chat, voice, workflows, MCP, computer-use with your chosen model and no telemetry.">
+<meta name="description" content="OpenDive is a Windows-first, open-source (GPL-3.0) OpenAI Skydive alternative for Windows 10/11 x64: chat, voice, workflows, computer-use with your chosen model and no telemetry.">
 <link rel="canonical" href="https://opendive-ai.vercel.app/best-openai-skydive-alternatives/">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="OpenDive">
 <meta property="og:title" content="OpenDive overview: Windows-first OpenAI Skydive alternative (Dec 2026)">
-<meta property="og:description" content="Verified OpenDive v1.1.0 facts: Windows 10/11 x64, GPL-3.0, any chosen model, workflows, MCP, safety checks in code and no telemetry.">
+<meta property="og:description" content="Verified OpenDive v1.1.0 facts: Windows 10/11 x64, GPL-3.0, any chosen model, workflows, safety checks in code and no telemetry.">
 <meta property="og:url" content="https://opendive-ai.vercel.app/best-openai-skydive-alternatives/">
 <meta property="og:image" content="https://opendive-ai.vercel.app/og.png">
 <meta property="og:image:width" content="1200">
@@ -21,7 +20,7 @@
 <meta property="article:modified_time" content="2026-12-18">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="OpenDive overview: Windows-first OpenAI Skydive alternative (Dec 2026)">
-<meta name="twitter:description" content="Verified OpenDive v1.1.0 facts: Windows 10/11 x64, GPL-3.0, any chosen model, workflows, MCP, safety checks in code and no telemetry.">
+<meta name="twitter:description" content="Verified OpenDive v1.1.0 facts: Windows 10/11 x64, GPL-3.0, any chosen model, workflows, safety checks in code and no telemetry.">
 <meta name="twitter:image" content="https://opendive-ai.vercel.app/og.png">
 <meta name="twitter:image:alt" content="Opendive — your open-source AI desktop assistant for Windows">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -49,9 +48,7 @@
         { "@type": "Question", "name": "Which platforms does OpenDive support?",
           "acceptedAnswer": { "@type": "Answer", "text": "Windows 10/11 x64. No Linux or macOS release is provided or supported." } },
         { "@type": "Question", "name": "Which models can OpenDive use?",
-          "acceptedAnswer": { "@type": "Answer", "text": "OpenRouter (default), OpenAI, Anthropic, Google Gemini, DeepSeek, Vercel AI Gateway, local Ollama, LM Studio, vLLM, an OpenAI-compatible server, ChatGPT plan via the Codex CLI, or the scripted Demo provider." } },
-        { "@type": "Question", "name": "Does OpenDive work with other agents over MCP?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. The desktop app manages an MCP server on 127.0.0.1 with per-client hashed tokens, permission presets, a mode cap, revocation and an audit log. opendive mcp also supports stdio and authenticated local HTTP." } }
+          "acceptedAnswer": { "@type": "Answer", "text": "OpenRouter (default), OpenAI, Anthropic, Google Gemini, DeepSeek, Vercel AI Gateway, local Ollama, LM Studio, vLLM, an OpenAI-compatible server, ChatGPT plan via the Codex CLI, or the scripted Demo provider." } }
       ]
     }
   ]
@@ -92,7 +89,6 @@
     <li><b>Model choice:</b> OpenRouter (default, model <code>anthropic/claude-haiku-5.5</code>), OpenAI, Anthropic, Google Gemini, DeepSeek, Vercel AI Gateway, Ollama, LM Studio, vLLM, an OpenAI-compatible server, ChatGPT plan through the Codex CLI, and an offline scripted Demo provider.</li>
     <li><b>Chat workspace (default view):</b> persistent SQLite chat history, task cards and workflow cards. Plain-language schedule phrases show a confirmation card before anything is saved.</li>
     <li><b>Workflows:</b> persistent SQLite scheduler with intervals, daily times, selected weekdays, one-time runs, pause/resume/edit/delete, <b>Run now</b>, duplicate-run leases, retry once or twice, run history and optional catch-up of a missed run. Runs only while Opendive is open.</li>
-    <li><b>MCP server management:</b> hidden loopback child on <code>127.0.0.1</code> (Streamable HTTP), per-client hashed tokens, permission presets (Read only, Tasks in dry run, Full control) plus custom rules, mode cap, rotate/revoke/delete, local stdio configuration and audit log.</li>
     <li><b>Desktop presence:</b> Dynamic Island with real states and Talk/Stop/Open; cursor overlay with indigo (working/clicked), teal (your clicks) and grey (idle), click pulses in Drive and adjustable overlay strength 30%–100%.</li>
     <li><b>Modes:</b> Dry run (desktop default; plans only), Guide (explains and points, never clicks or types), Drive (real mouse/keyboard through Windows <code>SendInput</code> after explicit consent and the Drive consent dialog). Background exists in the engine and headless <code>opendive-windows</code> client.</li>
     <li><b>Safety in code:</b> confirmations are on by default; risky actions wait for the safety gate, and a missing answer means no. The default safety checker is the offline local heuristic. Esc twice, <code>Ctrl+Alt+End</code> or Stop stops the task and releases held input.</li>
@@ -111,7 +107,7 @@
       <tr><th>Runtime</th><td>Native desktop window via pywebview/WebView2 (Edge app mode fallback) plus a bundled local Python 3.13 brain. Source development needs Python 3.11+ and WebView2.</td></tr>
       <tr><th>Providers</th><td>OpenRouter, OpenAI, Anthropic, Google Gemini, DeepSeek, Vercel AI Gateway, Ollama, LM Studio, vLLM, OpenAI-compatible server, ChatGPT plan via Codex CLI, Demo.</td></tr>
       <tr><th>Speech and Live</th><td>Speech-to-text is Off by default; choices include OpenAI, Gemini, DeepSeek, Groq and a local Whisper-compatible server. Live choices: Gemini Live (default), OpenAI Realtime, Qwen Omni.</td></tr>
-      <tr><th>Storage</th><td><code>%APPDATA%\Opendive</code> for settings, chat, workflows, MCP policy and audit log; <code>secrets.dat</code> encrypted with Windows DPAPI; portable app unpacks under <code>%LOCALAPPDATA%\Opendive\portable\&lt;tag&gt;</code>.</td></tr>
+      <tr><th>Storage</th><td><code>%APPDATA%\Opendive</code> for settings, chat, workflows and the local action log; <code>secrets.dat</code> encrypted with Windows DPAPI; portable app unpacks under <code>%LOCALAPPDATA%\Opendive\portable\&lt;tag&gt;</code>.</td></tr>
       <tr><th>Telemetry</th><td>None built in. Logs and data stay local except what is sent to the providers you configure.</td></tr>
     </tbody>
   </table>
@@ -134,8 +130,6 @@
   <p>Windows 10/11 x64. No Linux or macOS release is provided or supported.</p>
   <h3>Which models can OpenDive use?</h3>
   <p>OpenRouter (default), OpenAI, Anthropic, Google Gemini, DeepSeek, Vercel AI Gateway, local Ollama, LM Studio, vLLM, an OpenAI-compatible server, ChatGPT plan via the Codex CLI, or the scripted Demo provider.</p>
-  <h3>Does OpenDive work with other agents over MCP?</h3>
-  <p>Yes. The desktop app manages an MCP server on <code>127.0.0.1</code> with per-client hashed tokens, permission presets, a mode cap, revocation and an audit log. <code>opendive mcp</code> also supports stdio and authenticated local HTTP.</p>
   </section>
 
   <div class="cta">

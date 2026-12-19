@@ -75,34 +75,6 @@ def test_the_brain_proves_the_owner_token_only_to_the_app():
     asyncio.run(run())
 
 
-def test_mcp_control_still_reaches_the_apps_session(monkeypatch):
-    """MCP reaches the app's brain over the owner-only control channel, not a
-    WebSocket session, so closing every other session leaves it working."""
-    from opendive import mcp, server
-
-    async def run():
-        hub = Hub(Config(provider="fake", decider="fake"), owner_token=APP_OWNER_TOKEN)
-        with socket_dir() as tmp:
-            path = Path(tmp) / "control"
-            if sys.platform == "win32":
-                control = await server._start_windows_control(hub, path)
-            else:
-                control = await asyncio.start_unix_server(hub.control, str(path))
-            monkeypatch.setattr(mcp, "socket_path", lambda _port: path)
-            async with control, ws_connection(hub.websocket, tmp + "/ws") as app:
-                await app.send(json.dumps({"type": "session.create", "data": {"modes": ["dry-run"], **owner_fields()}}))
-                async with asyncio.timeout(3):
-                    assert json.loads(await app.recv())["type"] == "session.created"
-                assert (await _create(hub)).code == 1008  # a stranger is refused; the app stays the only session
-                bridge = mcp.Bridge()
-                assert await bridge.call("tasks") == []
-                assert bridge.local is None  # the app's session answered, not a local fallback
-                assert await bridge.call("set_mode", mode="dry-run") == {"mode": "dry-run"}
-                assert len(hub.sessions) == 1
-
-    asyncio.run(run())
-
-
 @pytest.mark.parametrize("token", [None])
 def test_another_client_cannot_turn_confirmations_off_or_allow_drive(token):
     """On a brain started by hand any local client may connect, but only to

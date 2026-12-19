@@ -88,7 +88,8 @@ def test_dependencies_install_from_the_windows_hash_lock():
     assert '$env:PIP_CONFIG_FILE = "nul"' in SCRIPT and 'Name -like "PIP_*"' in SCRIPT
     assert '"--no-deps"' in SCRIPT
     assert (
-        '$Locked = @("--require-hashes", "--only-binary", ":all:", "--index-url", "https://pypi.org/simple", "-r", $Lock)'
+        # proxy-tools is only an sdist, so wheels are preferred (hashed) rather than forced.
+        '$Locked = @("--require-hashes", "--prefer-binary", "--index-url", "https://pypi.org/simple", "-r", $Lock)'
         in SCRIPT
     )
     assert "& $Pip @Common @Locked --target $SitePackages --report $Report" in SCRIPT

@@ -122,7 +122,7 @@ def test_two_connected_apps_are_still_refused():
             async with app_session(h, tmp, "a") as (_, a), app_session(h, tmp, "b") as (_, b):
                 ta, tb = a.tasks.add("Open the report"), b.tasks.add("Open the report")
                 assert ta.id != tb.id, "ids are unique while both are connected too"
-                assert await control(h, op="task_status", id=ta.id) == {"error": "connect only one app for MCP control"}
+                assert await control(h, op="task_status", id=ta.id) == {"error": "connect only one app for control"}
             assert await control(h, op="task_status", id=ta.id) == {"offline": True}
 
     asyncio.run(run())
