@@ -30,7 +30,7 @@ path = "src/bin/fixture.rs"
 [dependencies]
 opendive-client-core.workspace = true
 # Portable launcher: reads the zip payload appended to its own executable.
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "7", default-features = false, features = ["deflate"] }
 
 [build-dependencies]
 winresource = "0.1"
@@ -40,7 +40,7 @@ winresource = "0.1"
 # Checked: 0.62.2, published 2025-10-06 by Microsoft (microsoft/windows-rs),
 # MIT OR Apache-2.0, no build script in `windows` itself.
 [target.'cfg(windows)'.dependencies.windows]
-version = "=0.62.2"
+version = "=0.101.0"
 features = [
     "Foundation",
     "Graphics",
