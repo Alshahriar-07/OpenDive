@@ -737,8 +737,8 @@ public struct ErrorEvent: Codable, Equatable, Sendable {
 }
 
 public enum OpenDive {
-    public static let version = "2.1.0"
-    public static let clientName = "OpenDive.app/2.1"
+    public static let version = "2.2.0"
+    public static let clientName = "OpenDive.app/2.2"
     /// Value put in kCGEventSourceUserData on every event OpenDive posts, so the
     /// listen-only tap can tell agent input from user input. Same as the Python core.
     public static let eventTag: Int64 = 0x05C7_D1FE

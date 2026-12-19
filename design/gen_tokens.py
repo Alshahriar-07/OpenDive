@@ -21,6 +21,7 @@ A = DATA["alpha"]
 R = DATA["radius"]
 M = DATA["motion"]
 T = DATA["type"]
+S = DATA["space"]
 
 
 def hex_to_rgb(h: str) -> tuple[int, int, int]:
@@ -73,6 +74,7 @@ def write_css() -> None:
         f"  --dur-panel: {M['panel']}ms;",
         f"  --dur-morph: {M['morph']}ms;",
         f"  --press-scale: {M['press-scale']};",
+        "".join(f"  --space-{n}: {n}px;\n" for n in S["steps"]),
         "}",
         "",
     ]

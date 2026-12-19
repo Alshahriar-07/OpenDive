@@ -33,7 +33,7 @@ param(
   [ValidatePattern('^[0-9a-fA-F]{64}$')] [string] $PythonSha256 = "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38",
   # A full Python of the same major.minor that runs pip (CI: actions/setup-python).
   [string] $HostPython = "python",
-  [string] $Version = "2.1.0",
+  [string] $Version = "2.2.0",
   [string] $WixVersion = "5.0.2"
 )
 
@@ -323,7 +323,7 @@ try {
 }
 
 Write-Host "6/7 setup wizard (WPF .NET 8, embedded payload zip)"
-# The primary installer for v2.1 is a self-contained WPF wizard that copies
+# The primary installer for v2.2 is a self-contained WPF wizard that copies
 # the staged app directly from the embedded Opendive.zip payload.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $Payload = Join-Path $Out "Opendive-payload.zip"
@@ -332,7 +332,7 @@ if (Test-Path -LiteralPath $Payload) { Remove-Item -LiteralPath $Payload -Force 
 $PayloadCheck = [System.IO.Compression.ZipFile]::OpenRead($Payload)
 try {
   $PayloadNames = @($PayloadCheck.Entries | ForEach-Object { $_.FullName.Replace('/', '\') })
-  foreach ($RequiredEntry in @("bin\\opendive-desktop.exe", "bin\\opendive-windows.exe", "brain\\python\\python.exe", "assets\\opendive.ico")) {
+  foreach ($RequiredEntry in @("bin\opendive-desktop.exe", "bin\opendive-windows.exe", "brain\python\python.exe", "assets\opendive.ico")) {
     if (-not ($PayloadNames -icontains $RequiredEntry)) { throw "the staged payload is missing $RequiredEntry" }
   }
 } finally {
@@ -378,14 +378,15 @@ $ReleaseDir = Join-Path $Root "release\v$ShortVersion"
 $InstallerDir = Join-Path $ReleaseDir "Installer"
 $PortableDir = Join-Path $ReleaseDir "x64"
 New-Item -ItemType Directory -Force -Path $InstallerDir, $PortableDir | Out-Null
-$ReleaseExe = Join-Path $InstallerDir "Opendive-Setup.exe"
-$ReleasePortable = Join-Path $PortableDir "Opendive.exe"
+$ReleaseExe = Join-Path $InstallerDir "OpenDrive-Setup.exe"
+$ReleasePortable = Join-Path $PortableDir "OpenDrive.exe"
 foreach ($Old in @(
   (Join-Path $ReleaseDir "Opendive-v$ShortVersion-Installer.exe"),
   (Join-Path $ReleaseDir "Opendive-v$ShortVersion-x64.exe"),
   (Join-Path $ReleaseDir "Opendive-v$ShortVersion-Installer-build-checked.exe"),
   (Join-Path $ReleaseDir "SHA256SUMS.txt"),
-  (Join-Path $ReleaseDir "RELEASE_INFO.md")
+  (Join-Path $ReleaseDir "RELEASE_INFO.md"),
+  (Join-Path $ReleaseDir "RELEASE_NOTES.md")
 )) { if (Test-Path -LiteralPath $Old) { Remove-Item -LiteralPath $Old -Force } }
 Copy-Item -LiteralPath $Exe -Destination $ReleaseExe -Force
 Copy-Item -LiteralPath $Portable -Destination $ReleasePortable -Force
@@ -398,17 +399,17 @@ foreach ($License in @((Join-Path $Root "LICENSE"), (Join-Path $Root "THIRD_PART
 $Sums = Get-FileHash -Algorithm SHA256 -LiteralPath $ReleaseExe, $ReleasePortable
 [IO.File]::WriteAllText((Join-Path $ReleaseDir "SHA256SUMS.txt"), (@($Sums | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($_.Path))" }) -join "`r`n") + "`r`n", [Text.Encoding]::ASCII)
 @"
-# OpenDive v$Version Windows x64 release
+# OpenDrive v$Version Windows x64 release
 
 Release date: $([DateTime]::UtcNow.ToString('yyyy-MM-dd'))
 
 ## Artifacts
 
-- Installer/Opendive-Setup.exe — self-contained WPF setup wizard with an embedded, validated application payload.
-- x64/Opendive.exe — portable x64 application with the application payload appended to the executable.
+- Installer/OpenDrive-Setup.exe — self-contained WPF setup wizard with an embedded, validated application payload.
+- x64/OpenDrive.exe — portable x64 application with the application payload appended to the executable.
 
 Both artifacts are unsigned. No artifacts are uploaded or published by this build script.
-"@ | Set-Content -LiteralPath (Join-Path $ReleaseDir "RELEASE_INFO.md") -Encoding ascii
+"@ | Set-Content -LiteralPath (Join-Path $ReleaseDir "RELEASE_NOTES.md") -Encoding ascii
 Write-Host "built $Exe"
 Write-Host "sha256 $ExeHash"
 Write-Host "built $Portable"

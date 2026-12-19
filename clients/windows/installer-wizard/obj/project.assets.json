@@ -80,7 +80,7 @@
     "C:\\Users\\alsha\\.nuget\\packages\\": {}
   },
   "project": {
-    "version": "2.1.0",
+    "version": "2.2.0",
     "restore": {
       "projectUniqueName": "C:\\Users\\alsha\\OneDrive\\Documents\\OpenDive\\clients\\windows\\installer-wizard\\OpendiveInstaller.csproj",
       "projectName": "OpendiveInstaller",

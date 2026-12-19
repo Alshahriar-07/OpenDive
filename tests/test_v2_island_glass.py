@@ -117,6 +117,13 @@ def test_every_six_state_renders_a_glass_pill():
         # Translucent glass body: some pixels are partially transparent.
         alphas = img.getchannel("A").tobytes()
         assert any(0 < a < 255 for a in alphas)
+        # The window frame must be fully transparent outside the rounded pill.
+        # This prevents Win32/LAYERED compositing from exposing a square shadow.
+        alpha = img.getchannel("A")
+        assert alpha.getpixel((0, 0)) == 0
+        assert alpha.getpixel((w - 1, 0)) == 0
+        assert alpha.getpixel((0, h - 1)) == 0
+        assert alpha.getpixel((w - 1, h - 1)) == 0
 
 
 def test_idle_is_still_and_active_states_animate():

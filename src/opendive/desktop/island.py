@@ -1,4 +1,4 @@
-"""Dynamic Island (v2.1): content-sized glass pill driven by one state machine.
+"""Dynamic Island (v2.2): content-sized glass pill driven by one state machine.
 
 States: idle, listening, thinking, speaking, acting, error. Engine state names
 map onto these. The pill is translucent glass -- 70% black with a backdrop
@@ -14,6 +14,8 @@ blue-outlined pill with a tap target "Yes"; it clears itself after 8 seconds
 while a state is active; idle stops them completely.
 
 The island window is excluded from screen capture (WDA_EXCLUDEFROMCAPTURE).
+Native backdrop blur and full-window shadow layers are intentionally disabled;
+all visible pixels and transparency belong to the rounded RGBA frame.
 """
 
 from __future__ import annotations
@@ -26,7 +28,7 @@ import threading
 import time
 from typing import Any, Callable
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from .design_tokens import (ALPHA_BORDER, ALPHA_GLASS, ALPHA_TEXT_TERTIARY, BLACK, BLUE, CLOUD,
                             DUR_MORPH, GRAPHITE, PULSE_MAX_MS, over)
@@ -57,7 +59,7 @@ WM_RBUTTONUP = 0x0205
 TME_LEAVE = 0x00000002
 MONITOR_DEFAULTTONEAREST = 2
 
-# The single v2.1 state machine.
+# The single v2.2 state machine.
 IDLE = "idle"
 LISTENING = "listening"
 THINKING = "thinking"
@@ -387,12 +389,9 @@ def build_island_image(
         radius = (H // 2 - 2) * s
     radius = max(8 * s, min(radius, Ws // 2 - 2 * s))
 
-    # Soft shadow behind the pill.
-    shadow = Image.new("RGBA", (Ws, Hs), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(shadow)
-    sd.rounded_rectangle((6 * s, 7 * s, Ws - 6 * s, Hs - 5 * s), radius=radius, fill=(*BLACK, 150))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(4 * s))
-    big.alpha_composite(shadow)
+    # No full-window shadow layer.  A Gaussian rectangle or blurred native
+    # backdrop was visible as a square/framing artifact outside the pill.
+    # Transparency is defined only by the rounded glass body and its controls.
 
     # Translucent glass body (black 70%).
     d = ImageDraw.Draw(big)
@@ -525,48 +524,13 @@ def _draw_expanded(big: Image.Image, d: ImageDraw.ImageDraw, six: str, text: str
 
 
 def enable_backdrop_blur(hwnd: int, tint: tuple[int, int, int, int] = (0, 0, 0, GLASS_ALPHA)) -> bool:
-    """Ask Windows for an acrylic backdrop behind the pill.
+    """Compatibility hook; native backdrop blur is intentionally disabled.
 
-    Tries SetWindowCompositionAttribute (ACCENT_ENABLE_ACRYLICBLURBEHIND) and
-    falls back to DwmEnableBlurBehindWindow. Returns True when one was accepted;
-    the caller keeps the translucent glass body either way. Never raises.
+    Acrylic and DWM blur composited behind the layered window could preserve
+    square sampled regions around a rounded per-pixel-alpha frame.  The island
+    now owns every visible pixel and remains transparent outside the pill.
     """
-    if sys.platform != "win32":
-        return False
-    try:
-        user32 = ctypes.windll.user32
-        a, r, g, b = tint
-        gradient = ((a & 0xFF) << 24) | ((b & 0xFF) << 16) | ((g & 0xFF) << 8) | (r & 0xFF)
-
-        class ACCENTPOLICY(ctypes.Structure):
-            _fields_ = [("AccentState", ctypes.c_int), ("AccentFlags", ctypes.c_int),
-                        ("GradientColor", ctypes.c_uint), ("AnimationId", ctypes.c_int)]
-
-        class WINCOMPATTRDATA(ctypes.Structure):
-            _fields_ = [("attribute", ctypes.c_int), ("data", ctypes.c_void_p), ("sizeOfData", ctypes.c_size_t)]
-
-        policy = ACCENTPOLICY(4, 2, gradient, 0)
-        data = WINCOMPATTRDATA(19, ctypes.cast(ctypes.pointer(policy), ctypes.c_void_p), ctypes.sizeof(policy))
-        setter = getattr(user32, "SetWindowCompositionAttribute", None)
-        if setter is not None:
-            try:
-                if setter(wintypes.HWND(hwnd), ctypes.byref(data)):
-                    return True
-            except Exception:
-                pass
-
-        class DWM_BLURBEHIND(ctypes.Structure):
-            _fields_ = [("dwFlags", wintypes.DWORD), ("fEnable", wintypes.BOOL),
-                        ("hRgnBlur", wintypes.HANDLE), ("fTransitionOnMaximized", wintypes.BOOL)]
-
-        bb = DWM_BLURBEHIND(1 | 2, True, None, False)
-        try:
-            dwmapi = ctypes.windll.dwmapi
-            return bool(dwmapi.DwmEnableBlurBehindWindow(wintypes.HWND(hwnd), ctypes.byref(bb)) == 0)
-        except Exception:
-            return False
-    except Exception:
-        return False
+    return False
 
 
 if sys.platform == "win32":
@@ -947,9 +911,10 @@ class Island:
                 exclude_from_capture(self._hwnd)
             except Exception:
                 pass
-            # Real backdrop blur when Windows accepts it; otherwise the
-            # translucent glass body (black 70%) is the fallback.
-            self._blur = enable_backdrop_blur(self._hwnd)
+            # Native acrylic/DWM blur is disabled: it can composite rectangular
+            # regions around a per-pixel-alpha layered window.  The RGBA frame
+            # itself supplies the rounded translucent glass surface.
+            self._blur = False
             self._ready.set()
             self._loop()
         except Exception as exc:

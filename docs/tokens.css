@@ -36,4 +36,14 @@
   --dur-panel: 280ms;
   --dur-morph: 420ms;
   --press-scale: 0.97;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+
 }

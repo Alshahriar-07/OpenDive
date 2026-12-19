@@ -33,7 +33,7 @@ def test_wizard_project_is_self_contained_win_x64_wpf():
     assert "<SelfContained>true</SelfContained>" in csproj
     assert "<PublishSingleFile>true</PublishSingleFile>" in csproj
     assert '<EmbeddedResource Include="$(PayloadFile)" LogicalName="Opendive.zip"' in csproj
-    assert "<Version>2.1.0</Version>" in csproj
+    assert "<Version>2.2.0</Version>" in csproj
 
 
 def test_wizard_has_six_pages_and_five_step_names():
@@ -151,9 +151,9 @@ def test_privacy_policy_and_terms_match_the_app_and_describe_real_behavior():
 
 # ------------------------------------------------------------- build wiring
 
-def test_build_wires_payload_wizard_and_version_2_1():
+def test_build_wires_payload_wizard_and_version_2_2():
     script = (PKG / "build-msi.ps1").read_text(encoding="utf-8")
-    assert '[string] $Version = "2.1.0"' in script
+    assert '[string] $Version = "2.2.0"' in script
     assert 'assets-logo\\opendive-cursor.cur' in script
     assert 'Opendive-payload.zip' in script
     assert 'installer-wizard\\OpendiveInstaller.csproj' in script
@@ -186,7 +186,7 @@ def test_installer_options_apply_once_and_are_consumed(tmp_path):
     base.mkdir()
     path = options_path(base)
     path.write_text(json.dumps({
-        "version": "2.1.0",
+        "version": "2.2.0",
         "start_with_windows": True,
         "background": True,
         "wake_word": False,

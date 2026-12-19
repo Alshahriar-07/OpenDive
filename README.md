@@ -14,7 +14,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Platform: Windows 10/11 x64">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge" alt="License: GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/version-2.1.0-7C3AED?style=for-the-badge" alt="Version 2.1.0">
+  <img src="https://img.shields.io/badge/version-2.2.0-7C3AED?style=for-the-badge" alt="Version 2.2.0">
   <img src="https://img.shields.io/badge/telemetry-none-2EA44F?style=for-the-badge" alt="No telemetry">
 </p>
 
@@ -63,11 +63,11 @@ OpenDive is a Windows-first, model-agnostic desktop agent. It pairs a native Win
 
 | | |
 |---|---|
-| **Supported target** | Windows 10/11 **x64** (v2.1.0 installers are x64 builds) |
+| **Supported target** | Windows 10/11 **x64** (v2.2.0 installers are x64 builds) |
 | **Runtime** | WebView2 for the native window (included in Windows 11). If pywebview can't start, the app falls back to Edge app mode. |
 | **For end users** | No Python needed. Everything is bundled. |
 | **macOS / Linux** | No release is provided. Don't assume they work. |
-| **Version** | **v2.1.0** (19 December 2026). Artifacts are in [`release/v2.1/`](release/v2.1/) with `SHA256SUMS.txt` and `RELEASE_INFO.md`. |
+| **Version** | **v2.2.0** (19 December 2026). Artifacts are in [`release/v2.2/`](release/v2.2/) with `SHA256SUMS.txt` and `RELEASE_NOTES.md`. |
 
 ## What's new in v2.0
 
@@ -323,19 +323,19 @@ py -3.12 -m venv .venv
 
 The desktop command starts the bundled local UI server, window, overlay, Dynamic Island, workflow scheduler and island.
 
-### Package the v2.1.0 release
+### Package the v2.2.0 release
 
-**Requirements:** Windows 10/11 x64 with WebView2, Rust toolchain with the `x86_64-pc-windows-gnu` target, a host Python 3.13 x64 matching the bundled embeddable runtime, .NET 8 SDK (WiX 5 and the WPF setup wizard), and network access during the build. Full details are in [`release/windows/BUILD-v1.1.md`](release/windows/BUILD-v1.1.md) and [`release/v2.1/RELEASE_INFO.md`](release/v2.1/RELEASE_INFO.md).
+**Requirements:** Windows 10/11 x64 with WebView2, Rust toolchain with the `x86_64-pc-windows-gnu` target, a host Python 3.13 x64 matching the bundled embeddable runtime, .NET 8 SDK (WiX 5 and the WPF setup wizard), and network access during the build. Full details are in [`release/windows/BUILD-v1.1.md`](release/windows/BUILD-v1.1.md) and [`release/v2.2/RELEASE_NOTES.md`](release/v2.2/RELEASE_NOTES.md).
 
 Build the MSI, the payload setup wizard, the fallback WiX bundle and the portable executable from the repository root:
 
 ```powershell
 $env:PATH = "$HOME\.cargo\bin;$env:PATH"
 powershell -NoProfile -ExecutionPolicy Bypass -File clients\windows\packaging\build-msi.ps1 `
-  -HostPython "C:\Path\To\Python313\python.exe" -Version 2.1.0
+  -HostPython "C:\Path\To\Python313\python.exe" -Version 2.2.0
 ```
 
-Outputs are copied to `release\v2.1\Installer\Opendive-Setup.exe` and `release\v2.1\x64\Opendive.exe`, with their required license and third-party notice files. The build script does not sign, upload or publish anything.
+Outputs are copied to `release\v2.2\Installer\OpenDrive-Setup.exe` and `release\v2.2\x64\OpenDrive.exe`, with their required license and third-party notice files. The build script does not sign, upload or publish anything.
 
 ## Known limitations
 

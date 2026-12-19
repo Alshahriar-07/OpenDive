@@ -1,4 +1,4 @@
-"""Privacy Policy and Terms of Service text for Opendive v2.1.
+"""Privacy Policy and Terms of Service text for Opendive v2.2.
 
 The installer wizard shows this text before install, and the app shows it later
 in Settings > Legal. The text describes what the app really does.

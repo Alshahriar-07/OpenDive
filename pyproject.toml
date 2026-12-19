@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "opendive"
-version = "2.1.0"
+version = "2.2.0"
 description = "Open-source, model-agnostic AI desktop assistant for Windows"
 readme = "README.md"
 license = { text = "GPL-3.0-only" }
@@ -20,6 +20,8 @@ classifiers = [
 dependencies = [
   "click==8.5.1",
   "cryptography==51.0.1",
+  "cffi==2.0.0",
+  "pycparser==2.23",
   "starlette==1.10.0",
   "uvicorn==0.57.0",
 
