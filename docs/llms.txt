@@ -5,14 +5,26 @@
 Repository: https://github.com/Alshahriar-07/OpenDive
 Website: https://opendive-ai.vercel.app/
 License: GNU GPL v3.0
-Current release: v2.5.0
+Current release: v2.5.0 (2026-12-21)
 
-## Download
+## Install
 
-Download the installer or portable x64 executable from the GitHub Releases page:
-https://github.com/Alshahriar-07/OpenDive/releases
+Open PowerShell and run:
 
-Both files are unsigned. Verify the SHA-256 values in SHA256SUMS.txt before running a download. Windows SmartScreen may show a warning: choose More info, then Run anyway.
+    irm https://opendive-ai.vercel.app/install.ps1 | iex
+
+The script downloads the official v2.5.0 installer, verifies its SHA-256 sum against SHA256SUMS.txt, then opens the setup wizard. It refuses to run a file that fails the check.
+
+Direct downloads (Windows 10/11 x64):
+- Installer: https://github.com/Alshahriar-07/OpenDive/releases/latest/download/Opendive-2.5.0-Setup.exe (118 MB)
+- Portable: https://github.com/Alshahriar-07/OpenDive/releases/latest/download/Opendive-2.5.0-x64.exe (55 MB)
+- Checksums: https://github.com/Alshahriar-07/OpenDive/releases/latest/download/SHA256SUMS.txt
+
+SHA-256 for v2.5.0:
+- Opendive-2.5.0-Setup.exe: eb6f655881c7a8b41443d8c40a9a146cad5c35a57fa72c6ee3c7a938e59fe47e
+- Opendive-2.5.0-x64.exe: 667fd04b576521c6d6a90a8c24ce41aa14b085ba409cf896138b5bac519570c0
+
+Both files are unsigned. Windows SmartScreen may show a warning: choose More info, then Run anyway after verifying the download.
 
 ## Core behavior
 
@@ -42,3 +54,5 @@ API keys are encrypted with Windows DPAPI and stored locally. Chat, workflows an
 
 - Home: https://opendive-ai.vercel.app/
 - What leaves your computer: https://opendive-ai.vercel.app/what-leaves-your-computer/
+- Release notes: https://opendive-ai.vercel.app/release-notes/v2.5.0.md
+- Install script: https://opendive-ai.vercel.app/install.ps1

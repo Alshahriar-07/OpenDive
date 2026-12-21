@@ -3,31 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Opendive — Talk to your PC</title>
-  <meta name="description" content="Opendive v2.5.0 is a free, open-source AI desktop assistant for Windows 10 and 11. Talk, plan and work across your PC with clear safety controls.">
+  <title>Opendive — Talk to your PC | AI desktop assistant for Windows</title>
+  <meta name="description" content="Opendive v2.5.0 is a free, open-source AI desktop assistant for Windows 10 and 11. Install with PowerShell or download the installer. Voice hotkey, workflows, clear safety controls and no telemetry.">
   <link rel="canonical" href="https://opendive-ai.vercel.app/">
   <meta name="robots" content="index, follow">
   <meta name="author" content="Eagox Studio">
   <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#06080C">
 
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
   <meta property="og:site_name" content="Opendive">
   <meta property="og:title" content="Opendive — Talk to your PC">
-  <meta property="og:description" content="A free, open-source AI desktop assistant for Windows. v2.5.0.">
+  <meta property="og:description" content="A free, open-source AI desktop assistant for Windows. v2.5.0. Install with PowerShell or download the installer.">
   <meta property="og:url" content="https://opendive-ai.vercel.app/">
-  <meta property="og:image" content="https://opendive-ai.vercel.app/og.png">
+  <meta property="og:image" content="https://opendive-ai.vercel.app/assets/og.png">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Opendive v2.5.0 for Windows">
+  <meta property="og:image:alt" content="Opendive v2.5.0 — Talk to your PC. It gets to work.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Opendive — Talk to your PC">
-  <meta name="twitter:description" content="A free, open-source AI desktop assistant for Windows. v2.5.0.">
-  <meta name="twitter:image" content="https://opendive-ai.vercel.app/og.png">
+  <meta name="twitter:description" content="A free, open-source AI desktop assistant for Windows. v2.5.0. Install with PowerShell or download the installer.">
+  <meta name="twitter:image" content="https://opendive-ai.vercel.app/assets/og.png">
+  <meta name="twitter:image:alt" content="Opendive v2.5.0 — Talk to your PC. It gets to work.">
 
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/opendive-icon-128.png" type="image/png" sizes="128x128">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" sizes="180x180">
-  <link rel="preload" href="assets/fonts/geist-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
   <link rel="stylesheet" href="style.css">
 
   <script type="application/ld+json">
@@ -35,21 +40,52 @@
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebSite",
+        "@id": "https://opendive-ai.vercel.app/#website",
+        "url": "https://opendive-ai.vercel.app/",
+        "name": "Opendive",
+        "description": "Free, open-source AI desktop assistant for Windows 10 and 11.",
+        "inLanguage": "en",
+        "publisher": {
+          "@id": "https://opendive-ai.vercel.app/#organization"
+        }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://opendive-ai.vercel.app/#organization",
+        "name": "Eagox Studio",
+        "url": "https://opendive-ai.vercel.app/",
+        "logo": "https://opendive-ai.vercel.app/assets/opendive-mark-cloud.png",
+        "sameAs": [
+          "https://github.com/Alshahriar-07/OpenDive"
+        ]
+      },
+      {
         "@type": "SoftwareApplication",
         "@id": "https://opendive-ai.vercel.app/#app",
         "name": "Opendive",
         "softwareVersion": "2.5.0",
-        "description": "Open-source Windows desktop AI assistant with screen awareness, voice control, workflows and explicit safety modes.",
+        "datePublished": "2026-12-21",
+        "description": "Open-source Windows desktop AI assistant with screen awareness, voice hotkey, scheduled workflows and explicit safety modes.",
         "url": "https://opendive-ai.vercel.app/",
-        "downloadUrl": "https://github.com/Alshahriar-07/OpenDive/releases/latest",
-        "installUrl": "https://github.com/Alshahriar-07/OpenDive/releases/latest",
+        "downloadUrl": "https://github.com/Alshahriar-07/OpenDive/releases/latest/download/Opendive-2.5.0-Setup.exe",
+        "installUrl": "https://opendive-ai.vercel.app/install.ps1",
+        "releaseNotes": "https://opendive-ai.vercel.app/release-notes/v2.5.0.md",
+        "softwareHelp": "https://opendive-ai.vercel.app/what-leaves-your-computer/",
         "codeRepository": "https://github.com/Alshahriar-07/OpenDive",
         "applicationCategory": "UtilitiesApplication",
+        "applicationSubCategory": "Desktop assistant",
         "operatingSystem": "Windows 10/11 x64",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "isAccessibleForFree": true,
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-        "publisher": { "@type": "Organization", "name": "Eagox Studio" },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "publisher": {
+          "@id": "https://opendive-ai.vercel.app/#organization"
+        },
         "featureList": [
           "Windows 10/11 x64",
           "Live screen activity",
@@ -63,13 +99,95 @@
         ]
       },
       {
+        "@type": "HowTo",
+        "@id": "https://opendive-ai.vercel.app/#install",
+        "name": "Install Opendive on Windows",
+        "description": "Install Opendive v2.5.0 with one PowerShell command. The script checks the SHA-256 sum before running the setup wizard.",
+        "totalTime": "PT2M",
+        "tool": [
+          {
+            "@type": "HowToTool",
+            "name": "Windows PowerShell"
+          }
+        ],
+        "step": [
+          {
+            "@type": "HowToStep",
+            "name": "Open PowerShell",
+            "text": "Open Windows PowerShell on Windows 10 or 11."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Run the install command",
+            "text": "Run irm https://opendive-ai.vercel.app/install.ps1 | iex. The script downloads the v2.5.0 installer, verifies its SHA-256 sum against SHA256SUMS.txt, then starts the setup wizard."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Finish the setup wizard",
+            "text": "Choose the install location and voice hotkey, then finish. Opendive starts with the Island on screen."
+          }
+        ]
+      },
+      {
         "@type": "FAQPage",
         "@id": "https://opendive-ai.vercel.app/#faq",
         "mainEntity": [
-          { "@type": "Question", "name": "Is Opendive free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Opendive is free and open source under GNU GPL v3.0." } },
-          { "@type": "Question", "name": "Which Windows versions are supported?", "acceptedAnswer": { "@type": "Answer", "text": "Opendive supports 64-bit Windows 10 and Windows 11." } },
-          { "@type": "Question", "name": "How do I stop Opendive?", "acceptedAnswer": { "@type": "Answer", "text": "Press Esc twice. Closing Opendive stops every process it owns." } },
-          { "@type": "Question", "name": "Does Opendive collect telemetry?", "acceptedAnswer": { "@type": "Answer", "text": "No. Opendive has no remote telemetry or analytics." } }
+          {
+            "@type": "Question",
+            "name": "Is Opendive free?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Opendive is free and open source under GNU GPL v3.0. No account or subscription is required."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I install Opendive with PowerShell?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open PowerShell and run irm https://opendive-ai.vercel.app/install.ps1 | iex. The script downloads the installer, checks its SHA-256 sum, then opens the setup wizard."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which Windows versions are supported?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Opendive supports 64-bit Windows 10 and Windows 11."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I use the voice hotkey?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Double-tap Space is the default hotkey. Choose another key during installation, or change it later in Settings > Voice & Speech."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I stop Opendive?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Press Esc twice. Closing Opendive stops every process it owns."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Opendive collect telemetry?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Opendive has no remote telemetry or analytics. With the default connection, screen and voice requests go to Google Gemini, with rate limits. Adding your own provider changes that connection."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is the download code-signed?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Not yet. Windows SmartScreen may show a warning: choose More info, then Run anyway after verifying the SHA-256 sum against SHA256SUMS.txt."
+            }
+          }
         ]
       }
     ]
@@ -242,19 +360,27 @@
         <p class="section-kicker">Download</p>
         <h2 id="download-title">Ready for Windows.</h2>
       </div>
+      <div class="install-box" id="install">
+        <div class="install-box-head">
+          <span class="install-box-label">Install in PowerShell</span>
+          <button class="copy-btn" type="button" data-copy="irm https://opendive-ai.vercel.app/install.ps1 | iex" aria-label="Copy PowerShell install command">Copy</button>
+        </div>
+        <pre class="install-command"><code id="install-command">irm https://opendive-ai.vercel.app/install.ps1 | iex</code></pre>
+        <p class="install-note">The script downloads <strong>Opendive-2.5.0-Setup.exe</strong>, checks its SHA-256 sum against <strong>SHA256SUMS.txt</strong>, then opens the setup wizard.</p>
+      </div>
       <div class="download-cards">
         <article class="download-card">
           <span class="download-label">Installer</span>
           <h3>Opendive-2.5.0-Setup.exe</h3>
-          <p>Installer size is listed beside the release asset. Start menu and desktop shortcuts. Recommended for most users.</p>
-          <div class="download-meta"><span>Windows 10/11 x64</span><span>GNU GPL v3.0</span></div>
+          <p>117.7 MB. One setup wizard for Windows 10 and 11. Creates Start menu and desktop shortcuts. Recommended for most users.</p>
+          <div class="download-meta"><span>Windows 10/11 x64</span><span>GNU GPL v3.0</span><span>118 MB</span></div>
           <a class="btn btn-block" href="https://github.com/Alshahriar-07/OpenDive/releases/latest/download/Opendive-2.5.0-Setup.exe">Download installer</a>
         </article>
         <article class="download-card">
           <span class="download-label">Portable</span>
           <h3>Opendive-2.5.0-x64.exe</h3>
-          <p>Portable size is listed beside the release asset. Run without installation. Put the executable wherever you keep tools.</p>
-          <div class="download-meta"><span>Windows 10/11 x64</span><span>No shortcuts</span></div>
+          <p>55.1 MB. Run without installation. Put the executable wherever you keep tools.</p>
+          <div class="download-meta"><span>Windows 10/11 x64</span><span>No shortcuts</span><span>55 MB</span></div>
           <a class="btn btn-secondary btn-block" href="https://github.com/Alshahriar-07/OpenDive/releases/latest/download/Opendive-2.5.0-x64.exe">Download portable</a>
         </article>
       </div>
@@ -262,6 +388,10 @@
         <a href="https://github.com/Alshahriar-07/OpenDive/releases/latest">All releases</a>
         <a href="https://github.com/Alshahriar-07/OpenDive/releases/latest/download/SHA256SUMS.txt">SHA-256 checksums</a>
         <a href="release-notes/v2.5.0.md">Release notes</a>
+      </div>
+      <div class="sha-list" aria-label="SHA-256 checksums for v2.5.0">
+        <div class="sha-row"><span>Opendive-2.5.0-Setup.exe</span><code>eb6f655881c7a8b41443d8c40a9a146cad5c35a57fa72c6ee3c7a938e59fe47e</code></div>
+        <div class="sha-row"><span>Opendive-2.5.0-x64.exe</span><code>667fd04b576521c6d6a90a8c24ce41aa14b085ba409cf896138b5bac519570c0</code></div>
       </div>
       <p class="smart-screen">Not code-signed yet: choose <b>More info</b>, then <b>Run anyway</b>.</p>
     </section>
@@ -273,6 +403,7 @@
       </div>
       <div class="faq-list">
         <details open><summary>Is Opendive free?</summary><p>Yes. Opendive is free and open source under GNU GPL v3.0. No account or subscription is required.</p></details>
+        <details><summary>How do I install Opendive with PowerShell?</summary><p>Open PowerShell and run <code>irm https://opendive-ai.vercel.app/install.ps1 | iex</code>. The script downloads the installer, checks its SHA-256 sum, then opens the setup wizard.</p></details>
         <details><summary>Which Windows versions are supported?</summary><p>64-bit Windows 10 and Windows 11. Linux and macOS are not supported by this release.</p></details>
         <details><summary>How do I control the voice hotkey?</summary><p>Double-tap Space is the default. You choose the key during installation, and you can change it in Settings &gt; Voice &amp; Speech.</p></details>
         <details><summary>What does closing Opendive do?</summary><p>Closing Opendive stops every process it owns, including workflows, hotkeys, the Island, the overlay and the desktop engine.</p></details>
@@ -285,12 +416,12 @@
   <footer class="site-footer">
     <div class="footer-grid">
       <div class="footer-brand">
-        <a class="brand" href="./" aria-label="Opendive home"><img src="assets/opendive-logo-cloud.png" width="148" height="34" alt="Opendive"></a>
+        <a class="brand" href="./" aria-label="Opendive home"><img src="assets/opendive-logo-cloud.png" width="148" height="38" alt="Opendive"></a>
         <p>The Windows-first, open-source AI desktop assistant.</p>
       </div>
       <div><h2>Product</h2><a href="#app">The app</a><a href="#safety">Safety</a><a href="#island">Island</a><a href="#download">Download</a></div>
       <div><h2>Project</h2><a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub</a><a href="https://github.com/Alshahriar-07/OpenDive/releases" rel="noopener">Releases</a><a href="https://github.com/Alshahriar-07/OpenDive/issues" rel="noopener">Issues</a></div>
-      <div><h2>Resources</h2><a href="what-leaves-your-computer/">What leaves your computer</a><a href="llms.txt">llms.txt</a><a href="sitemap.xml">Sitemap</a></div>
+      <div><h2>Resources</h2><a href="what-leaves-your-computer/">What leaves your computer</a><a href="install.ps1">install.ps1</a><a href="release-notes/v2.5.0.md">Release notes</a><a href="llms.txt">llms.txt</a><a href="sitemap.xml">Sitemap</a></div>
       <div><h2>Requirements</h2><span>Windows 10 or 11</span><span>64-bit (x64)</span><span>WebView2 Runtime</span><span>Not code-signed yet</span></div>
     </div>
     <div class="footer-bottom">
