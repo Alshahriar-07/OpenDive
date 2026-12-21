@@ -1774,6 +1774,7 @@ details.is-closing > .collapse { grid-template-rows: 0fr; animation: none; }
   object-position: 50% 38%;
 }
 .creator-avatar.is-fallback img { display: none; }
+.creator-avatar:not(.is-fallback) .creator-mark { display: none; }
 .creator-mark {
   display: grid;
   place-items: center;

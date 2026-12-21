@@ -188,7 +188,6 @@
 
 			button.addEventListener('click', function () {
 				var text = button.getAttribute('data-copy') || '';
-				mark(true);
 				if (navigator.clipboard && navigator.clipboard.writeText) {
 					navigator.clipboard.writeText(text).then(function () {
 						mark(true);
