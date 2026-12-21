@@ -20,8 +20,8 @@ classifiers = [
 dependencies = [
   "click==8.5.1",
   "cryptography==51.0.1",
-  "cffi==2.0.0; sys_platform == 'win32'",
-  "pycparser==2.23; sys_platform == 'win32'",
+  "cffi==2.1.1; sys_platform == 'win32'",
+  "pycparser==3.12; sys_platform == 'win32'",
   "starlette==1.10.0",
   "uvicorn==0.57.0",
 
@@ -30,9 +30,9 @@ dependencies = [
   "certifi==2026.11.20",
   "h11==0.16.0",
   "httpcore==1.0.9",
-  "idna==3.20",
+  "idna==3.21",
   "typing-extensions==4.16.0",
-  "websockets==15.0.1",
+  "websockets==17.4",
   # v2.0 local wake word: Vosk keyword spotting with the small English model,
   # and PortAudio capture (sounddevice). Both ship in the Windows brain and the
   # MSI hash lock (scripts/brain-lock-windows.txt).
