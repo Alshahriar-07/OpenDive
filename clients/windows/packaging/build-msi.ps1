@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Build the OpenDive MSI for Windows x64: the client and the bundled brain.
+  Build the Opendive MSI for Windows x64: the client and the bundled brain.
 
 .DESCRIPTION
   1. cargo build --locked --release of opendive-windows.
@@ -15,7 +15,7 @@
      (--require-hashes --no-deps, wheels only, PyPI only, no pip config), then
      the brain built offline from this checkout, by a host Python of the same
      minor version (the embeddable one has no pip).
-  4. WiX Toolset 5 (pinned) builds out\OpenDive-<version>-x64.msi.
+  4. WiX Toolset 5 (pinned) builds out\Opendive-<version>-x64.msi.
 
   It builds a file. It does not sign, upload or publish anything. It prints
   the shipped executables, DLLs and .pyd files that are not signed (the
@@ -33,7 +33,7 @@ param(
   [ValidatePattern('^[0-9a-fA-F]{64}$')] [string] $PythonSha256 = "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38",
   # A full Python of the same major.minor that runs pip (CI: actions/setup-python).
   [string] $HostPython = "python",
-  [string] $Version = "2.2.0",
+  [string] $Version = "2.5.0",
   [string] $WixVersion = "5.0.2"
 )
 
@@ -68,9 +68,15 @@ Copy-Item -LiteralPath (Join-Path $Root "clients\target\release\opendive-windows
 # The windowless desktop launcher: the Start menu entry runs it, and it starts
 # the bundled Python with the desktop app module.
 Copy-Item -LiteralPath (Join-Path $Root "clients\target\release\opendive-desktop.exe") -Destination (Join-Path $Stage "bin")
-# v2.0 cursor skin comes from assets-logo/ (same file the overlay loads in a checkout).
-Copy-Item -LiteralPath (Join-Path $Root "assets-logo\opendive-cursor.cur") -Destination (Join-Path $Stage "assets")
-Copy-Item -LiteralPath (Join-Path $Root "assets\opendive.ico") -Destination (Join-Path $Stage "assets")
+# v2.5: every icon, logo and the cursor skin comes from assets/ only.
+$StageAssets = Join-Path $Stage "assets"
+Copy-Item -LiteralPath (Join-Path $Root "assets\opendive-cursor.cur") -Destination $StageAssets
+Copy-Item -LiteralPath (Join-Path $Root "assets\opendive.ico") -Destination $StageAssets
+Copy-Item -LiteralPath (Join-Path $Root "assets\opendive-mark-cloud.png") -Destination $StageAssets
+Copy-Item -LiteralPath (Join-Path $Root "assets\opendive-logo-cloud.png") -Destination $StageAssets
+Copy-Item -LiteralPath (Join-Path $Root "assets\opendive-logo-dark.png") -Destination $StageAssets
+Copy-Item -LiteralPath (Join-Path $Root "assets\opendive-icon.png") -Destination $StageAssets
+Copy-Item -LiteralPath (Join-Path $Root "assets\icons") -Destination (Join-Path $StageAssets "icons") -Recurse
 & $HostPython -I (Join-Path $Root "scripts\ci\check_msi.py") imports (Join-Path $Stage "bin\opendive-windows.exe")
 if ($LASTEXITCODE -ne 0) { throw "the client needs a Visual C++ runtime DLL (see above)" }
 & $HostPython -I (Join-Path $Root "scripts\ci\check_msi.py") imports (Join-Path $Stage "bin\opendive-desktop.exe")
@@ -332,7 +338,7 @@ if (Test-Path -LiteralPath $Payload) { Remove-Item -LiteralPath $Payload -Force 
 $PayloadCheck = [System.IO.Compression.ZipFile]::OpenRead($Payload)
 try {
   $PayloadNames = @($PayloadCheck.Entries | ForEach-Object { $_.FullName.Replace('/', '\') })
-  foreach ($RequiredEntry in @("bin\opendive-desktop.exe", "bin\opendive-windows.exe", "brain\python\python.exe", "assets\opendive.ico")) {
+  foreach ($RequiredEntry in @("bin\opendive-desktop.exe", "bin\opendive-windows.exe", "brain\python\python.exe", "assets\opendive.ico", "assets\opendive-cursor.cur", "assets\opendive-mark-cloud.png", "assets\icons\live.svg")) {
     if (-not ($PayloadNames -icontains $RequiredEntry)) { throw "the staged payload is missing $RequiredEntry" }
   }
 } finally {
@@ -368,6 +374,12 @@ try {
   $Stream.Close()
 }
 
+# Never ship secrets or a .env file: the build must not package one.
+$EnvLeaks = @(Get-ChildItem -LiteralPath $Stage -Recurse -Force -File | Where-Object { $_.Name -eq ".env" -or $_.Name -like ".env.*" })
+if ($EnvLeaks.Count -gt 0) {
+  throw "a .env file was staged for packaging: $($EnvLeaks[0].FullName)"
+}
+
 $Hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Msi).Hash
 $ExeHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Exe).Hash
 $PortableHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $Portable).Hash
@@ -375,45 +387,70 @@ Write-Host "built $Msi"
 Write-Host "sha256 $Hash"
 $ShortVersion = $Version -replace '^(\d+\.\d+)\..*$', '$1'
 $ReleaseDir = Join-Path $Root "release\v$ShortVersion"
-$InstallerDir = Join-Path $ReleaseDir "Installer"
-$PortableDir = Join-Path $ReleaseDir "x64"
-New-Item -ItemType Directory -Force -Path $InstallerDir, $PortableDir | Out-Null
-$ReleaseExe = Join-Path $InstallerDir "OpenDrive-Setup.exe"
-$ReleasePortable = Join-Path $PortableDir "OpenDrive.exe"
-foreach ($Old in @(
-  (Join-Path $ReleaseDir "Opendive-v$ShortVersion-Installer.exe"),
-  (Join-Path $ReleaseDir "Opendive-v$ShortVersion-x64.exe"),
-  (Join-Path $ReleaseDir "Opendive-v$ShortVersion-Installer-build-checked.exe"),
+New-Item -ItemType Directory -Force -Path $ReleaseDir | Out-Null
+# v2.5 release layout: one flat folder with the installer exe, the x64 exe,
+# SHA256SUMS.txt and RELEASE_NOTES.md. Remove stale copies from older layouts.
+$Stale = @(
+  (Join-Path $ReleaseDir "Installer"),
+  (Join-Path $ReleaseDir "x64"),
+  (Join-Path $ReleaseDir "OpenDrive-Setup.exe"),
+  (Join-Path $ReleaseDir "OpenDrive.exe"),
   (Join-Path $ReleaseDir "SHA256SUMS.txt"),
-  (Join-Path $ReleaseDir "RELEASE_INFO.md"),
-  (Join-Path $ReleaseDir "RELEASE_NOTES.md")
-)) { if (Test-Path -LiteralPath $Old) { Remove-Item -LiteralPath $Old -Force } }
-Copy-Item -LiteralPath $Exe -Destination $ReleaseExe -Force
+  (Join-Path $ReleaseDir "RELEASE_NOTES.md"),
+  (Join-Path $ReleaseDir "RELEASE_INFO.md")
+)
+foreach ($Old in $Stale) { if (Test-Path -LiteralPath $Old) { Remove-Item -LiteralPath $Old -Recurse -Force } }
+Get-ChildItem -LiteralPath $ReleaseDir -File -Filter "Opendive-$Version-*.exe" -ErrorAction SilentlyContinue | Remove-Item -Force
+$ReleaseSetup = Join-Path $ReleaseDir "Opendive-$Version-Setup.exe"
+$ReleasePortable = Join-Path $ReleaseDir "Opendive-$Version-x64.exe"
+Copy-Item -LiteralPath $Exe -Destination $ReleaseSetup -Force
 Copy-Item -LiteralPath $Portable -Destination $ReleasePortable -Force
-foreach ($License in @((Join-Path $Root "LICENSE"), (Join-Path $Root "THIRD_PARTY_NOTICES.md"))) {
-  if (Test-Path -LiteralPath $License) {
-    Copy-Item -LiteralPath $License -Destination $InstallerDir -Force
-    Copy-Item -LiteralPath $License -Destination $PortableDir -Force
-  }
+foreach ($Extra in @((Join-Path $Root "LICENSE"), (Join-Path $Root "THIRD_PARTY_NOTICES.md"))) {
+  if (Test-Path -LiteralPath $Extra) { Copy-Item -LiteralPath $Extra -Destination $ReleaseDir -Force }
 }
-$Sums = Get-FileHash -Algorithm SHA256 -LiteralPath $ReleaseExe, $ReleasePortable
-[IO.File]::WriteAllText((Join-Path $ReleaseDir "SHA256SUMS.txt"), (@($Sums | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($_.Path))" }) -join "`r`n") + "`r`n", [Text.Encoding]::ASCII)
-@"
-# OpenDrive v$Version Windows x64 release
+$ReleaseDate = [DateTime]::UtcNow.ToString('yyyy-MM-dd')
+$Notes = @"
+# Opendive v$Version (Windows x64)
 
-Release date: $([DateTime]::UtcNow.ToString('yyyy-MM-dd'))
+Release date: $ReleaseDate
 
 ## Artifacts
 
-- Installer/OpenDrive-Setup.exe — self-contained WPF setup wizard with an embedded, validated application payload.
-- x64/OpenDrive.exe — portable x64 application with the application payload appended to the executable.
+- Opendive-$Version-Setup.exe: self-contained WPF setup wizard with an embedded, validated application payload.
+- Opendive-$Version-x64.exe: portable x64 application with the application payload appended to the executable.
+- SHA256SUMS.txt: SHA-256 hashes for every file in this folder (except itself).
+- LICENSE, THIRD_PARTY_NOTICES.md: license and third-party notices.
 
-Both artifacts are unsigned. No artifacts are uploaded or published by this build script.
-"@ | Set-Content -LiteralPath (Join-Path $ReleaseDir "RELEASE_NOTES.md") -Encoding ascii
+Both executables are unsigned. This build script does not upload or publish them.
+
+## What changed in 2.5.0
+
+- New UI system: flat Linear-style dark surfaces with the four brand colours (Black, Graphite, Cloud, Blue) and exported design tokens. Live, Workflows and Settings use the new artboard layouts, and the Island and cursor bar are restyled to match.
+- Island: a single flat black capsule (136x36 idle, 176x36 listening, 372x72 working, 372x118 controls, 372x135 confirmation) with spring morphs, blur cross-fades, a self-drawing check mark and a pop entrance.
+- Cursor bar: Black capsule with a Cloud ring, Blue bars/dot/caret, about 120 ms follow, 18 px offset, edge flipping, and listening/transcribing/thinking/acting states.
+- Quit stops everything: Island quit, window close and uninstall stop every thread, child process, hotkey hook, overlay and audio stream. Child processes use a Windows Job Object with kill-on-close. There is no tray and no hidden background process.
+- Launch shows only the Island. The main window opens from the Island or Start menu. With no API configured, the main window opens on AI Providers setup.
+- Voice hotkey: double-tap Space by default. The hotkey is chosen in the installer and can be changed in Settings > Voice & Speech. "Ignore in text fields" is on by default.
+- Default Gemini connection: the default key is read only in the main process from .env (DEFAULT_APP_API_KEY) through the gateway module. The UI shows only "Connected - Opendive default connection"; the key is never sent to the UI, logs, crash reports, release artifacts or this installer. A user key takes priority.
+
+## Security trade-off: default Gemini connection
+
+The release binaries contain a gateway that can read the operator's default Gemini key from an `.env` file next to the app or from the build environment when the app is packaged that way. If a build embeds a default key, anyone who obtains that build can extract and use it; a client-side key is never secret from a determined user. The build script refuses to package a `.env` file, but if you distribute binaries with a compiled-in default key, treat that key as public and budget for its quota/abuse. For a fully private setup, leave the default key out and let each user save their own key in Settings > AI Providers.
+
+## Known limitations
+
+- The executables are unsigned; Smart App Control may warn about them.
+- Island and cursor bar animations are drawn per frame with Pillow; very slow machines may drop frames.
+- macOS and Linux clients are not part of this Windows release folder.
+- The default Gemini connection depends on network access to Google Gemini; failures show a friendly error and an offer to save a personal key.
+"@
+[IO.File]::WriteAllText((Join-Path $ReleaseDir "RELEASE_NOTES.md"), $Notes, (New-Object System.Text.UTF8Encoding($false)))
+$Hashed = @(Get-ChildItem -LiteralPath $ReleaseDir -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" } | Sort-Object Name)
+$Lines = @($Hashed | ForEach-Object { $h = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant(); "$h  $($_.Name)" })
+[IO.File]::WriteAllText((Join-Path $ReleaseDir "SHA256SUMS.txt"), ($Lines -join "`n") + "`n", [Text.Encoding]::ASCII)
 Write-Host "built $Exe"
 Write-Host "sha256 $ExeHash"
 Write-Host "built $Portable"
 Write-Host "sha256 $PortableHash"
-Write-Host "copied $ReleaseExe"
-Write-Host "copied $ReleasePortable"
-Write-Host "Not signed and not published. Install for a test with: `"$ReleaseExe`""
+Write-Host "release folder: $ReleaseDir"
+Write-Host "Not signed and not published. Install for a test with: `"$ReleaseSetup`""

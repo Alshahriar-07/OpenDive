@@ -37,11 +37,12 @@ from ..act.quartz import DryRunBackend
 from ..capture.displays import cursor_position, list_displays
 from ..capture.gate import ChangeGate, downscale, encode_jpeg
 from ..commands import Command, Rejected, describe_command, parse_line
-from ..config import split_spec
 from ..draw import ALL_DRAW_VERBS
 from ..safety.killswitch import KillSwitch
 from ..types import DisplayGeometry, Frame
 from . import providers, winutil
+from .gateway import Gateway
+from .jobobject import JobObject
 from .paths import app_dir, local_dir
 from .settings import SettingsStore
 from .secrets import SecretStore
@@ -144,6 +145,8 @@ class Engine:
         self.secrets = secret_store or SecretStore()
         self.publish: Callable[[dict[str, Any]], None] = lambda event: None
         self.audio_publish: Callable[[bytes], None] | None = None
+        # v2.5 default connection gateway: the only reader of DEFAULT_APP_API_KEY.
+        self.gateway = Gateway(self.secrets)
         self.overlay = None  # set by the app (Overlay instance)
         self.raise_window: Callable[[], None] = lambda: None
         self.on_settings_changed: Callable[[], None] = lambda: None
@@ -154,6 +157,7 @@ class Engine:
         self._stopping = False
         # Brain process
         self._proc: subprocess.Popen | None = None
+        self._job: JobObject | None = None
         self._port: int | None = None
         self._token: str = ""
         self._brain_log: list[str] = []
@@ -235,6 +239,8 @@ class Engine:
             loop.call_soon_threadsafe(loop.stop)
         if self._thread:
             self._thread.join(timeout=6.0)
+        # Guarantee the brain and its children are gone even if the loop was slow.
+        self._kill_proc()
 
     def _submit(self, coro) -> "asyncio.Future | None":
         loop = self.loop
@@ -260,6 +266,7 @@ class Engine:
             "brain_log": list(self._brain_log[-80:]),
             "capture_note": self._capture_note,
             "queue": self._queue_size,
+            "connection": self.gateway.status(self.settings, self.active_provider, self._connected),
         }
 
     def add_listener(self, fn: Callable[[str, dict[str, Any]], None]) -> None:
@@ -279,13 +286,22 @@ class Engine:
                 pass
 
     def _emit_error(self, text: str, code: str = "error") -> None:
+        text = self.gateway.redact(text)
         self._last_error = text
-        self._emit("error", code=code, message=text)
+        friendly = None
+        if code in ("connection", "missing_key", "brain", "live"):
+            friendly = self.gateway.note_error("connection" if code == "connection" else code, text,
+                                               self.settings, self.active_provider)
+        data: dict[str, Any] = {"code": code, "message": text}
+        if friendly:
+            data["default_connection"] = friendly
+        self._emit("error", **data)
 
     def _emit_mic(self) -> None:
         self._emit("mic", **self.mic.snapshot())
 
     def _log(self, line: str) -> None:
+        line = self.gateway.redact(line)
         with self._brain_log_lock:
             self._brain_log.append(line)
             if len(self._brain_log) > 400:
@@ -348,6 +364,11 @@ class Engine:
                 env["OPENAI_ORG_ID"] = str(active["org"])
             if active.get("project"):
                 env["OPENAI_PROJECT_ID"] = str(active["project"])
+        # v2.5 default connection: the gateway injects the app key only when
+        # the user has no key of their own and Gemini is the active provider.
+        env.update(self.gateway.brain_env(s, self.active_provider))
+        if self.gateway.mode(s, self.active_provider) == "default":
+            env["OPENDIVE_PROVIDER"] = f"gemini:{self.gateway.model()}"
         env["OPENDIVE_OWNER_TOKEN"] = self._token
         env["OPENDIVE_EXIT_WITH_APP"] = "1"
         _ = vendor
@@ -374,6 +395,11 @@ class Engine:
                 raise RuntimeError(f"Cannot start the brain process: {exc}") from None
             self._proc = proc
             self._port = port
+            job = JobObject()
+            if job.assign(proc):
+                self._job = job
+            else:
+                job.close()
             self._log(f"brain process started (pid {proc.pid}) on port {port}")
             threading.Thread(target=self._read_brain, args=(proc,), daemon=True, name="opendive-brain-log").start()
             deadline = time.monotonic() + 60.0
@@ -431,6 +457,9 @@ class Engine:
                 proc.kill()
             except Exception:
                 pass
+        job, self._job = self._job, None
+        if job is not None:
+            job.close()  # kill-on-close: any process the brain started goes too
 
     # ------------------------------------------------------------ WS session
     async def _connect(self) -> None:
@@ -490,6 +519,7 @@ class Engine:
             self._status = "connected"
             self._label = "Listening"
             self._last_error = None
+            self.gateway.note_ok(self.settings, self.active_provider)
             self._emit(
                 "connection", status="connected", session=self._session, mode=mode,
                 provider=data.get("provider"), decider=data.get("decider"), stt=data.get("stt"),
@@ -626,7 +656,6 @@ class Engine:
         import mss
 
         gate = ChangeGate(1.5, 1.0)
-        last_preview = 0.0
         sct = mss.mss()
         try:
             self._capture_loop_body(sct, gate)
@@ -739,8 +768,9 @@ class Engine:
             if not self._stopping and not self._expect_close:
                 self._connected = False
                 self._status = "error"
-                text = f"Lost the brain connection: {exc}"
+                text = self.gateway.redact(f"Lost the brain connection: {exc}")
                 self._last_error = text
+                self.gateway.note_error("connection", text, self.settings, self.active_provider)
                 self._emit("connection", status="error", error=text)
                 self.mic.on_connection("error")
                 self._emit_mic()
@@ -797,7 +827,7 @@ class Engine:
             self._emit("tasks", tasks=[self._tasks[k] for k in self._tasks])
         elif kind == "error":
             code = str(d.get("code") or "error")
-            message = str(d.get("message") or "")
+            message = self.gateway.redact(str(d.get("message") or ""))
             if code == "missing_key" or message.startswith("No key for"):
                 message = "No API key is saved for this provider. Add it in Settings → AI Providers."
             self._emit_error(message, code=code)

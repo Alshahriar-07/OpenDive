@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/opendive-logo-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="assets/opendive-logo-light.png">
-    <img src="assets/opendive-logo-light.png" alt="OpenDive" width="320">
+    <img src="assets/opendive-logo-light.png" alt="Opendive" width="320">
   </picture>
 </h1>
 
@@ -14,7 +14,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Platform: Windows 10/11 x64">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge" alt="License: GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/version-2.2.0-7C3AED?style=for-the-badge" alt="Version 2.2.0">
+  <img src="https://img.shields.io/badge/version-2.5.0-2563EB?style=for-the-badge" alt="Version 2.5.0">
   <img src="https://img.shields.io/badge/telemetry-none-2EA44F?style=for-the-badge" alt="No telemetry">
 </p>
 
@@ -29,7 +29,7 @@
 
 ---
 
-OpenDive is a Windows-first, model-agnostic desktop agent. It pairs a native Windows app (shown as `Opendive` in the Start menu and window title) with a local Python brain. The app sees your screen, takes voice or text instructions, runs every task through a safety gate, and only moves the real mouse and keyboard **after you grant Drive permission**. Use a hosted provider, or keep the model entirely on your own PC.
+Opendive is a Windows-first, model-agnostic desktop agent. It pairs a native Windows app (shown as `Opendive` in the Start menu and window title) with a local Python brain. The app sees your screen, takes voice or text instructions, runs every task through a safety gate, and only moves the real mouse and keyboard **after you grant Drive permission**. Use a hosted provider, or keep the model entirely on your own PC.
 
 ## Table of contents
 
@@ -63,11 +63,11 @@ OpenDive is a Windows-first, model-agnostic desktop agent. It pairs a native Win
 
 | | |
 |---|---|
-| **Supported target** | Windows 10/11 **x64** (v2.2.0 installers are x64 builds) |
+| **Supported target** | Windows 10/11 **x64** (v2.5.0 installers are x64 builds) |
 | **Runtime** | WebView2 for the native window (included in Windows 11). If pywebview can't start, the app falls back to Edge app mode. |
 | **For end users** | No Python needed. Everything is bundled. |
 | **macOS / Linux** | No release is provided. Don't assume they work. |
-| **Version** | **v2.2.0** (19 December 2026). Artifacts are in [`release/v2.2/`](release/v2.2/) with `SHA256SUMS.txt` and `RELEASE_NOTES.md`. |
+| **Version** | **v2.5.0** (21 December 2026). Artifacts are in [`release/v2.5/`](release/v2.5/) with `SHA256SUMS.txt` and `RELEASE_NOTES.md`. |
 
 ## What's new in v2.0
 
@@ -323,19 +323,20 @@ py -3.12 -m venv .venv
 
 The desktop command starts the bundled local UI server, window, overlay, Dynamic Island, workflow scheduler and island.
 
-### Package the v2.2.0 release
+### Package the v2.5.0 release
 
-**Requirements:** Windows 10/11 x64 with WebView2, Rust toolchain with the `x86_64-pc-windows-gnu` target, a host Python 3.13 x64 matching the bundled embeddable runtime, .NET 8 SDK (WiX 5 and the WPF setup wizard), and network access during the build. Full details are in [`release/windows/BUILD-v1.1.md`](release/windows/BUILD-v1.1.md) and [`release/v2.2/RELEASE_NOTES.md`](release/v2.2/RELEASE_NOTES.md).
+**Requirements:** Windows 10/11 x64 with WebView2, Rust toolchain with the `x86_64-pc-windows-gnu` target, a host Python 3.13 x64 matching the bundled embeddable runtime, .NET 8 SDK (WiX 5 and the WPF setup wizard), and network access during the build. Full details are in [`release/windows/BUILD-v1.1.md`](release/windows/BUILD-v1.1.md) and [`release/v2.5/RELEASE_NOTES.md`](release/v2.5/RELEASE_NOTES.md).
 
 Build the MSI, the payload setup wizard, the fallback WiX bundle and the portable executable from the repository root:
 
 ```powershell
 $env:PATH = "$HOME\.cargo\bin;$env:PATH"
 powershell -NoProfile -ExecutionPolicy Bypass -File clients\windows\packaging\build-msi.ps1 `
-  -HostPython "C:\Path\To\Python313\python.exe" -Version 2.2.0
+  -HostPython "C:\Path\To\Python313\python.exe" -Version 2.5.0
 ```
 
-Outputs are copied to `release\v2.2\Installer\OpenDrive-Setup.exe` and `release\v2.2\x64\OpenDrive.exe`, with their required license and third-party notice files. The build script does not sign, upload or publish anything.
+Outputs are copied to `release\v2.5\Opendive-2.5.0-Setup.exe` and `release\v2.5\Opendive-2.5.0-x64.exe`, with `SHA256SUMS.txt`, `RELEASE_NOTES.md`, the license and third-party notice files. The build script does not sign, upload or publish anything.
+2.5\Opendive-2.5.0-Setup.exe` and `release2.5\Opendive-2.5.0-x64.exe`, with `SHA256SUMS.txt`, `RELEASE_NOTES.md`, the license and third-party notice files. The build script does not sign, upload or publish anything.
 
 ## Known limitations
 

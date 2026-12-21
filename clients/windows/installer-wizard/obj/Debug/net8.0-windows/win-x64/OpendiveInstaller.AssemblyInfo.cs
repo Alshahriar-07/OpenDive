@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyDescriptionAttribute("Opendive setup wizard")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("2.2.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("2.2.0+312a9e7ae57dd26b5d9681d70064eda24e9d6c07")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("2.2.0+dbb2dc191b9edf77be6c45eb45566cc56842509b")]
 [assembly: System.Reflection.AssemblyProductAttribute("Opendive")]
 [assembly: System.Reflection.AssemblyTitleAttribute("OpendiveInstaller")]
 [assembly: System.Reflection.AssemblyVersionAttribute("2.2.0.0")]

@@ -5,8 +5,6 @@ connect, the Rust clients, a remote client) can only make them stricter."""
 
 import asyncio
 import json
-import sys
-from pathlib import Path
 
 import pytest
 from websockets.exceptions import ConnectionClosed

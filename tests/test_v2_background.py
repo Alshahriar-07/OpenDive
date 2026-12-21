@@ -1,9 +1,13 @@
-"""v2.0 background assistant: hide, pause, disable AI, exit and wake-word handoff."""
+"""v2.5: no tray and no hidden background residency; exit stops the wake service."""
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from opendive.desktop.background import BackgroundAssistant
-from opendive.desktop.tray import Tray, action_for_id, menu_items
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src" / "opendive"
 
 
 class FakeWake:
@@ -41,38 +45,30 @@ def make(**kw):
     return bg, wake, log
 
 
-def test_hide_window_keeps_background_running():
+def test_app_has_no_tray_and_no_hidden_start():
+    app = (SRC / "desktop" / "app.py").read_text(encoding="utf-8")
+    assert "pystray" not in app
+    assert "from .tray" not in app and "import tray" not in app
+    assert "_start_hidden" not in app
+    assert "hidden=not self._show_main_on_start" in app
+    # Tray menu actions from v2.0 are no longer part of the UI.
+    for name in ("index.html", "app.js", "style.css"):
+        text = (SRC / "desktop" / "web" / name).read_text(encoding="utf-8")
+        assert "Hide Window" not in text and "Pause Assistant" not in text
+    # Only the background.py / tray.py modules themselves remain for compatibility.
+    for path in (SRC / "desktop").glob("*.py"):
+        if path.name in ("background.py", "tray.py"):
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        assert "pystray" not in text, path.name
+        assert "from .tray" not in text and "import tray" not in text, path.name
+
+
+def test_explicit_exit_stops_wake_word_and_service():
     bg, wake, log = make()
-    assert bg.handle_tray("hide") == "hidden"
-    assert log == ["hide"]
-    assert not wake.stopped
-
-
-def test_pause_stops_task_ends_live_but_keeps_wake_word():
-    bg, wake, log = make()
-    bg.handle_tray("pause")
-    assert bg.paused is True
-    assert "stop" in log and ("live", False) in log
-    assert not wake.stopped and wake.paused is False
-
-
-def test_disable_ai_ends_live_and_keeps_wake_word():
-    bg, wake, log = make()
-    bg.handle_tray("disable_ai")
-    assert bg.ai_enabled is False
-    assert ("live", False) in log
-    assert not wake.stopped
-
-
-def test_wake_word_works_when_window_hidden_paused_or_ai_disabled():
-    for setup in ("hide", "pause", "disable_ai"):
-        bg, wake, log = make()
-        bg.handle_tray(setup)
-        log.clear()
-        bg.wake_detected("open dive", 1.0)
-        assert "show" in log, setup
-        assert ("wake", "open dive", 1.0) in log, setup
-        assert bg.paused is False and bg.ai_enabled is True, setup
+    assert bg.handle_tray("exit") == "exited"
+    assert wake.stopped is True
+    assert "exit" in log
 
 
 def test_live_takes_mic_and_releases_it_when_it_ends():
@@ -90,32 +86,3 @@ def test_wake_word_stays_paused_when_disabled():
     bg.on_live_state(True)
     bg.on_live_state(False)
     assert wake.paused is True  # never resumed while disabled
-
-
-def test_explicit_exit_stops_wake_word_and_service():
-    bg, wake, log = make()
-    assert bg.handle_tray("exit") == "exited"
-    assert wake.stopped is True
-    assert "exit" in log
-
-
-def test_tray_menu_has_distinct_actions():
-    actions = [a for a, _ in menu_items()]
-    for needed in ("show", "hide", "pause", "disable_ai", "exit"):
-        assert needed in actions
-    labels = dict(menu_items())
-    assert labels["hide"] == "Hide Window"
-    assert labels["pause"] == "Pause Assistant"
-    assert labels["disable_ai"] == "Disable AI Session"
-    assert labels["exit"] == "Exit Opendive"
-
-
-def test_tray_dispatch_routes_and_rejects_unknown():
-    got = []
-    tray = Tray(got.append)
-    from opendive.desktop.tray import _ID_ACTIONS
-
-    assert action_for_id(_ID_ACTIONS["exit"]) == "exit"
-    assert tray.dispatch("exit") is True
-    assert tray.dispatch("nonsense") is False
-    assert got == ["exit"]

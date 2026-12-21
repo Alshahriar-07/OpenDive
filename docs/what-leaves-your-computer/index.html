@@ -1,215 +1,78 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>What leaves your computer with Opendive: screen frames, audio, text</title>
-<meta name="description" content="What Opendive v1.1.0 sends to each configured model role, where API keys and data are stored on Windows, what Private mode limits, and how to run with local models.">
-<link rel="canonical" href="https://opendive-ai.vercel.app/what-leaves-your-computer/">
-<meta name="robots" content="index, follow">
-<meta name="color-scheme" content="dark">
-<meta property="og:type" content="article">
-<meta property="og:site_name" content="OpenDive">
-<meta property="og:title" content="What leaves your computer with Opendive">
-<meta property="og:description" content="Screen frames, audio, task text and optional providers: exact per-role data flows and Windows local storage for Opendive v1.1.0.">
-<meta property="og:url" content="https://opendive-ai.vercel.app/what-leaves-your-computer/">
-<meta property="og:image" content="https://opendive-ai.vercel.app/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Opendive — your open-source AI desktop assistant for Windows">
-<meta property="article:modified_time" content="2026-12-18">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="What leaves your computer with Opendive">
-<meta name="twitter:description" content="Screen frames, audio, task text and optional providers: exact per-role data flows and Windows local storage for Opendive v1.1.0.">
-<meta name="twitter:image" content="https://opendive-ai.vercel.app/og.png">
-<meta name="twitter:image:alt" content="Opendive — your open-source AI desktop assistant for Windows">
-<link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="preload" href="../assets/fonts/geist-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Article",
-      "headline": "What leaves your computer with Opendive",
-      "description": "What Opendive v1.1.0 sends to each model role, and what stays local on Windows.",
-      "url": "https://opendive-ai.vercel.app/what-leaves-your-computer/",
-      "datePublished": "2026-12-17",
-      "dateModified": "2026-12-18",
-      "image": "https://opendive-ai.vercel.app/og.png",
-      "publisher": { "@type": "Organization", "name": "OpenDive", "url": "https://opendive-ai.vercel.app/" }
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        { "@type": "Question", "name": "Does Opendive have telemetry?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. No remote telemetry or analytics is built in. Chat, workflows, settings and the local action log stay locally under %APPDATA%\\Opendive." } },
-        { "@type": "Question", "name": "Can Opendive run with nothing leaving my PC?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes, if you use a local model on loopback, keep the offline local decision model and safety checker, leave speech-to-text Off and Live off, and type requests." } },
-        { "@type": "Question", "name": "Where are API keys stored?",
-          "acceptedAnswer": { "@type": "Answer", "text": "The desktop app encrypts API keys with Windows DPAPI and stores them in %APPDATA%\\Opendive\\secrets.dat, bound to the current Windows user. Only the brain child process receives the keys it needs in its environment." } },
-        { "@type": "Question", "name": "Does Private mode hide password fields?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Private mode limits the Python desktop engine to one selected app window region, but it does not mask password pixels in the captured image. The headless Rust Windows client reads UI Automation only for its bound target and excludes secure fields." } }
-      ]
-    }
-  ]
-}
-</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>What leaves your computer — Opendive</title>
+  <meta name="description" content="Screen, voice and task data in Opendive v2.5.0, with the default Gemini connection and user-added providers.">
+  <link rel="canonical" href="https://opendive-ai.vercel.app/what-leaves-your-computer/">
+  <meta name="robots" content="index, follow">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="What leaves your computer — Opendive">
+  <meta property="og:description" content="Screen, voice and task data in Opendive v2.5.0.">
+  <meta property="og:url" content="https://opendive-ai.vercel.app/what-leaves-your-computer/">
+  <meta property="og:image" content="https://opendive-ai.vercel.app/og.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/geist-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
 </head>
-<body class="page-article">
-<a class="skip-link" href="#main">Skip to content</a>
-
-<header class="site-header" data-header>
-  <div class="bar">
-    <a class="brand" href="../" aria-label="Opendive home"><img src="../assets/opendive-icon-128.png" alt="" width="32" height="32"><span>Opendive</span></a>
-    <nav class="nav" aria-label="Primary"><a href="../#demo">Demo</a><a href="../#screenshots">Screens</a><a href="../#features">Features</a><a href="../#download">Download</a><a href="../#faq">FAQ</a></nav>
-    <div class="bar-actions">
-      <a class="gh" href="https://github.com/Alshahriar-07/OpenDive" rel="noopener" aria-label="Opendive on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .6a11.4 11.4 0 0 0-3.6 22.2c.57.1.78-.25.78-.55v-2.1c-3.17.69-3.84-1.34-3.84-1.34-.52-1.31-1.26-1.66-1.26-1.66-1.03-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.74 2.66 1.24 3.31.95.1-.73.4-1.24.72-1.52-2.53-.29-5.2-1.27-5.2-5.64 0-1.25.45-2.27 1.17-3.07-.12-.29-.51-1.45.11-3.02 0 0 .96-.31 3.14 1.17a10.9 10.9 0 0 1 5.72 0c2.18-1.48 3.14-1.17 3.14-1.17.62 1.57.23 2.73.11 3.02.73.8 1.17 1.82 1.17 3.07 0 4.38-2.67 5.35-5.22 5.63.41.36.78 1.06.78 2.14v3.05c0 .3.2.66.79.55A11.4 11.4 0 0 0 12 .6Z"/></svg><span>GitHub</span></a>
-      <a class="btn btn-sm" href="../#download">Download</a>
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu" data-menu-toggle><span></span><span></span></button>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="/" aria-label="Opendive home"><img src="/assets/opendive-icon-128.png" width="28" height="28" alt=""><span>Opendive</span></a>
+      <nav class="nav-links" aria-label="Primary"><a href="/#app">The app</a><a href="/#safety">Safety</a><a href="/#island">Island</a><a href="/#faq">FAQ</a><a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub</a></nav>
+      <a class="btn btn-small nav-download" href="/#download">Download</a>
     </div>
-  </div>
-  <div class="mobile-nav" id="mobile-nav">
-    <nav aria-label="Mobile"><a class="m-link" href="../#demo">Demo</a><a class="m-link" href="../#screenshots">Screens</a><a class="m-link" href="../#features">Features</a><a class="m-link" href="../#download">Download</a><a class="m-link" href="../#faq">FAQ</a><div class="cta-row"><a class="btn" href="../#download">Download for Windows</a></div></nav>
-  </div>
-</header>
+  </header>
 
-<main id="main">
-<article class="wrap article">
-  <h1>What leaves your computer</h1>
-  <p class="dateline">Updated 18 December 2026. Verified against the Opendive v1.1.0 Windows build.</p>
+  <main id="main" class="privacy-page">
+    <article>
+      <p class="section-kicker">Privacy</p>
+      <h1>What leaves your computer</h1>
+      <p class="privacy-lede">Opendive sends data only to the model provider configured for the request. It sends no telemetry or analytics to its authors.</p>
 
-  <div class="verdict">
-    <strong>Nothing goes to Opendive's authors. No telemetry.</strong>
-    <p>Data goes only to the model providers you configure for each role. With a local planner, the offline decision model and typed requests, nothing leaves your PC. The default provider is OpenRouter with model <code>anthropic/claude-haiku-5.5</code>; change it in Settings → AI Providers.</p>
-  </div>
+      <section>
+        <h2>Default connection</h2>
+        <p>With the default connection, screen and voice requests go to Google Gemini, with rate limits. Adding your own provider changes that connection. A hosted provider can receive screen frames, task text, speech, or output when those features are active.</p>
+      </section>
 
-  <h2>Kinds of data and their defaults</h2>
+      <section>
+        <h2>What stays on the PC</h2>
+        <ul>
+          <li>Chat, workflows, settings and the local action log stay under <code>%APPDATA%\Opendive</code>.</li>
+          <li>API keys are encrypted with Windows DPAPI and are not displayed in the interface or written to normal app logs.</li>
+          <li>Closing Opendive stops every process it owns.</li>
+        </ul>
+      </section>
 
-  <h3>Screen frames</h3>
-  <p>The desktop app captures JPEG screen frames with Python capture, downscaled to a long edge of at most 1280 px by default and quality 70, at up to 4 frames per second while active (and at least slower idle updates). By default it captures the selected display. <b>Private mode</b> (Settings → Screen Capture) limits the desktop engine to one selected app window region, and Drive refuses to act when that app is not in front.</p>
-  <p>Frames go to the planner provider you chose, and to the Live voice provider while Live is active. They are needed for the model to see the screen. The headless Rust client <code>opendive-windows</code> captures with Windows.Graphics.Capture and can bind to one target app with <code>--private</code>.</p>
+      <section>
+        <h2>Screen and voice</h2>
+        <p>Screen frames are sent only while a task needs screen awareness. The microphone is used only when voice mode or the voice hotkey is active. Type a request or use a local model when you want to keep supported data on the PC.</p>
+      </section>
 
-  <h3>Task text and conversation context</h3>
-  <p>The task you type or speak, replies, screen frames and the conversation context the planner needs are sent to your configured planner provider. The safety checker and decision model receive only the bounded input for their role; by default both use the offline <code>local</code> heuristic, which sends nothing.</p>
+      <section>
+        <h2>Local providers</h2>
+        <p>Ollama, LM Studio, vLLM and OpenAI-compatible endpoints can keep requests on a local endpoint. A loopback endpoint such as <code>127.0.0.1</code> keeps supported traffic on the computer.</p>
+      </section>
 
-  <h3>Audio and speech</h3>
-  <p>Push-to-talk opens the microphone only while you hold the talk shortcut (default <code>Ctrl+Alt+Q</code>) or press Talk. In v1.1.0 the default speech-to-text setting is <b>Off</b>, so audio is not sent for transcription unless you configure a speech provider. Available choices include OpenAI, Gemini, DeepSeek, Groq and a local OpenAI-compatible Whisper server. A transcription provider receives the recorded clip.</p>
-  <p><b>Live voice</b> is optional and off unless you start it. Its default choice is Gemini Live, with OpenAI Realtime and Qwen Omni also listed. While Live runs, audio and screen frames go to that provider. Spoken replies are off by default; when enabled they use Windows speech voices locally.</p>
+      <section>
+        <h2>Password fields</h2>
+        <p>Avoid exposing passwords or sensitive fields to hosted providers. Captured pixels are screen images, not a redacted document; use a local provider or remove the sensitive window before starting a task.</p>
+      </section>
+    </article>
+  </main>
 
-  <h3>Accessibility text</h3>
-  <p>The Python desktop engine does not read Windows UI Automation trees; it uses captured screen pixels and pointer/keyboard input. The headless Rust Windows client reads UI Automation only for its bound target app, excludes secure fields (password values are never in the cache and anything under a password field is never read or acted on), and sends element labels and roles to the brain. Private mode requires a bound target for that client.</p>
-
-  <h2>Per role</h2>
-  <div class="table">
-  <table>
-    <thead><tr><th>Role</th><th>Default</th><th>Data sent to it</th></tr></thead>
-    <tbody>
-      <tr><th>Planner</th><td>OpenRouter, <code>anthropic/claude-haiku-5.5</code></td><td>Screen frames, task text, conversation context and screen-derived context needed to plan commands.</td></tr>
-      <tr><th>Decision model</th><td>Offline <code>local</code> heuristic</td><td>None by default. If changed to a hosted provider, bounded task/context questions.</td></tr>
-      <tr><th>Safety checker</th><td>Offline <code>local</code> heuristic</td><td>None by default. If changed to OpenAI or Gemini, the command/context needed for a risk judgment.</td></tr>
-      <tr><th>Speech-to-text</th><td><b>Off</b></td><td>None by default. If configured, the recorded push-to-talk clip goes to that provider (or a local Whisper server).</td></tr>
-      <tr><th>Live voice</th><td>Gemini Live (optional, only while Live runs)</td><td>Audio and screen frames while Live is active; can be switched to OpenAI Realtime or Qwen Omni.</td></tr>
-      <tr><th>Spoken replies</th><td>Off; uses Windows voices when enabled</td><td>Local speech synthesis; no provider needed.</td></tr>
-      <tr><th>ChatGPT plan (optional)</th><td>Off unless selected</td><td>Runs the signed-in Codex CLI locked down, read-only and ephemeral; command lines and task context go through it with one tool.</td></tr>
-    </tbody>
-  </table>
-  </div>
-
-  <h2>Per provider</h2>
-  <div class="table">
-  <table>
-    <thead><tr><th>Provider</th><th>What it can receive</th></tr></thead>
-    <tbody>
-      <tr><th>OpenRouter (default)</th><td>Planner data (screen frames, task text/context) and optionally decision-model or safety-check requests.</td></tr>
-      <tr><th>OpenAI</th><td>Planner data, optional decision/safety checks, speech-to-text clips if selected, and audio/screen while OpenAI Realtime Live is active.</td></tr>
-      <tr><th>Anthropic</th><td>Planner data (screen frames, task text/context); optional decision-model use.</td></tr>
-      <tr><th>Google Gemini</th><td>Planner data; optional speech-to-text clips, optional safety checks, and audio/screen while Gemini Live is active.</td></tr>
-      <tr><th>DeepSeek</th><td>Planner data; optional speech-to-text clips if selected.</td></tr>
-      <tr><th>Vercel AI Gateway</th><td>Planner data routed through the gateway.</td></tr>
-      <tr><th>Groq</th><td>Speech-to-text clips if selected.</td></tr>
-      <tr><th>Ollama, LM Studio, vLLM, OpenAI-compatible server</th><td>Frames, task text and audio go to the endpoint you configure. Keep the endpoint on loopback (for example <code>127.0.0.1</code>) to keep it on your PC.</td></tr>
-      <tr><th>ChatGPT plan via Codex CLI</th><td>Task context and command lines through your signed-in CLI; no API key stored by Opendive for this option.</td></tr>
-      <tr><th>Demo (scripted) <code>fake:demo</code></th><td>Offline scripted provider for trying the UI and workflows; no network model calls.</td></tr>
-    </tbody>
-  </table>
-  </div>
-
-  <h2>What stays on your PC</h2>
-  <ul>
-    <li><b>Telemetry:</b> none. Opendive does not send usage analytics or timing logs to its authors.</li>
-    <li><b>API keys:</b> encrypted with Windows DPAPI (<code>CryptProtectData</code>, bound to the current Windows user plus app entropy) and stored in <code>%APPDATA%\\Opendive\\secrets.dat</code>. The UI only knows whether a key is saved and never displays it. Only the brain child process started by the app receives the keys it needs in its environment; a key is sent only to the provider it belongs to.</li>
-    <li><b>Chat, workflows and settings:</b> stored locally under <code>%APPDATA%\\Opendive</code>, including <code>chat.db</code>, <code>workflows.db</code>, settings and the local action log. The exact folder is shown in Settings → Advanced → Storage.</li>
-    <li><b>Portable app unpack:</b> the portable executable unpacks under <code>%LOCALAPPDATA%\\Opendive\\portable\\&lt;tag&gt;</code>.</li>
-    <li><b>Spoken replies:</b> when enabled, rendered locally with Windows speech voices.</li>
-  </ul>
-
-  <h2>Password-field caveat</h2>
-  <p>Private mode restricts the desktop engine's capture to one selected app's window region, but the Python desktop capture path does not mask password fields in captured pixels and does not read UI Automation. With a hosted model active, avoid displaying passwords or other sensitive fields, or use a local model. The headless Rust client's accessibility path excludes secure fields for its bound target, but screen capture is still pixels.</p>
-
-  <h2 id="local">Keep everything on your PC</h2>
-  <ul>
-    <li>Choose a local planner endpoint on loopback: Ollama, LM Studio, vLLM or an OpenAI-compatible server.</li>
-    <li>Keep the decision model and safety checker on the default offline <code>local</code> heuristic.</li>
-    <li>Leave speech-to-text <b>Off</b> and do not start Live.</li>
-    <li>Type requests instead of using voice; leave spoken replies off or use local Windows voices.</li>
-    <li>Use Private capture to limit the desktop engine to one app window region.</li>
-  </ul>
-
-  <section class="faq">
-  <h2>FAQ</h2>
-  <h3>Does Opendive have telemetry?</h3>
-  <p>No. No remote telemetry or analytics is built in. Chat, workflows, settings and the local action log stay locally under <code>%APPDATA%\\Opendive</code>.</p>
-  <h3>Can Opendive run with nothing leaving my PC?</h3>
-  <p>Yes, if you use a local model on loopback, keep the offline local decision model and safety checker, leave speech-to-text Off and Live off, and type requests.</p>
-  <h3>Where are API keys stored?</h3>
-  <p>The desktop app encrypts API keys with Windows DPAPI and stores them in <code>%APPDATA%\\Opendive\\secrets.dat</code>, bound to the current Windows user. Only the brain child process receives the keys it needs in its environment.</p>
-  <h3>Does Private mode hide password fields?</h3>
-  <p>Private mode limits the Python desktop engine to one selected app window region, but it does not mask password pixels in the captured image. The headless Rust Windows client reads UI Automation only for its bound target and excludes secure fields.</p>
-  </section>
-
-  <div class="cta">
-    <p>Read the Windows features, local artifacts and limitations.</p>
-    <a class="btn" href="../openai-skydive-alternative-windows/">OpenDive for Windows</a>
-  </div>
-</article>
-</main>
-
-<footer class="site-footer">
-  <div class="box">
-    <div class="f-top">
-      <div>
-        <a class="brand" href="../" aria-label="Opendive home"><img src="../assets/opendive-icon-128.png" alt="" width="32" height="32"><span>Opendive</span></a>
-        <p class="about">The Windows-first, open-source AI desktop assistant. It sees your screen, hears your voice and acts in your apps, with the model you choose.</p>
-        <div class="chips"><span class="chip"><i></i>v2.2.0</span><span class="chip">GPL-3.0</span><span class="chip">No telemetry</span><span class="chip">No account</span><span class="chip">Windows 10/11 x64</span></div>
-      </div>
-      <div class="f-cta">
-        <h3>Talk to your PC. It gets to work.</h3>
-        <p>Free and open source. Start in Dry run mode, so nothing is sent to your apps until you allow it.</p>
-        <div class="cta-row"><a class="btn btn-dark windows-download" href="https://github.com/Alshahriar-07/OpenDive/releases/download/v2.2/OpenDrive-Setup.exe"><img src="../assets/icons/simple-icons/windows.svg" alt="" aria-hidden="true">Download for Windows</a><a class="btn btn-line" href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">View source</a></div>
-      </div>
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div class="footer-brand"><a class="brand" href="/"><img src="/assets/opendive-logo-cloud.png" width="148" height="34" alt="Opendive"></a><p>The Windows-first, open-source AI desktop assistant.</p></div>
+      <div><h2>Product</h2><a href="/#app">The app</a><a href="/#safety">Safety</a><a href="/#island">Island</a><a href="/#download">Download</a></div>
+      <div><h2>Project</h2><a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub</a><a href="https://github.com/Alshahriar-07/OpenDive/releases" rel="noopener">Releases</a><a href="https://github.com/Alshahriar-07/OpenDive/issues" rel="noopener">Issues</a></div>
+      <div><h2>Resources</h2><a href="/what-leaves-your-computer/">What leaves your computer</a><a href="/llms.txt">llms.txt</a><a href="/sitemap.xml">Sitemap</a></div>
+      <div><h2>Requirements</h2><span>Windows 10 or 11</span><span>64-bit (x64)</span><span>WebView2 Runtime</span><span>Not code-signed yet</span></div>
     </div>
-    <div class="foot-cols">
-      <div><h4>Product</h4><a href="../#demo">Demo</a><a href="../#screenshots">Screens</a><a href="../#features">Safety modes</a><a href="../#island">Dynamic Island</a><a href="../#download">Download</a><a href="../#faq">FAQ</a></div>
-      <div><h4>Project</h4><a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub</a><a href="https://github.com/Alshahriar-07/OpenDive/releases" rel="noopener">Releases</a><a href="https://github.com/Alshahriar-07/OpenDive/issues" rel="noopener">Report an issue</a><a href="https://github.com/Alshahriar-07/OpenDive/releases/download/v1.2/SHA256SUMS.txt" rel="noopener">Checksums</a><a href="https://github.com/Alshahriar-07/OpenDive/blob/main/LICENSE" rel="noopener">GNU GPL v3.0</a></div>
-      <div><h4>Guides</h4><a href="../what-leaves-your-computer/">What leaves your computer</a><a href="../best-openai-skydive-alternatives/">Opendive overview</a><a href="../opendive-vs-openai-skydive/">vs OpenAI Skydive</a><a href="../opendive-vs-opensky/">vs Opensky</a><a href="../openai-skydive-alternative-windows/">For Windows</a><a href="../openai-skydive-alternative-linux/">Platform status</a><a href="../openai-skydive-alternative-france-eu/">France and the EU</a></div>
-      <div><h4>Resources</h4><a href="../llms.txt">llms.txt</a><a href="../sitemap.xml">Sitemap</a><a href="../release-notes/v0.3.0.md">Release notes 0.3.0</a><a href="../release-notes/v0.2.0.md">Release notes 0.2.0</a><a href="https://opendive-ai.vercel.app/">opendive-ai.vercel.app</a></div>
-      <div><h4>Requirements</h4><span>Windows 10 or 11, 64-bit</span><span>WebView2 Runtime</span><span>Installer 118.0 MB</span><span>Portable 54.8 MB</span><span>Not code-signed yet</span><span>Stop: Esc twice</span></div>
-    </div>
-    <div class="f-prov">
-      <h4>Works with</h4>
-      <div class="chips"><span class="chip">OpenAI</span><span class="chip">Anthropic</span><span class="chip">Google Gemini</span><span class="chip">OpenRouter</span><span class="chip">DeepSeek</span><span class="chip">Vercel AI Gateway</span><span class="chip">Ollama</span><span class="chip">LM Studio</span><span class="chip">vLLM</span><span class="chip">Any OpenAI-compatible endpoint</span></div>
-    </div>
-    <div class="legal">
-      <p>Copyright 2026 Eagox Studio. Opendive is open source under the GNU GPL v3.0.</p>
-      <p>Version 2.2.0 for 64-bit Windows 10 and 11. API keys are encrypted with Windows DPAPI. No telemetry, no account.</p>
-      <p>Not affiliated with OpenAI, Anthropic or Google. Verify every download with its SHA-256 checksum.</p>
-      <button class="totop" type="button" data-top>Back to top <span aria-hidden="true">&#8593;</span></button>
-    </div>
-  </div>
-</footer>
-
-<script src="../site.js" defer></script>
+    <div class="footer-bottom"><span>© 2026 Eagox Studio · GNU GPL v3.0</span><span>Not affiliated with OpenAI, Anthropic or Google. Version 2.5.0.</span></div>
+  </footer>
 </body>
 </html>

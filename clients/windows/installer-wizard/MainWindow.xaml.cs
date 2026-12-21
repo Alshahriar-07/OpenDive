@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Microsoft.Win32;
@@ -19,13 +20,14 @@ public partial class MainWindow : Window
         "Welcome",
         "Agreement",
         "Install location",
+        "Voice hotkey",
         "Options",
         "Install",
     };
 
     private const string ReleaseNotesUrl = "https://github.com/Alshahriar-07/OpenDive/releases";
 
-    // Page indices: 0 Welcome, 1 Agreement, 2 Location, 3 Options, 4 Install, 5 Done.
+    // Page indices: 0 Welcome, 1 Agreement, 2 Location, 3 Voice hotkey, 4 Options, 5 Install, 6 Done.
     private readonly Grid[] _pages;
     private readonly TextBlock[] _phaseLabels = new TextBlock[InstallerCore.Phases.Length];
     private readonly List<TextBlock> _stepLabels = new();
@@ -41,6 +43,7 @@ public partial class MainWindow : Window
     private string _completedDir = "";
     private bool _loading = true;
     private bool _dirEdited;
+    private string _voiceHotkey = "Space";
 
     public MainWindow()
     {
@@ -56,12 +59,13 @@ public partial class MainWindow : Window
         }
         _pages = new[]
         {
-            PageWelcome, PageAgreement, PageLocation, PageOptions, PageInstall, PageDone,
+            PageWelcome, PageAgreement, PageLocation, PageVoiceHotkey, PageOptions, PageInstall, PageDone,
         };
         SideVersion.Text = $"Setup · version {InstallerCore.Version}";
         PrivacyText.Text = PrivacyPolicy.Text;
         TermsText.Text = TermsOfService.Text;
         DirBox.Text = InstallOptions.DefaultInstallDir;
+        UpdateHotkeyBox();
         _completedDir = InstallOptions.DefaultInstallDir;
         BuildStepList();
         BuildPhaseList();
@@ -139,7 +143,7 @@ public partial class MainWindow : Window
         var secondary = (Brush)FindResource("CloudSecondary");
         var tertiary = (Brush)FindResource("CloudTertiary");
         var blue = (Brush)FindResource("Blue");
-        int current = _page >= 5 ? StepNames.Length : _page;
+        int current = _page >= 6 ? StepNames.Length : _page;
         for (int i = 0; i < _stepLabels.Count; i++)
         {
             var label = _stepLabels[i];
@@ -210,10 +214,10 @@ public partial class MainWindow : Window
     private void UpdateButtons()
     {
         var secondary = (Brush)FindResource("CloudSecondary");
-        BackButton.Visibility = _page > 0 && _page <= 3 && !_busy ? Visibility.Visible : Visibility.Collapsed;
-        CancelButton.Visibility = !_busy && _page <= 3 ? Visibility.Visible : Visibility.Collapsed;
+        BackButton.Visibility = _page > 0 && _page <= 4 && !_busy ? Visibility.Visible : Visibility.Collapsed;
+        CancelButton.Visibility = !_busy && _page <= 4 ? Visibility.Visible : Visibility.Collapsed;
         NextButton.IsEnabled = !_busy && !_finished;
-        NextButton.Visibility = _page == 4 ? Visibility.Collapsed : Visibility.Visible;
+        NextButton.Visibility = _page == 5 ? Visibility.Collapsed : Visibility.Visible;
         ReleaseNotesLink.Visibility = Visibility.Collapsed;
         FooterNote.Text = "";
         FooterNote.Foreground = secondary;
@@ -256,18 +260,21 @@ public partial class MainWindow : Window
                 }
                 break;
             case 3:
+                NextButton.Content = "Next";
+                break;
+            case 4:
                 var prefMode = SelectedMode();
                 NextButton.Content = prefMode == SetupMode.Modify && _existing.Count > 0
                     ? "Update"
                     : "Install";
                 break;
-            case 4:
+            case 5:
                 NextButton.Content = "Installing…";
                 break;
-            case 5:
+            case 6:
                 if (_finished && _resultRc == 0 && !_uninstalled)
                 {
-                    NextButton.Content = _mode == SetupMode.Repair ? "Open OpenDive" : "Open OpenDive";
+                    NextButton.Content = "Open Opendive";
                     NextButton.IsEnabled = true;
                     ReleaseNotesLink.Visibility = Visibility.Visible;
                 }
@@ -348,6 +355,76 @@ public partial class MainWindow : Window
         }
     }
 
+    private void UpdateHotkeyBox()
+    {
+        if (HotkeyBox == null) return;
+        HotkeyBox.Text = _voiceHotkey.Contains('+') ? _voiceHotkey : "Double-tap " + _voiceHotkey;
+    }
+
+    private static string? KeyName(Key key)
+    {
+        if (key >= Key.F1 && key <= Key.F24) return key.ToString();
+        if (key >= Key.A && key <= Key.Z) return key.ToString();
+        if (key >= Key.D0 && key <= Key.D9) return ((char)('0' + (key - Key.D0))).ToString();
+        if (key >= Key.NumPad0 && key <= Key.NumPad9) return ((char)('0' + (key - Key.NumPad0))).ToString();
+        return key switch
+        {
+            Key.Space => "Space",
+            Key.Enter or Key.Return => "Enter",
+            Key.Back => "Backspace",
+            Key.Delete => "Delete",
+            Key.Insert => "Insert",
+            Key.Home => "Home",
+            Key.End => "End",
+            Key.PageUp => "PageUp",
+            Key.PageDown or Key.Next => "PageDown",
+            Key.Up => "Up",
+            Key.Down => "Down",
+            Key.Left => "Left",
+            Key.Right => "Right",
+            _ => null,
+        };
+    }
+
+    private void HotkeyBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt
+            or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin) return;
+        if (key == Key.Tab) return;
+        e.Handled = true;
+        var mods = Keyboard.Modifiers;
+        var name = KeyName(key);
+        if (name == null)
+        {
+            FooterNote.Text = "That key cannot be used as a hotkey.";
+            return;
+        }
+        bool anyMod = (mods & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift | ModifierKeys.Windows)) != 0;
+        bool functionKey = key >= Key.F1 && key <= Key.F24;
+        if (!anyMod && name != "Space" && !functionKey)
+        {
+            FooterNote.Text = "Use Space on its own, a function key, or hold Ctrl, Alt, Shift or Win.";
+            return;
+        }
+        var parts = new List<string>();
+        if ((mods & ModifierKeys.Control) != 0) parts.Add("Ctrl");
+        if ((mods & ModifierKeys.Alt) != 0) parts.Add("Alt");
+        if ((mods & ModifierKeys.Shift) != 0) parts.Add("Shift");
+        if ((mods & ModifierKeys.Windows) != 0) parts.Add("Win");
+        parts.Add(name);
+        _voiceHotkey = string.Join("+", parts);
+        UpdateHotkeyBox();
+        FooterNote.Text = "";
+    }
+
+    private void HotkeyReset_Click(object sender, RoutedEventArgs e)
+    {
+        _voiceHotkey = "Space";
+        UpdateHotkeyBox();
+        FooterNote.Text = "";
+    }
+
     private void Cancel_Click(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
@@ -369,7 +446,7 @@ public partial class MainWindow : Window
     private void Back_Click(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
-        if (_page > 0 && _page <= 3) ShowPage(_page - 1);
+        if (_page > 0 && _page <= 4) ShowPage(_page - 1);
     }
 
     private void Next_Click(object sender, RoutedEventArgs e)
@@ -402,6 +479,9 @@ public partial class MainWindow : Window
                 ShowPage(3);
                 return;
             case 3:
+                ShowPage(4);
+                return;
+            case 4:
                 _mode = SelectedMode();
                 if (AllUsersCheck.IsChecked == true && !InstallerCore.IsElevated())
                 {
@@ -410,7 +490,7 @@ public partial class MainWindow : Window
                 }
                 StartWork();
                 return;
-            case 5:
+            case 6:
                 if (_finished && _resultRc == 0 && !_uninstalled && RunCheck.IsChecked == true)
                 {
                     InstallerCore.Launch(_completedDir);
@@ -429,6 +509,7 @@ public partial class MainWindow : Window
             StartWithWindows = StartCheck.IsChecked == true,
             DesktopShortcut = ShortcutCheck.IsChecked == true,
             RunAfterInstall = RunCheck.IsChecked == true,
+            VoiceHotkey = _voiceHotkey,
         };
         if (string.IsNullOrWhiteSpace(opts.InstallDir))
         {
@@ -447,7 +528,8 @@ public partial class MainWindow : Window
         _completedDir = opts.EffectiveDir;
         var exe = Environment.ProcessPath;
         string args = $"--elevated --silent --mode install --dir \"{opts.InstallDir}\" --all-users" +
-                      $" --startup {(opts.StartWithWindows ? "1" : "0")} --shortcut {(opts.DesktopShortcut ? "1" : "0")} --run 0";
+                      $" --startup {(opts.StartWithWindows ? "1" : "0")} --shortcut {(opts.DesktopShortcut ? "1" : "0")}" +
+                      $" --hotkey \"{opts.VoiceHotkey}\" --run 0";
         int rc;
         try
         {
@@ -500,7 +582,7 @@ public partial class MainWindow : Window
             _phaseLabels[i].Text = "○  " + InstallerCore.Phases[i];
             _phaseLabels[i].Foreground = (Brush)FindResource("CloudTertiary");
         }
-        ShowPage(4);
+        ShowPage(5);
 
         var progress = new Progress<SetupProgress>(p =>
         {
@@ -578,10 +660,10 @@ public partial class MainWindow : Window
             {
                 SetupMode.Repair => "The Opendive files were restored. Your settings and startup options were kept.",
                 SetupMode.Uninstall => "Opendive was removed from this PC, including its Start menu entry, startup entry and shortcuts. Your settings and data in %APPDATA%\\Opendive were kept — delete that folder yourself if you want them gone.",
-                _ => $"Opendive {InstallerCore.Version} is installed in {opts.EffectiveDir}. Start it from the Start menu, the desktop shortcut (if you chose one), or the tray, and say “Opendive” to wake it.",
+                _ => $"Opendive {InstallerCore.Version} is installed in {opts.EffectiveDir}. Start it from the Start menu, the desktop shortcut (if you chose one), or sign in to Windows if you turned on startup. Opendive opens as the Island on the top of your screen, and from there you can open the main app.",
             };
             RunNote.Visibility = mode == SetupMode.Uninstall ? Visibility.Collapsed : Visibility.Visible;
-            RunNote.Text = mode == SetupMode.Uninstall ? "" : "Add your AI provider key in Settings → AI Providers when you first open OpenDive.";
+            RunNote.Text = mode == SetupMode.Uninstall ? "" : "The default connection works out of the box; you can add your own AI provider key in Settings → AI Providers.";
             RunNote.Foreground = tertiary;
         }
         else
@@ -595,6 +677,6 @@ public partial class MainWindow : Window
                 : $"Setup returned code {rc}. Nothing was left half-installed. Logs are in {InstallerCore.LogDir()}.";
             RunNote.Visibility = Visibility.Collapsed;
         }
-        ShowPage(5);
+        ShowPage(6);
     }
 }

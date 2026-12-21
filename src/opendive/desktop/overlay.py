@@ -22,11 +22,13 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from PIL import Image, ImageChops, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 from .capture_exclude import exclude_from_capture
 from .cursor_skin import CursorSkin, default_cursor_skin
-from .design_tokens import BLACK, BLUE, CLOUD, GRAPHITE, PULSE_MAX_MS, over
+from .design_tokens import (BLACK, BLUE, CLOUD, CONTENT_BLUR, CURSOR_BAR_FONT, CURSOR_BAR_LAG_MS,
+                            CURSOR_BAR_MAX_LINES, CURSOR_BAR_MAX_W, CURSOR_BAR_OFFSET, GRAPHITE,
+                            PULSE_MAX_MS, RADIUS_CURSOR_BAR, over)
 
 if sys.platform == "win32":
     from ctypes import wintypes
@@ -56,7 +58,7 @@ VK_RBUTTON = 0x02
 WM_HOTKEY = 0x0312
 WM_QUIT = 0x0012
 
-CAPTION_OFFSET_Y = 24  # response bubble sits 24 px below the pointer
+CAPTION_OFFSET_Y = CURSOR_BAR_OFFSET  # cursor bar sits 18 px below the pointer (flips near edges)
 REVEAL_DELAY_S = 0.08
 REVEAL_CHARS_PER_S = 42.0
 REVEAL_SLIDE_S = 0.22
@@ -333,6 +335,35 @@ def reveal_slide(elapsed: float) -> int:
     return int(round(REVEAL_SLIDE_PX * (1.0 - p)))
 
 
+def _bar_pop(img: Image.Image, p: float) -> Image.Image:
+    """Cursor-bar pop entrance: scale .88 -> 1, blur 6 -> 0, opacity 0 -> 1."""
+    t = max(0.0, min(1.0, float(p)))
+    c3 = 2.70158
+    e = 1.0 + c3 * (t - 1.0) ** 3 + 1.70158 * (t - 1.0) ** 2
+    scale = 0.88 + 0.12 * e
+    opacity = min(1.0, t * 1.35)
+    blur = CONTENT_BLUR * (1.0 - t)
+    W, H = img.size
+    tw, th = max(1, int(round(W * scale))), max(1, int(round(H * scale)))
+    scaled = img.resize((tw, th), Image.LANCZOS)
+    if opacity < 1.0:
+        a = scaled.getchannel("A").point(lambda v, f=opacity: int(v * f))
+        scaled.putalpha(a)
+    if blur > 0.15:
+        pad = int(math.ceil(blur * 2.2))
+        padded = Image.new("RGBA", (tw + pad * 2, th + pad * 2), (0, 0, 0, 0))
+        padded.alpha_composite(scaled, (pad, pad))
+        padded = padded.filter(ImageFilter.GaussianBlur(blur))
+        canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ox = int(round((W - tw) / 2.0)) - pad
+        oy = int(round((H - th) / 2.0)) - pad
+        canvas.alpha_composite(padded, (max(0, ox), max(0, oy)))
+        return canvas
+    canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    canvas.alpha_composite(scaled, (max(0, (W - tw) // 2), max(0, (H - th) // 2)))
+    return canvas
+
+
 def _wrap(draw: ImageDraw.ImageDraw, text: str, font, width: int, max_lines: int = 8) -> list[str]:
     lines: list[str] = []
     for raw in str(text).splitlines() or [""]:
@@ -361,6 +392,8 @@ class _Caption:
     accent: tuple[int, int, int]
     created: float
     ttl: float
+    kind: str = "status"
+    state: str = ""  # listening | transcribing | thinking | acting
 
 
 @dataclass
@@ -425,6 +458,7 @@ class Overlay:
         self._button_down: set[int] = set()
         self._caption: _Caption | None = None
         self._stack: list[_Caption] = []
+        self._bar_pos: tuple[float, float] | None = None  # smoothed cursor bar anchor
         self._drawings: list[_Drawing] = []
         self._points: list[_Point] = []
         self._hotkeys: dict[int, tuple[str, Callable[[], None]]] = {}
@@ -473,7 +507,17 @@ class Overlay:
         self._cmd.put(("pulse", (float(x), float(y), source)))
 
     def show_caption(self, text: str, *, kind: str = "agent", ttl: float = 4.5, title: str | None = None) -> None:
+        """Show a cursor-bar caption.
+
+        `kind` selects the bar state: 'listening' (Blue bars), 'transcribing'
+        (wraps to 3 lines then scrolls), 'thinking', 'acting', or the legacy
+        'user' / 'agent' / 'status' / 'warning' kinds (transcribing / acting).
+        """
         self._cmd.put(("caption", (text, kind, ttl, title)))
+
+    def show_bar(self, state: str, text: str = "", *, ttl: float = 4.0) -> None:
+        """Show one cursor-bar state: listening, transcribing, thinking or acting."""
+        self.show_caption(text, kind=state, ttl=ttl)
 
     def clear_captions(self) -> None:
         self._cmd.put(("clear_captions", None))
@@ -687,7 +731,17 @@ class Overlay:
                 return
             colors = {"user": ACCENT_USER, "warning": ACCENT_WARN, "status": ACCENT, "agent": ACCENT}
             titles = {"user": "You", "warning": "Opendive", "status": "Opendive", "agent": "Opendive"}
-            cap = _Caption(title or titles.get(style, "Opendive"), text, colors.get(style, ACCENT), time.monotonic(), ttl)
+            states = {
+                "listening": "listening", "transcribing": "transcribing", "thinking": "thinking",
+                "acting": "acting", "user": "transcribing", "agent": "transcribing",
+                "status": "acting", "warning": "thinking",
+            }
+            state = states.get(style, "acting")
+            default_text = {"listening": "Listening…", "thinking": "Thinking…", "acting": "Working…"}.get(state, "")
+            if not text:
+                text = default_text
+            cap = _Caption(title or titles.get(style, "Opendive"), text, colors.get(style, ACCENT),
+                           time.monotonic(), ttl, kind=style, state=state)
             if style in ("user", "agent"):
                 self._stack = [c for c in self._stack if c.title != cap.title][-1:] + [cap]
                 self._caption = None
@@ -759,7 +813,7 @@ class Overlay:
             self._render_cursor(now)
             return
         self._render_cursor(now)
-        self._render_caption(now)
+        self._render_caption(now, dt)
         self._render_drawings(now)
         self._render_point(now)
 
@@ -785,7 +839,7 @@ class Overlay:
         return 96
 
     def _ensure_skin(self) -> CursorSkin | None:
-        """Load assets-logo/opendive-cursor.cur at the DPI-scaled size."""
+        """Load assets/opendive-cursor.cur at the DPI-scaled size."""
         dpi = self._dpi()
         target = max(8, min(128, int(round(32 * dpi / 96.0))))
         key = (dpi, target)
@@ -831,94 +885,163 @@ class Overlay:
         image = _ring_image(size, color, intensity, ripple)
         self._show(self._cursor_win, image, x, y, sig)
 
-    def _render_caption(self, now: float) -> None:
-        caps = [c for c in [self._caption, *self._stack] if c is not None]
+    def _render_caption(self, now: float, dt: float = 0.016) -> None:
         if self._caption and now - self._caption.created > self._caption.ttl:
             self._caption = None
         self._stack = [c for c in self._stack if now - c.created <= c.ttl]
         caps = [c for c in [self._caption, *self._stack] if c is not None]
         if not caps or not self._captions_on:
             self._hide(self._caption_win)
+            self._bar_pos = None
             return
-        img, ox, oy = self._caption_image(caps, now)
-        # Fade in 150 ms, fade out 280 ms after the speech ends.
+        # One capsule shows the newest caption (the cursor bar).
         newest_cap = max(caps, key=lambda c: c.created)
+        img, ox, oy = self._caption_image([newest_cap], now)
         newest = max(c.created + c.ttl for c in caps)
         remaining = newest - now
         age_newest = max(0.0, now - newest_cap.created)
-        visible = tuple((c.title, reveal_text(c.text, now - c.created)) for c in caps)
-        slide = reveal_slide(age_newest)
         fade_in = min(1.0, age_newest / BUBBLE_FADE_IN_S)
         fade_out = min(1.0, remaining / BUBBLE_FADE_OUT_S) if remaining < BUBBLE_FADE_OUT_S else 1.0
         fade = max(0.0, min(fade_in, fade_out))
-        sig = (visible, slide, round(fade, 2))
+        # Pop entrance: scale .88 -> 1, blur 6 -> 0, opacity 0 -> 1.
+        pop = min(1.0, age_newest / 0.45)
+        if pop < 1.0 and fade >= 0.99:
+            img = _bar_pop(img, pop)
         if fade < 1.0:
             img = img.copy()
             a = img.getchannel("A").point(lambda v: int(v * fade))
             img.putalpha(a)
-        # Transcript under the pointer, kept on screen, settling upward.
+        # Smoothed ~120 ms follow of the pointer for the bar anchor.
+        cx, cy = self._cursor
+        if self._bar_pos is None:
+            self._bar_pos = (cx, cy)
+        tau = max(0.02, CURSOR_BAR_LAG_MS / 1000.0)
+        k = 1.0 - math.exp(-max(0.0, dt) / tau)
+        bx = self._bar_pos[0] + (cx - self._bar_pos[0]) * k
+        by = self._bar_pos[1] + (cy - self._bar_pos[1]) * k
+        self._bar_pos = (bx, by)
+        # 18 px below the pointer; flip above near the bottom edge, clamp at the sides.
         vw = _user32.GetSystemMetrics(78) or 1920
         vh = _user32.GetSystemMetrics(79) or 1080
         vx = _user32.GetSystemMetrics(76)
         vy = _user32.GetSystemMetrics(77)
-        x = int(round(self._cursor[0] - img.width / 2))
-        y = int(round(self._cursor[1] + CAPTION_OFFSET_Y + slide))
+        x = int(round(bx - img.width / 2))
+        y = int(round(by + CAPTION_OFFSET_Y))
+        if y + img.height > vy + vh - 8:
+            y = int(round(by - img.height - CAPTION_OFFSET_Y))
         if x < vx + 8:
             x = vx + 8
         if x + img.width > vx + vw - 8:
             x = vx + vw - 8 - img.width
-        if y + img.height > vy + vh - 8:
-            y = int(round(self._cursor[1] - img.height - 10 + slide))
         x = max(vx + 8, x)
         y = max(vy + 8, y)
+        sig = (newest_cap.title, newest_cap.text, newest_cap.kind, round(fade, 2), round(pop, 2),
+               round(bx, 1), round(by, 1))
         if self._caption_win.visible and self._caption_win.last_sig == sig and self._caption_win.last_pos == (x, y):
             return
         self._show(self._caption_win, img, x, y, sig)
 
     def _caption_image(self, caps: list[_Caption], now: float | None = None) -> tuple[Image.Image, int, int]:
-        pad = 14
-        s = 2  # supersample for smooth text and corners
+        """Render the cursor bar capsule (v2.5): Black, Cloud 10% ring, 13 px Inter.
+
+        States: listening (Blue bars), transcribing (wraps to 3 lines, then
+        scrolls), thinking (pulsing Blue dot), acting (Blue caret).
+        """
+        s = 2  # supersample for smooth corners and text
+        cap = caps[-1] if caps else _Caption("Opendive", "", ACCENT, 0.0, 0.0)
+        state = cap.state or "acting"
+        text = str(cap.text or "").strip()
+        if state == "listening" and not text:
+            text = "Listening…"
+        if state == "thinking" and not text:
+            text = "Thinking…"
+        if state == "acting" and not text:
+            text = "Working…"
+        phase = 0.0 if now is None else max(0.0, now - cap.created)
         measure = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
-        body_font = self._get_font(15 * s, "regular")
-        title_font = self._get_font(12 * s, "semibold")
-        line_h = int(15 * s * 1.38)
-        max_w = 360 * s
-        blocks: list[tuple[_Caption, str, int]] = []
-        content_w = 0
-        total = pad
-        for cap in caps:
-            # Wrap to at most 3 lines when it fits; longer speech keeps going
-            # instead of cutting the sentence.
-            full_lines = _wrap(measure, cap.text, body_font, max_w - 2 * pad * s, max_lines=3)
-            if "…" in "".join(full_lines) and sum(len(x) for x in full_lines) < len(cap.text) - 1:
-                full_lines = _wrap(measure, cap.text, body_font, max_w - 2 * pad * s, max_lines=8)
-            widest = max((int(measure.textlength(t, font=body_font)) for t in full_lines), default=0)
-            content_w = max(content_w, widest, int(measure.textlength(cap.title.upper(), font=title_font)))
-            block_h = 20 * s + len(full_lines) * line_h + 10
-            elapsed = 10.0 if now is None else now - cap.created
-            blocks.append((cap, reveal_text(cap.text, elapsed), len(full_lines)))
-            total += block_h
-        total += pad - 6
-        width = max(150 * s, min(max_w // s, content_w // s + pad * 2 + 8))
-        W, H = width * s, max(56 * s, total)
+        body_font = self._get_font(CURSOR_BAR_FONT * s, "medium")
+        pad_x = 14 * s
+        pad_y = 9 * s
+        max_w = CURSOR_BAR_MAX_W * s
+        line_h = int(round(18 * s))
+        icon_gap = 9 * s
+        # Left accessory: bars (listening) / dot (thinking) / caret (acting) / none (transcribing).
+        has_icon = state in ("listening", "thinking", "acting")
+        icon_w = (5 * 3 + 4 * 3) * s if state == "listening" else (10 * s if has_icon else 0)
+        avail = max_w - 2 * pad_x - (icon_w + icon_gap if has_icon else 0)
+        max_lines = CURSOR_BAR_MAX_LINES
+        lines = _wrap(measure, text, body_font, avail, max_lines=64) if text else []
+        widest = max((int(measure.textlength(t, font=body_font)) for t in lines), default=0)
+        content_w = widest + (icon_w + icon_gap if has_icon else 0)
+        W = int(max((112 if state != "listening" else 132) * s, min(max_w, content_w + 2 * pad_x)))
+        if state == "listening" and lines:
+            # Bars + short label; the bars alone carry the state.
+            W = int(max(132 * s, min(max_w, widest + icon_w + icon_gap + 2 * pad_x)))
+        shown_lines = min(len(lines), max_lines) if lines else 1
+        H = int(pad_y * 2 + max(18 * s, max(18 * s, shown_lines * line_h)))
+        if state == "listening":
+            H = int(36 * s)
         img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
-        # Glass bubble: black 70% with a cloud 8% outline (no other colors).
-        d.rounded_rectangle((0, 0, W - s, H - 4 * s), radius=16 * s, fill=(*BLACK, 179), outline=(*CLOUD, 20), width=s)
-        y = pad
-        for cap, visible, n_lines in blocks:
-            d.ellipse((pad, y + 5 * s, pad + 8 * s, y + 13 * s), fill=(*cap.accent, 255))
-            d.text((pad + 15 * s, y), cap.title.upper(), font=title_font, fill=(*CLOUD, 184))
-            y += 20 * s
-            if visible:
-                vis_lines = _wrap(measure, visible, body_font, (width - 2 * pad) * s, max_lines=max(1, n_lines + 2))
-                for line in vis_lines:
-                    d.text((pad, y), line, font=body_font, fill=(*CLOUD, 255))
-                    y += line_h
-                y += max(0, n_lines - len(vis_lines)) * line_h
+        radius = RADIUS_CURSOR_BAR * s
+        inset = 0.5
+        box = (inset * s, inset * s, W - inset * s - 1, H - inset * s - 1)
+        d.rounded_rectangle(box, radius=radius, fill=(*BLACK, 255), outline=(*CLOUD, 26), width=s)
+        cy = H / 2.0
+        x = pad_x
+        if state == "listening":
+            bars_w = (5 * 3 + 4 * 3) * s
+            bx0 = x + 1.5 * s
+            for i in range(5):
+                wave = 0.5 + 0.5 * math.sin(2.0 * math.pi * (phase * 0.95 + i * 0.15))
+                bh = 14 * s * (0.3 + 0.7 * wave)
+                bx = bx0 + i * 6 * s
+                d.rounded_rectangle((bx, cy - bh / 2, bx + 3 * s, cy + bh / 2), radius=2 * s, fill=(*BLUE, 255))
+            x += bars_w + icon_gap
+        elif state == "thinking":
+            # Pulsing Blue dot (live indicator).
+            pulse = 0.55 + 0.45 * (0.5 + 0.5 * math.sin(phase * 5.0))
+            r = 4.0 * s
+            dcx = x + r
+            d.ellipse((dcx - r - 3 * s, cy - r - 3 * s, dcx + r + 3 * s, cy + r + 3 * s),
+                      fill=(*BLUE, int(70 * pulse)))
+            d.ellipse((dcx - r, cy - r, dcx + r, cy + r), fill=(*BLUE, 255))
+            x += 10 * s + icon_gap
+        elif state == "acting":
+            # Blue caret block.
+            d.rounded_rectangle((x, cy - 7 * s, x + 3 * s, cy + 7 * s), radius=1.5 * s, fill=(*BLUE, 255))
+            x += 10 * s + icon_gap
+        if lines:
+            total_lines = len(lines)
+            if total_lines <= max_lines:
+                for i, line in enumerate(lines):
+                    ly = pad_y + i * line_h
+                    d.text((x, ly + (line_h - 13 * s) / 2 - 1 * s), line, font=body_font, fill=(*CLOUD, 255))
             else:
-                y += n_lines * line_h
-            y += 10
+                # More than 3 lines: scroll the wrapped lines inside the 3-line window.
+                visible_h = max_lines * line_h
+                scroll_lines = total_lines - max_lines
+                cycle_s = 1.5
+                step = int(phase / cycle_s)
+                frac = min(1.0, (phase - step * cycle_s) / 0.28)
+                idx = (step % (scroll_lines + 1))
+                idx = min(idx, scroll_lines)
+                offset = (idx - (1.0 - frac if idx > 0 else 1.0) + (0.0 if idx == 0 else 0.0))
+                if idx == 0:
+                    offset = 0.0
+                else:
+                    offset = (idx - 1) + frac
+                strip = Image.new("RGBA", (W, visible_h + line_h * 2), (0, 0, 0, 0))
+                sd = ImageDraw.Draw(strip)
+                start = max(0, int(math.floor(offset)))
+                frac_px = int(round((offset - start) * line_h))
+                for i in range(max_lines + 2):
+                    li = start + i
+                    if li >= total_lines:
+                        break
+                    ly = i * line_h - frac_px
+                    sd.text((x, ly + (line_h - 13 * s) / 2 - 1 * s), lines[li], font=body_font, fill=(*CLOUD, 255))
+                img.alpha_composite(strip.crop((0, pad_y, W, pad_y + visible_h)), (0, pad_y))
         out = img.resize((W // s, H // s), Image.LANCZOS)
         return out, 0, 0
 
@@ -1004,7 +1127,7 @@ class Overlay:
             img = d.image
             if fade < 1.0:
                 img = d.image.copy()
-                img.putalpha(d.image.getchannel("A").point(lambda v: int(v * fade)))
+                img.putalpha(d.image.getchannel("A").point(lambda v, f=fade: int(v * f)))
             sig = (id(d), round(fade, 1))
             if win.visible and win.last_sig == sig and win.last_pos == (d.x, d.y):
                 continue
@@ -1197,7 +1320,6 @@ def _text_card(text: str, color, kind: str, x: float, y: float) -> tuple[Image.I
     is_card = kind in ("card", "answer")
     body_px = 15 if is_card else 14
     font = _font(body_px * s, "regular")
-    title_font = _font(12 * s, "semibold")
     measure = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
     max_w = (430 if kind == "answer" else 360) * s
     lines = _wrap(measure, text, font, max_w, max_lines=18 if kind == "answer" else 8)
@@ -1232,7 +1354,6 @@ def _text_card(text: str, color, kind: str, x: float, y: float) -> tuple[Image.I
 
 def _step_badge(num: str, label: str, color, x: float, y: float) -> tuple[Image.Image, int, int]:
     s = 3
-    accent = color[:3]
     font = _font(16 * s, "bold")
     rad = 15
     measure = ImageDraw.Draw(Image.new("RGBA", (8, 8)))

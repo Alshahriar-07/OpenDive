@@ -45,8 +45,8 @@ fn main() -> ExitCode {
     let mut cmd = Command::new(&python);
     cmd.args(["-I", "-B", "-m", "opendive.cli", "desktop"])
         .current_dir(&root);
-    // Start with Windows in the background passes --background: hidden in the
-    // tray with the Dynamic Island and the wake word active.
+    // Old shortcuts may still pass --background; v2.5 accepted and ignored
+    // (the app always launches Island-only, with no tray or hidden residency).
     if std::env::args().any(|a| a == "--background") {
         cmd.arg("--background");
     }

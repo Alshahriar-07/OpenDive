@@ -63,6 +63,8 @@ DEFAULTS: dict[str, Any] = {
     "island": True,
     "island_auto_minimize": True,
     # Voice
+    "voice_hotkey": "Space",  # single key = double-tap, or a combo like Ctrl+Alt+Q
+    "voice_hotkey_ignore_text_fields": True,  # skip the hotkey while typing in any app
     "voice_replies": False,
     "voice_name": "",
     "voice_rate": 1.0,
@@ -166,6 +168,10 @@ def validate(data: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Private capture needs a target app")
     if out["mode"] == "background" and not out["target_app"]:
         raise ValueError("Background mode acts on one app: pick a target app")
+    if out["voice_hotkey"]:
+        from .shortcuts import normalize_hotkey
+
+        out["voice_hotkey"] = normalize_hotkey(out["voice_hotkey"])
     return out
 
 

@@ -8,10 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-import sys
-from contextlib import asynccontextmanager
 
-import pytest
 
 from opendive import server
 from opendive.config import Config

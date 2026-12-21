@@ -22,6 +22,10 @@ R = DATA["radius"]
 M = DATA["motion"]
 T = DATA["type"]
 S = DATA["space"]
+L = DATA["layout"]
+I = DATA["island"]
+H = DATA["hotkey"]
+CB = DATA["cursor-bar"]
 
 
 def hex_to_rgb(h: str) -> tuple[int, int, int]:
@@ -30,6 +34,9 @@ def hex_to_rgb(h: str) -> tuple[int, int, int]:
 
 
 def write_css() -> None:
+    def rgba(color: str, alpha_key: str) -> str:
+        return f"rgba(var(--{color}-rgb), {A[alpha_key]})"
+
     lines = [
         "/* GENERATED from design/tokens.json by design/gen_tokens.py. Do not edit. */",
         ":root {",
@@ -41,40 +48,61 @@ def write_css() -> None:
     for name in ("black", "graphite", "cloud", "blue"):
         r, g, b = hex_to_rgb(C[name])
         lines.append(f"  --{name}-rgb: {r}, {g}, {b};")
-
-    def rgba(color: str, alpha_key: str) -> str:
-        return f"rgba(var(--{color}-rgb), {A[alpha_key]})"
-
     lines += [
         f"  --text-secondary: {rgba('cloud', 'text-secondary')};",
         f"  --text-tertiary: {rgba('cloud', 'text-tertiary')};",
+        f"  --text-placeholder: {rgba('cloud', 'text-placeholder')};",
         f"  --border: {rgba('cloud', 'border')};",
         f"  --border-strong: {rgba('cloud', 'border-strong')};",
+        f"  --ring: {rgba('cloud', 'ring')};",
         f"  --hover: {rgba('cloud', 'hover')};",
+        f"  --active: {rgba('cloud', 'active')};",
         f"  --pressed: {rgba('cloud', 'pressed')};",
-        f"  --glass: {rgba('black', 'glass')};",
-        f"  --glass-raised: {rgba('graphite', 'glass-raised')};",
+        f"  --disabled: {rgba('cloud', 'disabled')};",
+        f"  --overlay: {rgba('black', 'overlay')};",
         f"  --blue-soft: {rgba('blue', 'blue-soft')};",
+        f"  --blue-ring: {rgba('blue', 'blue-ring')};",
         f"  --black-soft: {rgba('black', 'black-soft')};",
+        f"  --switch-off: {rgba('cloud', 'switch-off')};",
         f"  --radius-control: {R['control']}px;",
         f"  --radius-card: {R['card']}px;",
         f"  --radius-panel: {R['panel']}px;",
+        f"  --radius-chip: {R['chip']}px;",
         f"  --radius-pill: {R['pill']}px;",
+        f"  --radius-island-compact: {R['island-compact']}px;",
+        f"  --radius-island-expanded: {R['island-expanded']}px;",
+        f"  --radius-cursor-bar: {R['cursor-bar']}px;",
         f"  --font-sans: {T['family-sans']};",
         f"  --font-mono: {T['family-mono']};",
-        f"  --fs-12: {T['sizes'][0]}px;",
-        f"  --fs-13: {T['sizes'][1]}px;",
-        f"  --fs-15: {T['sizes'][2]}px;",
-        f"  --fs-17: {T['sizes'][3]}px;",
-        f"  --fs-22: {T['sizes'][4]}px;",
-        f"  --fs-28: {T['sizes'][5]}px;",
-        f"  --ease-enter: {M['enter']};",
-        f"  --ease-leave: {M['leave']};",
-        f"  --dur-hover: {M['hover']}ms;",
-        f"  --dur-panel: {M['panel']}ms;",
+        f"  --fs-base: {T['base']}px;",
+    ]
+    for size in T["sizes"]:
+        lines.append(f"  --fs-{size}: {size}px;")
+    lines += [
+        f"  --lh: {T['line-height']};",
+        f"  --ease-spring: {M['spring']};",
+        f"  --ease-out: {M['out']};",
+        f"  --dur-fast: {M['fast']}ms;",
+        f"  --dur-base: {M['base']}ms;",
+        f"  --dur-slow: {M['slow']}ms;",
+        f"  --dur-page: {M['page']}ms;",
         f"  --dur-morph: {M['morph']}ms;",
+        f"  --hover-scale: {M['hover-scale']};",
         f"  --press-scale: {M['press-scale']};",
-        "".join(f"  --space-{n}: {n}px;\n" for n in S["steps"]),
+        f"  --stagger: {M['stagger']}ms;",
+        f"  --page-shift: {M['page-shift']}px;",
+        f"  --content-blur: {M['content-blur']}px;",
+        *[f"  --space-{n}: {n}px;" for n in S["steps"]],
+        f"  --sidebar-w: {L['sidebar']}px;",
+        f"  --settings-nav-w: {L['settings-nav']}px;",
+        f"  --control-h: {L['control-height']}px;",
+        f"  --pill-h: {L['pill-height']}px;",
+        f"  --toggle-w: {L['toggle-width']}px;",
+        f"  --toggle-h: {L['toggle-height']}px;",
+        f"  --toggle-knob: {L['toggle-knob']}px;",
+        f"  --sidebar-item-h: {L['sidebar-item-height']}px;",
+        f"  --settings-item-h: {L['settings-item-height']}px;",
+        f"  --icon-size: {L['icon']}px;",
         "}",
         "",
     ]
@@ -88,7 +116,7 @@ def write_css() -> None:
 def write_python() -> None:
     black, graphite, cloud, blue = (hex_to_rgb(C[k]) for k in ("black", "graphite", "cloud", "blue"))
     lines = [
-        '"""GENERATED from design/tokens.json by design/gen_tokens.py. Do not edit."""',
+        '"' * 3 + "GENERATED from design/tokens.json by design/gen_tokens.py. Do not edit." + '"' * 3,
         "",
         f"BLACK = {black}",
         f"GRAPHITE = {graphite}",
@@ -99,21 +127,47 @@ def write_python() -> None:
         f"ALPHA_TEXT_SECONDARY = {A['text-secondary']}",
         f"ALPHA_TEXT_TERTIARY = {A['text-tertiary']}",
         f"ALPHA_BORDER = {A['border']}",
+        f"ALPHA_BORDER_STRONG = {A['border-strong']}",
+        f"ALPHA_RING = {A['ring']}",
         f"ALPHA_HOVER = {A['hover']}",
+        f"ALPHA_ACTIVE = {A['active']}",
         f"ALPHA_PRESSED = {A['pressed']}",
-        f"ALPHA_GLASS = {A['glass']}",
-        f"ALPHA_GLASS_RAISED = {A['glass-raised']}",
+        f"ALPHA_OVERLAY = {A['overlay']}",
+        f"ALPHA_BLUE_SOFT = {A['blue-soft']}",
         "",
-        "# Radii (px) and motion (ms / curve).",
+        "# Radii (px), layout and motion (ms / curve).",
         f"RADIUS_CONTROL = {R['control']}",
         f"RADIUS_CARD = {R['card']}",
         f"RADIUS_PANEL = {R['panel']}",
-        f"RADIUS_PILL = {R['pill']}",
-        f"DUR_HOVER = {M['hover']}",
-        f"DUR_PANEL = {M['panel']}",
+        f"RADIUS_CHIP = {R['chip']}",
+        f"RADIUS_ISLAND_COMPACT = {R['island-compact']}",
+        f"RADIUS_ISLAND_EXPANDED = {R['island-expanded']}",
+        f"RADIUS_CURSOR_BAR = {R['cursor-bar']}",
+        f"DUR_FAST = {M['fast']}",
+        f"DUR_BASE = {M['base']}",
+        f"DUR_SLOW = {M['slow']}",
         f"DUR_MORPH = {M['morph']}",
+        f"HOVER_SCALE = {M['hover-scale']}",
         f"PRESS_SCALE = {M['press-scale']}",
-        f"PULSE_MAX_MS = {M['pulse-max']}",
+        f"CONTENT_BLUR = {M['content-blur']}",
+        f"ISLAND_IDLE_W = {I['idle-width']}",
+        f"ISLAND_IDLE_H = {I['idle-height']}",
+        f"ISLAND_LISTENING_W = {I['listening-width']}",
+        f"ISLAND_EXPANDED_W = {I['expanded-width']}",
+        f"ISLAND_WORKING_H = {I['working-height']}",
+        f"ISLAND_CONTROLS_H = {I['controls-height']}",
+        f"ISLAND_CONFIRM_H = {I['confirm-height']}",
+        f"ISLAND_RADIUS_COMPACT = {I['radius-compact']}",
+        f"ISLAND_RADIUS_EXPANDED = {I['radius-expanded']}",
+        f"ISLAND_TOP_OFFSET = {I['top-offset']}",
+        f"ISLAND_CONFIRM_SECONDS = {I['confirm-seconds']}",
+        f"HOTKEY_DOUBLE_TAP_MS = {H['double-tap-ms']}",
+        f"CURSOR_BAR_FONT = {CB['font-size']}",
+        f"CURSOR_BAR_MAX_LINES = {CB['max-lines']}",
+        f"CURSOR_BAR_OFFSET = {CB['offset']}",
+        f"CURSOR_BAR_LAG_MS = {CB['lag-ms']}",
+        f"CURSOR_BAR_MAX_W = {CB['max-width']}",
+        f"PULSE_MAX_MS = {M.get('pulse-max', 600)}",
         "",
         "",
         "def over(base: tuple[int, int, int], color: tuple[int, int, int], alpha: float) -> tuple[int, int, int]:",
@@ -142,15 +196,17 @@ def write_xaml() -> None:
         f'  <SolidColorBrush x:Key="CloudTertiary" Color="{{StaticResource CloudColor}}" Opacity="{A["text-tertiary"]}" />',
         f'  <SolidColorBrush x:Key="Border" Color="{{StaticResource CloudColor}}" Opacity="{A["border"]}" />',
         f'  <SolidColorBrush x:Key="BorderStrong" Color="{{StaticResource CloudColor}}" Opacity="{A["border-strong"]}" />',
+        f'  <SolidColorBrush x:Key="Ring" Color="{{StaticResource CloudColor}}" Opacity="{A["ring"]}" />',
         f'  <SolidColorBrush x:Key="Hover" Color="{{StaticResource CloudColor}}" Opacity="{A["hover"]}" />',
-        f'  <SolidColorBrush x:Key="Pressed" Color="{{StaticResource CloudColor}}" Opacity="{A["pressed"]}" />',
+        f'  <SolidColorBrush x:Key="Pressed" Color="{{StaticResource CloudColor}}" Opacity="{A["active"]}" />',
         f'  <SolidColorBrush x:Key="BlueSoft" Color="{{StaticResource BlueColor}}" Opacity="{A["blue-soft"]}" />',
         f'  <SolidColorBrush x:Key="BlackSoft" Color="{{StaticResource BlackColor}}" Opacity="{A["black-soft"]}" />',
         f'  <CornerRadius x:Key="RadiusControl">{R["control"]}</CornerRadius>',
         f'  <CornerRadius x:Key="RadiusCard">{R["card"]}</CornerRadius>',
         f'  <CornerRadius x:Key="RadiusPanel">{R["panel"]}</CornerRadius>',
         f'  <CornerRadius x:Key="RadiusPill">{R["pill"]}</CornerRadius>',
-        '  <FontFamily x:Key="FontSans">Geist, Segoe UI</FontFamily>',
+        '  <FontFamily x:Key="FontSans">Inter, Segoe UI</FontFamily>',
+        "  <sys:Double xmlns:sys=\"clr-namespace:System;assembly=mscorlib\" x:Key=\"ControlHeight\">30</sys:Double>",
         "</ResourceDictionary>",
         "",
     ]

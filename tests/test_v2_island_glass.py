@@ -1,10 +1,10 @@
-"""v2.0/v2.1 Liquid Glass Dynamic Island and cursor skin."""
+"""v2.5 Island (flat Black capsule) and cursor skin/transcript."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from opendive.desktop import island as isl
 from opendive.desktop.cursor_skin import (
@@ -17,11 +17,11 @@ from opendive.desktop.cursor_skin import (
 )
 from opendive.desktop.overlay import _cursor_skin_frame, reveal_slide, reveal_text
 
-CUR = Path("assets-logo/opendive-cursor.cur")
+CUR = Path("assets/opendive-cursor.cur")
 
 
 # ------------------------------------------------------------------ cursor skin
-def test_cursor_skin_comes_from_assets_logo():
+def test_cursor_skin_comes_from_assets():
     assert CUR.is_file()
     found = find_skin()
     assert found is not None and found.resolve() == CUR.resolve()
@@ -84,127 +84,135 @@ ENGINE_STATES = ("idle", "completed", "listening", "speech", "transcribing", "in
                  "acting", "error")
 
 
-def test_engine_states_map_to_the_six_island_states():
-    assert isl.ISLAND_STATES == ("idle", "listening", "thinking", "speaking", "acting", "error")
+def test_engine_states_map_to_island_states():
+    assert isl.ISLAND_STATES == ("idle", "listening", "thinking", "speaking", "acting", "error", "done", "stopped")
     mapped = {s: isl.map_engine_state(s) for s in ENGINE_STATES}
-    assert set(mapped.values()) == set(isl.ISLAND_STATES)
     assert mapped["thinking"] == mapped["processing"] == "thinking"
     assert mapped["speech"] == mapped["transcribing"] == "listening"
     assert mapped["executing"] == mapped["waiting"] == mapped["acting"] == "acting"
-    assert mapped["completed"] == "idle"
+    assert mapped["completed"] == "done"
     assert mapped["error"] == "error"
+    assert mapped["idle"] == "idle"
 
 
 def test_animation_only_for_active_states():
-    assert isl.ANIMATED_STATES == frozenset({"listening", "thinking", "speaking"})
-    for active in ("listening", "thinking", "speaking"):
-        assert isl.is_animated(active)
-    for still in ("idle", "acting", "error"):
-        assert not isl.is_animated(still)
-    assert not isl.is_animated("executing")
-    assert not isl.is_animated("idle")
+    for active in ("listening", "thinking", "speaking", "acting"):
+        assert isl.is_animated(active), active
+    for still in ("idle", "error", "done", "stopped"):
+        assert not isl.is_animated(still), still
 
 
-def test_every_six_state_renders_a_glass_pill():
+def test_sizes_match_the_artboards():
+    assert isl.measure_island("idle", "") == (136, 36)
+    assert isl.measure_island("listening", "") == (176, 36)
+    for state in ("thinking", "speaking", "acting", "error"):
+        assert isl.measure_island(state, "Working") == (372, 72), state
+    assert isl.measure_island("idle", "", expanded=True) == (372, 118)
+    assert isl.measure_island("idle", "", confirm="Delete these files?") == (372, 135)
+    w, h = isl.measure_island("done", "")
+    assert h == 36 and 80 <= w <= 136
+    w, h = isl.measure_island("stopped", "")
+    assert h == 36 and 80 <= w <= 136
+
+
+def test_layout_kinds_and_click_regions():
+    assert isl.layout_kind("idle") == "idle"
+    assert isl.layout_kind("listening") == "listening"
+    assert isl.layout_kind("thinking") == "working"
+    assert isl.layout_kind("idle", expanded=True) == "controls"
+    assert isl.layout_kind("idle", confirm="Continue?") == "confirm"
+    assert isl.layout_kind("completed") == "done"
+    assert isl.layout_kind("stopped") == "stopped"
+    names = [r[0] for r in isl.regions_for("confirm", 372, 135)]
+    assert names == ["no", "yes"]
+    names = [r[0] for r in isl.regions_for("controls", 372, 118)]
+    assert names == ["toggle", "live", "stop", "open"]
+
+
+def test_every_state_renders_a_flat_black_capsule():
     for state in isl.ISLAND_STATES:
         w, h = isl.measure_island(state, "Doing something")
-        assert isl.MIN_WIDTH <= w <= isl.MAX_WIDTH
-        assert h in (isl.HEIGHT, isl.TWO_LINE_HEIGHT)
-        img = isl.build_island_image(state, "Doing something", 0.7, width=w, height=h)
+        img = isl.build_island_image(state, "Doing something", 0.7, width=w, height=h, pop_t=1.0)
         assert isinstance(img, Image.Image)
-        assert img.size == (w, h)
-        assert img.mode == "RGBA"
-        # Translucent glass body: some pixels are partially transparent.
-        alphas = img.getchannel("A").tobytes()
-        assert any(0 < a < 255 for a in alphas)
-        # The window frame must be fully transparent outside the rounded pill.
-        # This prevents Win32/LAYERED compositing from exposing a square shadow.
+        assert img.size == (w, h) and img.mode == "RGBA"
         alpha = img.getchannel("A")
-        assert alpha.getpixel((0, 0)) == 0
-        assert alpha.getpixel((w - 1, 0)) == 0
-        assert alpha.getpixel((0, h - 1)) == 0
-        assert alpha.getpixel((w - 1, h - 1)) == 0
+        # Transparent outside the rounded capsule.
+        for corner in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+            assert alpha.getpixel(corner) == 0
+        # Flat Black surface: the interior (top centre, inside the 1 px ring) is Black.
+        assert alpha.getpixel((w // 2, 4)) == 255
+        assert img.getpixel((w // 2, 4))[:3] == isl.BLACK
 
 
 def test_idle_is_still_and_active_states_animate():
-    idle_a = isl.build_island_image("idle", "", 0.0).tobytes()
+    idle_a = isl.build_island_image("idle", "").tobytes()
     idle_b = isl.build_island_image("idle", "", 2.5).tobytes()
     assert idle_a == idle_b
-    for state in ("listening", "thinking", "speaking"):
+    for state in ("listening", "thinking", "speaking", "acting"):
         a = isl.build_island_image(state, "", 0.1).tobytes()
         b = isl.build_island_image(state, "", 0.7).tobytes()
         assert a != b, state
 
 
-def test_pill_is_content_sized_between_min_and_max():
-    w_idle, h_idle = isl.measure_island("idle", "")
-    assert (w_idle, h_idle) == (isl.MIN_WIDTH, isl.HEIGHT)
-    w_short, h_short = isl.measure_island("thinking", "Thinking")
-    assert isl.MIN_WIDTH <= w_short < isl.MAX_WIDTH and h_short == isl.HEIGHT
-    w_long, h_long = isl.measure_island("thinking", "x " * 400)
-    assert w_long == isl.MAX_WIDTH and h_long == isl.HEIGHT
-
-
-def test_long_text_wraps_to_two_lines_and_never_uses_ellipsis():
-    msg = "Opendive is opening your Downloads folder and sorting every file by type"
-    draw = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
-    font = isl._font(13, "semibold")
-    lines = isl._wrap(draw, msg, font, isl.TEXT_MAX_W)
-    assert len(lines) >= 2
-    assert all("…" not in line and "..." not in line for line in lines)
-    assert " ".join(lines).split() == msg.split()
-    # Measure uses the two-line height when it fits in two lines.
-    two = isl.measure_island("speaking", "Opendive is speaking and reading it out loud")
-    assert two[1] in (isl.HEIGHT, isl.TWO_LINE_HEIGHT)
-    # Very long text stays within the maximum width and uses the marquee line.
-    huge = isl.measure_island("speaking", "word " * 120)
-    assert huge == (isl.MAX_WIDTH, isl.HEIGHT)
-
-
-def test_inline_confirm_renders_question_and_yes_button():
+def test_confirm_renders_question_and_no_yes_buttons():
     q = "Delete these files? Say or tap Yes"
     w, h = isl.measure_island("idle", "", confirm=q)
-    assert isl.MIN_WIDTH <= w <= isl.MAX_WIDTH
-    assert h in (isl.HEIGHT, isl.TWO_LINE_HEIGHT)
     img = isl.build_island_image("idle", "", 0.0, confirm=q, width=w, height=h)
-    assert img.size == (w, h) and img.mode == "RGBA"
     plain = isl.build_island_image("idle", "", 0.0, width=w, height=h)
     assert img.tobytes() != plain.tobytes()
-    # Two-line questions grow taller and stay within the max width.
-    long_q = "Uninstall this system software? Say or tap Yes"
-    w2, h2 = isl.measure_island("idle", "", confirm=long_q)
-    assert isl.MIN_WIDTH <= w2 <= isl.MAX_WIDTH
-    assert h2 in (isl.HEIGHT, isl.TWO_LINE_HEIGHT)
+    # The countdown bar drains over the 8 s lifetime.
+    early = isl.build_island_image("idle", "", 0.0, confirm=q, width=w, height=h, confirm_elapsed=0.0)
+    late = isl.build_island_image("idle", "", 0.0, confirm=q, width=w, height=h, confirm_elapsed=7.5)
+    assert early.tobytes() != late.tobytes()
 
 
 def test_max_mode_shows_blue_max_tag():
-    assert isl.measure_island("idle", "", max_mode=True) == (isl.MIN_WIDTH + isl.MAX_TAG_W, isl.HEIGHT)
-    w, h = isl.measure_island("idle", "", max_mode=True)
-    normal = isl.build_island_image("idle", "", 0.0, width=w, height=h)
-    tagged = isl.build_island_image("idle", "", 0.0, width=w, height=h, max_mode=True)
+    normal = isl.build_island_image("idle", "", 0.0, width=136, height=36, max_mode=False)
+    tagged = isl.build_island_image("idle", "", 0.0, width=136, height=36, max_mode=True)
     assert normal.tobytes() != tagged.tobytes()
-    # MAX tag uses the island's resolved brand accent.
     assert isl.ACCENT == isl.BLUE
 
 
-def test_error_state_is_distinct_and_static():
-    err_a = isl.build_island_image("error", "Connection lost", 0.0)
-    err_b = isl.build_island_image("error", "Connection lost", 3.0)
-    assert err_a.tobytes() == err_b.tobytes()
-    idle = isl.build_island_image("idle", "Connection lost", 0.0, width=err_a.size[0], height=err_a.size[1])
-    assert err_a.tobytes() != idle.tobytes()
+def test_entrance_pop_and_done_check_animate():
+    full = isl.build_island_image("idle", "", 0.0, pop_t=1.0, width=136, height=36)
+    pop = isl.build_island_image("idle", "", 0.0, pop_t=0.05, width=136, height=36)
+    assert full.tobytes() != pop.tobytes()
+    done0 = isl.build_island_image("done", "", 0.0, done_t=0.0)
+    done1 = isl.build_island_image("done", "", 0.0, done_t=1.0)
+    assert done0.tobytes() != done1.tobytes()
 
 
-def test_collapsed_and_expanded_render():
-    img = isl.build_island_image("thinking", "Planning", 0.3, expanded=True,
-                                 width=isl.EXPANDED_WIDTH, height=isl.EXPANDED_HEIGHT)
-    assert img.size == (isl.EXPANDED_WIDTH, isl.EXPANDED_HEIGHT)
-    assert isl.measure_island("thinking", "Planning", expanded=True) == (isl.EXPANDED_WIDTH, isl.EXPANDED_HEIGHT)
+def test_content_cross_fade_changes_frame():
+    prev = {"kind": "idle", "state": "idle", "text": "", "live": False, "confirm": None, "max": False, "level": None}
+    mid = isl.build_island_image("thinking", "Working", 0.2, content_t=0.5, prev=prev, pop_t=1.0)
+    done = isl.build_island_image("thinking", "Working", 0.2, content_t=1.0, pop_t=1.0)
+    assert mid.tobytes() != done.tobytes()
+
+
+def test_spring_morph_moves_and_settles():
+    spring = isl.MorphSpring(136, 36)
+    spring.set_target(372, 118)
+    assert spring.active
+    frames = 0
+    while spring.update(1.0 / 60.0) and frames < 600:
+        frames += 1
+    assert not spring.active
+    assert (round(spring.w), round(spring.h)) == (372, 118)
+    assert 5 <= frames <= 120
+    pos, vel = isl.spring_step(0.0, 0.0, 100.0, 1.0 / 60.0)
+    assert pos > 0 and vel > 0
+
+
+def test_reduced_motion_skips_pop():
+    full = isl.build_island_image("idle", "", pop_t=1.0, width=136, height=36, reduced=True)
+    early = isl.build_island_image("idle", "", pop_t=0.05, width=136, height=36, reduced=True)
+    assert full.tobytes() == early.tobytes()
 
 
 def test_island_command_state_transitions_without_windows():
     answers: list[bool] = []
-    isl_obj = isl.Island(on_confirm=answers.append)
+    quits: list[int] = []
+    isl_obj = isl.Island(on_confirm=answers.append, on_quit=lambda: quits.append(1))
 
     isl_obj._apply("state", ("executing", "Delete 5 files"))
     assert isl_obj.six_state == "acting"
@@ -218,16 +226,19 @@ def test_island_command_state_transitions_without_windows():
     assert not isl_obj._needs_animation()
     isl_obj._apply("state", ("listening", "Listening"))
     assert isl_obj._needs_animation()
+    isl_obj._apply("state", ("idle", "Ready"))
     isl_obj._apply("expanded", True)
-    assert isl_obj.target_size() == (isl.EXPANDED_WIDTH, isl.EXPANDED_HEIGHT)
+    assert isl_obj.target_size() == (372, 118)
+    assert isl_obj.status()["kind"] == "controls"
     isl_obj._apply("expanded", False)
+    assert isl_obj.status()["kind"] == "idle"
 
-    # An inline confirmation on idle becomes an active prompt.
+    # An inline confirmation becomes the expanded confirm capsule.
     isl_obj._apply("state", ("idle", "Ready"))
     isl_obj._apply("confirm", ("Delete these files? Say or tap Yes", 8.0))
     assert isl_obj.status()["confirm"]
-    assert isl_obj.six_state == "acting"
-    assert isl_obj.six_state in isl.ANIMATED_STATES or isl_obj._needs_animation() is False
+    assert isl_obj.status()["kind"] == "confirm"
+    assert isl_obj.target_size() == (372, 135)
     deadline = isl_obj._confirm_deadline
     assert deadline is not None and deadline - __import__("time").monotonic() <= 8.0
 
@@ -236,7 +247,7 @@ def test_island_command_state_transitions_without_windows():
     isl_obj._expire_confirm(deadline + 0.01)
     assert answers == [False]
     assert isl_obj.status()["confirm"] is None
-    assert isl_obj.six_state == "idle"
+    assert isl_obj.status()["kind"] == "idle"
 
     # Tapping Yes approves and clears.
     isl_obj._apply("confirm", ("Send this payment? Say or tap Yes", 8.0))
@@ -245,18 +256,26 @@ def test_island_command_state_transitions_without_windows():
     assert answers == [False, True]
     assert isl_obj.status()["confirm"] is None
 
+    # Tapping No declines.
+    isl_obj._apply("confirm", ("Continue?", 8.0))
+    isl_obj._click("no")
+    isl_obj._drain()
+    assert answers[-1] is False
+
+    # Right-click quit reaches on_quit.
+    isl_obj._click("quit")
+    assert quits == [1]
+
     # MAX tag state is tracked.
     isl_obj._apply("max", True)
     assert isl_obj.status()["max"] is True
     isl_obj._apply("max", False)
     assert isl_obj.status()["max"] is False
 
-    # Brief expiry: a shorter timeout is honoured.
-    isl_obj._apply("confirm", ("Continue?", 2.0))
-    d2 = isl_obj._confirm_deadline
-    assert d2 is not None and d2 - __import__("time").monotonic() <= 2.0
-    isl_obj._apply("confirm", (None, None))
 
-
-def test_backdrop_blur_never_raises_off_or_on_windows():
-    assert isl.enable_backdrop_blur(0) in (True, False)
+def test_island_is_flat_not_glass():
+    # The v2.5 island never enables backdrop blur, glass tint or gradients.
+    assert isl.enable_backdrop_blur(0) is False
+    src = Path("src/opendive/desktop/island.py").read_text(encoding="utf-8")
+    assert "GaussianBlur" in src  # content blur only
+    assert "acrylic" not in src.lower() and "DwmSetWindowAttribute" not in src

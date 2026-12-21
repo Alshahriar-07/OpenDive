@@ -10,6 +10,7 @@ import asyncio
 import json
 import secrets
 import socket
+import sys
 import threading
 import time
 from pathlib import Path
@@ -29,9 +30,28 @@ from .legal import LEGAL
 from .paths import app_dir
 from .providers_store import Entry, ProviderLibrary
 from .router import ProviderRouter, classify_failure, probe_entry, retry_after_seconds, should_fallback
-from .settings import DEFAULTS
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
+
+
+def asset_roots() -> list[Path]:
+    """Folders served under /assets: the web folder first, then the repo/exe `assets/`."""
+    roots = [WEB_DIR]
+    here = Path(__file__).resolve()
+    candidates = [here.parents[3] / "assets"] if len(here.parents) > 3 else []
+    try:
+        exe = Path(sys.executable).resolve().parent
+        candidates += [exe / "assets", exe.parent / "assets"]
+    except Exception:
+        pass
+    candidates.append(Path.cwd() / "assets")
+    for c in candidates:
+        try:
+            if c.is_dir() and c.resolve() not in roots:
+                roots.append(c.resolve())
+        except OSError:
+            continue
+    return roots
 BRAIN_KEYS = (
     "provider", "model", "decider", "stt", "stt_language", "live_provider", "base_urls",
     "safety_mode", "max_turns", "max_seconds", "pointer", "app_notes",
@@ -70,6 +90,7 @@ class DesktopServer:
         self.tested: dict[str, dict[str, Any]] = {}
         # v1.2 saved provider library + routing (Primary and ordered fallbacks).
         self.library = ProviderLibrary(app_dir() / "providers.json", engine.secrets)
+        self.gateway = engine.gateway
         self.router = ProviderRouter(self.library)
         self._last_user_text: str | None = None
         self._pending_resubmit: str | None = None
@@ -153,9 +174,17 @@ class DesktopServer:
             chat=self.chat.list(300) if self.chat is not None else [],
             island=self.island.status() if self.island is not None else None,
             provider_library=self._providers_payload(),
+            connection=self._connection_status(),
             legal=LEGAL,
         )
         return snap
+
+    def _connection_status(self) -> dict[str, Any]:
+        """UI-safe connection info (never the key)."""
+        return self.gateway.status(self.engine.settings, self.engine.active_provider, self.engine._connected)
+
+    def _publish_connection(self) -> None:
+        self.publish({"type": "connection", "data": self._connection_status()})
 
     # ------------------------------------------------------------- chat helpers
     def chat_add(self, role: str, text: str, kind: str = "message", meta: dict[str, Any] | None = None) -> dict[str, Any] | None:
@@ -320,9 +349,20 @@ class DesktopServer:
         return FileResponse(WEB_DIR / "index.html", media_type=MEDIA_TYPES[".html"], headers={"Cache-Control": "no-store"})
 
     async def asset(self, request: Request) -> Response:
-        name = request.path_params.get("name", "")
-        target = (WEB_DIR / name).resolve()
-        if not str(target).startswith(str(WEB_DIR.resolve())) or not target.is_file():
+        name = str(request.path_params.get("name", "")).replace("\\", "/")
+        if name.startswith("/") or ".." in name.split("/"):
+            return Response("not found", status_code=404)
+        target: Path | None = None
+        for root in asset_roots():
+            cand = (root / name).resolve()
+            try:
+                cand.relative_to(root.resolve())
+            except ValueError:
+                continue
+            if cand.is_file():
+                target = cand
+                break
+        if target is None:
             return Response("not found", status_code=404)
         return FileResponse(target, media_type=MEDIA_TYPES.get(target.suffix.lower(), "application/octet-stream"),
                             headers={"Cache-Control": "no-store"})
@@ -351,6 +391,19 @@ class DesktopServer:
                         parse_shortcut(val)
                     except ValueError as exc:
                         return _json_error(f"Shortcut {name}: {exc}")
+        if "voice_hotkey" in changes:
+            from .shortcuts import normalize_hotkey
+
+            val = changes["voice_hotkey"]
+            if not isinstance(val, str):
+                return _json_error("voice_hotkey must be text")
+            if val.strip():
+                try:
+                    changes["voice_hotkey"] = normalize_hotkey(val)
+                except ValueError as exc:
+                    return _json_error(f"Voice hotkey: {exc}")
+            else:
+                changes["voice_hotkey"] = ""
         old = self.engine.settings
         # Changing the provider or model is an explicit user choice (v2.0).
         if isinstance(changes, dict) and (("provider" in changes and changes.get("provider") != old.get("provider"))
@@ -369,6 +422,7 @@ class DesktopServer:
             self.apply_hotkeys()
             self._publish_hotkeys()
         self.publish({"type": "settings", "data": {"settings": new, "brain_restarting": brain_changed}})
+        self._publish_connection()
         return JSONResponse({"ok": True, "settings": new, "brain_restarting": brain_changed, "hotkey_notes": self._hotkey_notes()})
 
     async def api_key_save(self, request: Request) -> JSONResponse:
@@ -424,7 +478,9 @@ class DesktopServer:
         if changes:
             self.publish({"type": "settings", "data": {"settings": new, "brain_restarting": True}})
         self.publish({"type": "providers", "data": self._providers_payload()})
-        return JSONResponse({"ok": True, "account": account, "keys_saved": self.engine.secrets.names(), "settings": new})
+        self._publish_connection()
+        return JSONResponse({"ok": True, "account": account, "keys_saved": self.engine.secrets.names(),
+                             "settings": new, "connection": self._connection_status()})
 
     async def api_providers(self, request: Request) -> JSONResponse:
         """Saved provider library + routing: list, add, edit, delete, test,
@@ -544,7 +600,9 @@ class DesktopServer:
         account = str(body.get("account") or "").strip().upper()
         removed = self.engine.secrets.delete(account)
         self.engine.update_settings(self.engine.settings, brain_changed=True)
-        return JSONResponse({"ok": True, "removed": removed, "keys_saved": self.engine.secrets.names()})
+        self._publish_connection()
+        return JSONResponse({"ok": True, "removed": removed, "keys_saved": self.engine.secrets.names(),
+                             "connection": self._connection_status()})
 
     async def api_test(self, request: Request) -> JSONResponse:
         if not self._authed(request):
@@ -565,8 +623,11 @@ class DesktopServer:
             if err:
                 return JSONResponse({"ok": False, "vendor": vendor, "ok_result": False, "detail": err})
             base_urls[vendor] = base_override
-        key = typed_key or (self.engine.secrets.get(p.key_env) if p.key_env else None)
-        result = await asyncio.to_thread(providers.test_connection, vendor, key, base_urls)
+        saved = self.engine.secrets.get(p.key_env) if p.key_env else None
+        result = await asyncio.to_thread(
+            self.gateway.test_connection, vendor, typed_key or None, saved,
+            self.engine.settings, base_urls, self.engine.active_provider,
+        )
         result["vendor"] = vendor
         self.tested[vendor] = dict(result)
         self.publish({"type": "test", "data": {"vendor": vendor, "result": result}})
@@ -583,11 +644,15 @@ class DesktopServer:
         p = providers.BY_ID.get(vendor)
         if p is None:
             return _json_error("unknown provider")
-        key = (self.engine.secrets.get(p.key_env) if p.key_env else None) or str(body.get("key") or "").strip() or None
+        saved = self.engine.secrets.get(p.key_env) if p.key_env else None
+        typed_key = str(body.get("key") or "").strip() or None
         base_urls = dict(self.engine.settings.get("base_urls") or {})
         if body.get("base_url"):
             base_urls[vendor] = str(body["base_url"]).strip().rstrip("/")
-        result = await asyncio.to_thread(providers.list_models, vendor, key, base_urls)
+        result = await asyncio.to_thread(
+            self.gateway.list_models, vendor, typed_key, saved,
+            self.engine.settings, base_urls, self.engine.active_provider,
+        )
         return JSONResponse({"vendor": vendor, **result})
 
     async def api_task(self, request: Request) -> JSONResponse:

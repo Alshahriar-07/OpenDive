@@ -31,14 +31,44 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 
+// One Icon component for every icon in the UI. All icons come from assets/icons/*.svg
+// (each uses currentColor and id="icon"), so CSS `color` colors them.
+const ICONS = new Set(['logo','live','workflows','clock','settings','sliders','mic','mic-mute','send','stop','eye','user','bot','cmd','alert','check','x','ext','refresh','trash','monitor','key','cpu','kbd','shield','volume','info','play','pause','arrow','pointer','lock','app','globe','plug','plus','edit','chevron','stop-square','close-task','spark','folder']);
 function icon(name, size) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'ico');
+  svg.setAttribute('aria-hidden', 'true');
   if (size) { svg.setAttribute('width', size); svg.setAttribute('height', size); }
   const use = document.createElementNS(ns, 'use');
-  use.setAttribute('href', '#i-' + name);
+  use.setAttribute('href', '/assets/icons/' + (ICONS.has(name) ? name : 'spark') + '.svg#icon');
   svg.append(use);
   return svg;
+}
+
+function displayHotkey(text) {
+  const t = String(text == null ? 'Space' : text).trim();
+  if (!t) return 'Hotkey off';
+  const parts = t.split('+');
+  const hasMod = parts.some(p => ['Ctrl', 'Alt', 'Shift', 'Win'].includes(p));
+  return hasMod ? t : 'Double-tap ' + t;
+}
+
+// Record a single key (double-tap) or a combination for the voice hotkey.
+function voiceHotkeyFromEvent(e) {
+  const mods = [];
+  if (e.ctrlKey) mods.push('Ctrl');
+  if (e.altKey) mods.push('Alt');
+  if (e.shiftKey) mods.push('Shift');
+  if (e.metaKey) mods.push('Win');
+  let key = e.key;
+  if (['Control', 'Alt', 'Shift', 'Meta', 'OS', 'AltGraph', 'CapsLock', 'Dead', 'Tab'].includes(key)) return null;
+  const map = { ' ': 'Space', 'Escape': null, 'ArrowUp': 'Up', 'ArrowDown': 'Down', 'ArrowLeft': 'Left', 'ArrowRight': 'Right', 'Enter': 'Enter', 'Backspace': 'Backspace', 'Delete': 'Delete', 'Insert': 'Insert', 'Home': 'Home', 'End': 'End', 'PageUp': 'PageUp', 'PageDown': 'PageDown' };
+  if (key in map) { if (map[key] === null) return null; key = map[key]; }
+  else if (key.length === 1 && /[a-z0-9]/i.test(key)) key = key.toUpperCase();
+  else if (/^F([1-9]|1\d|2[0-4])$/.test(key)) { /* keep */ }
+  else return null;
+  return [...mods, key].join('+');
 }
 
 const TOKEN = (() => {
@@ -95,6 +125,8 @@ const S = {
   voices: [],
   overlay: { on: true },
   conn: null,
+  showProviderSetup: false,
+  recordingVoiceHotkey: false,
 };
 
 const MODE_LABEL = { 'dry-run': 'Dry run', 'guide': 'Guide', 'drive': 'Drive' };
@@ -233,6 +265,7 @@ function applySnapshot(snap) {
   S.displays = snap.displays || [];
   S.windows = snap.windows || [];
   S.hotkeyNotes = snap.hotkey_notes || [];
+  S.conn = snap.connection || S.conn || null;
   syncSafetySelectors();
   if (!S.models.init) { S.models.vendor = S.settings.provider || 'gemini'; S.models.draftModel = S.settings.model || ''; S.models.init = true; }
   S.liveStarting = false;
@@ -257,16 +290,28 @@ async function refreshState() {
   try { applySnapshot(await apiGet('/api/state')); } catch (e) { /* ignore */ }
 }
 
+function defaultConn() {
+  return S.conn || (S.snap && S.snap.connection) || {};
+}
+
 function updateConn() {
   const pill = $('#connPill'), label = $('#connLabel'), sub = $('#connSub');
   const snap = S.snap || {};
   const s = S.settings;
+  const conn = defaultConn();
   let cls = 'conn', text = 'Starting…', detail = 'Connecting to Opendive';
-  if (snap.connected) {
+  if (conn.mode === 'default' && conn.state === 'error') {
+    cls = 'conn err';
+    text = conn.title || 'Default connection unavailable';
+    detail = conn.detail || '';
+  } else if (conn.mode === 'default') {
+    cls = snap.connected ? 'conn ok' : 'conn start';
+    text = snap.connected ? 'Connected · Opendive default connection' : 'Connecting…';
+    detail = conn.model || '';
+  } else if (snap.connected) {
     cls = 'conn ok';
     const p = S.providers.find(x => x.id === s.provider);
-    const conn = S.conn || {};
-    const provName = p ? p.name : (conn.provider || s.provider || '');
+    const provName = p ? p.name : (conn.vendor || s.provider || '');
     text = provName ? `Connected · ${provName}` : 'Connected';
     detail = s.model && s.provider !== 'fake' ? String(s.model) : '';
   } else if (snap.status === 'error') {
@@ -282,7 +327,7 @@ function updateConn() {
   pill.title = tip;
   label.title = tip;
   sub.title = tip;
-  $('#providerTag').textContent = (s.provider || '—');
+  $('#providerTag').textContent = conn.mode === 'default' ? 'default' : (conn.mode === 'none' ? 'no key' : (s.provider || '—'));
 }
 
 function updateTopbar() {
@@ -298,17 +343,17 @@ function updateTopbar() {
   const eff = effectiveMode();
   const chip = $('#modeChip');
   chip.textContent = MODE_LABEL[eff] || eff;
-  chip.className = 'mode-badge' + (eff === (s.mode || 'dry-run') ? ' on' : '');
-  chip.title = eff === 'drive' ? 'Drive — real mouse and keyboard control' : (chip.title || 'Current control mode');
+  chip.className = 'chip bl';
+  chip.title = eff === 'drive' ? 'Drive — real mouse and keyboard control' : 'Current control mode';
+  // v2.5: the old "Voice input on" chip is replaced by a hint for the voice hotkey.
   const vc = $('#voiceChip');
-  const sttOn = s.stt && s.stt !== 'off';
-  const liveOn = !!s.live_provider;
-  if (sttOn || liveOn || (s.provider && s.provider !== 'fake' && !providerReady(s))) {
+  if (vc) {
+    const hk = s.voice_hotkey == null ? 'Space' : String(s.voice_hotkey);
     vc.style.display = '';
-    if (s.provider && s.provider !== 'fake' && !providerReady(s)) { vc.className = 'chip warn'; vc.textContent = 'Add an API key to run tasks'; }
-    else if (sttOn) { vc.className = 'chip teal'; vc.textContent = 'Voice input on'; }
-    else { vc.className = 'chip accent'; vc.textContent = 'Live voice ready'; }
-  } else vc.style.display = 'none';
+    vc.className = 'chip';
+    vc.textContent = hk ? displayHotkey(hk) : 'Voice hotkey off';
+    vc.title = 'Voice hotkey: ' + (hk ? displayHotkey(hk) : 'off') + '. Change it in Settings › Voice & Speech.';
+  }
   const ot = $('#overlayToggleText');
   ot.textContent = s.overlay ? 'Overlay on' : 'Overlay off';
   $('#overlayToggle').classList.toggle('on', !!s.overlay);
@@ -319,6 +364,8 @@ function updateTopbar() {
 }
 
 function providerReady(s) {
+  const conn = defaultConn();
+  if (conn.mode === 'default' && (s.provider === 'gemini' || !s.provider)) return true;
   const p = S.providers.find(x => x.id === s.provider);
   if (!p) return false;
   if (p.scripted || p.needs_codex || !p.key_env) return true;
@@ -527,7 +574,7 @@ async function applySafetyMode(mode) {
   if (want === 'max' && !(S.settings && S.settings.max_mode_ack)) {
     const ok = await dialog({
       title: 'Enable Max mode?',
-      text: 'Max mode lets OpenDive do anything on this PC without asking. Press Esc twice to stop it any time.',
+      text: 'Max mode lets Opendive do anything on this PC without asking. Press Esc twice to stop it any time.',
       okText: 'Enable Max',
       cancelText: 'Cancel',
       icon: 'shield',
@@ -767,7 +814,8 @@ async function toggleLive() {
   const spec = S.settings.live_provider || '';
   const vendor = spec.split(':')[0].replace('-live', '').replace('-realtime', '');
   const env = keyEnvFor(vendor === 'gemini' ? 'gemini' : vendor === 'openai' ? 'openai' : vendor);
-  if (env && !S.keysSaved.includes(env)) {
+  const defaultOk = defaultConn().mode === 'default' && vendor === 'gemini';
+  if (env && !S.keysSaved.includes(env) && !defaultOk) {
     toast('warn', `Live voice needs ${env} saved in AI Providers.`, { action: { label: 'Open', run: () => openSettings('providers') } });
     return;
   }
@@ -783,7 +831,27 @@ async function toggleLive() {
 function updateSetupBanner() {
   const banner = $('#setupBanner');
   if (!banner) return;
-  const provider = S.settings.provider || 'gemini';
+  const conn = defaultConn();
+  const s = S.settings || {};
+  const provider = s.provider || 'gemini';
+  const title = $('#setupTitle'), text = $('#setupText');
+  const input = $('#geminiKeyInput'), save = $('#geminiKeySave'), get = $('#geminiKeyGet');
+  if (conn.mode === 'default' && conn.state === 'error') {
+    // Friendly failure for the default connection with a setup offer.
+    banner.hidden = false;
+    if (title) title.textContent = conn.title || 'The Opendive default connection is unavailable.';
+    if (text) text.textContent = conn.detail || 'Add your own key in AI Providers to keep going.';
+    if (input) input.hidden = false;
+    if (save) { save.hidden = false; save.textContent = 'Save my key'; }
+    if (get) get.hidden = true;
+    return;
+  }
+  if (title) title.textContent = 'Connect Google Gemini';
+  if (text) text.textContent = 'Paste your Gemini API key once. It is stored encrypted with Windows DPAPI on this PC. Opendive starts Live Voice Mode as soon as the key is saved.';
+  if (input) input.hidden = false;
+  if (save) { save.hidden = false; save.textContent = 'Save key'; }
+  if (get) get.hidden = false;
+  if (conn.mode === 'default') { banner.hidden = true; return; }
   banner.hidden = !(provider === 'gemini' && !S.keysSaved.includes('GEMINI_API_KEY'));
 }
 async function saveGeminiKey() {
@@ -795,9 +863,11 @@ async function saveGeminiKey() {
   try {
     const r = await apiPost('/api/keys', { account: 'GEMINI_API_KEY', value });
     S.keysSaved = r.keys_saved || S.keysSaved;
+    if (r.connection) { S.conn = r.connection; if (S.snap) S.snap.connection = r.connection; }
     if (input) input.value = '';
-    toast('ok', 'Gemini key saved securely. Starting Live Voice Mode…');
-    updateTopbar(); updateSetupBanner();
+    toast('ok', 'Gemini key saved securely.');
+    updateConn(); updateTopbar(); updateSetupBanner();
+    if (S.view === 'settings') renderSettings();
     if (S.settings.provider !== 'gemini') {
       try { await saveSettings({ provider: 'gemini', model: 'gemini-3.1-flash-lite' }); } catch (e) {}
     }
@@ -959,9 +1029,20 @@ function handleEvent(msg) {
       // The app flashes in the taskbar; focus stays on the app being controlled.
       break;
     case 'error':
-      if (d.code === 'connection') { if (S.snap) { S.snap.connected = false; S.snap.status = 'error'; S.snap.error = d.message; } updateConn(); }
+      if (d.default_connection) {
+        S.conn = Object.assign({}, defaultConn(), d.default_connection, { mode: 'default', active: true, state: 'error' });
+        if (S.snap) S.snap.connection = S.conn;
+        updateConn(); updateTopbar(); updateSetupBanner();
+        if (S.view === 'settings' && !isEditingSettings()) renderSettings();
+      } else if (d.code === 'connection') { if (S.snap) { S.snap.connected = false; S.snap.status = 'error'; S.snap.error = d.message; } updateConn(); }
       else if (S.snap) S.snap.error = d.message;
       toast('error', d.message || 'Something went wrong.');
+      break;
+    case 'connection':
+      S.conn = d;
+      if (S.snap) S.snap.connection = d;
+      updateConn(); updateTopbar(); updateSetupBanner();
+      if (S.view === 'settings' && !isEditingSettings()) renderSettings();
       break;
     case 'needs_settings':
       toast('warn', 'Opendive needs a setting before it can continue' + (d.code ? ': ' + d.code : ''), { action: { label: 'Open settings', run: () => openSettings('providers') } });
@@ -979,7 +1060,7 @@ function handleEvent(msg) {
       break;
     case 'state':
       if (S.snap) {
-        for (const k of ['status', 'connected', 'label', 'error', 'session', 'brain', 'port', 'tasks', 'live', 'mic', 'queue', 'capture_note']) {
+        for (const k of ['status', 'connected', 'label', 'error', 'session', 'brain', 'port', 'tasks', 'live', 'mic', 'queue', 'capture_note', 'connection']) {
           if (k in d) S.snap[k] = d[k];
         }
         if (d.mic) S.micState = { state: d.mic.state || 'OFF', live: !!d.mic.live, wanted: !!d.mic.wanted, error: d.mic.error || null, detail: d.mic.detail || '' };
@@ -1068,17 +1149,14 @@ function autoGrow(el) {
 
 // ------------------------------------------------------------------ settings
 const TABS = [
-  { id: 'general', name: 'General', icon: 'sliders' },
-  { id: 'providers', name: 'AI Providers', icon: 'key' },
-  { id: 'models', name: 'Models', icon: 'cpu' },
-  { id: 'voice', name: 'Voice & Speech', icon: 'volume' },
-  { id: 'control', name: 'Computer Control', icon: 'pointer' },
-  { id: 'capture', name: 'Screen Capture', icon: 'monitor' },
-  { id: 'safety', name: 'Safety & Permissions', icon: 'shield' },
-  { id: 'shortcuts', name: 'Keyboard Shortcuts', icon: 'kbd' },
-  { id: 'advanced', name: 'Advanced', icon: 'cpu' },
-  { id: 'legal', name: 'Legal', icon: 'shield' },
-  { id: 'about', name: 'About', icon: 'info' },
+  { id: 'general', name: 'General' },
+  { id: 'providers', name: 'AI Providers' },
+  { id: 'models', name: 'Models' },
+  { id: 'voice', name: 'Voice & Speech' },
+  { id: 'control', name: 'Computer Control' },
+  { id: 'capture', name: 'Screen Capture' },
+  { id: 'safety', name: 'Safety & Permissions' },
+  { id: 'shortcuts', name: 'Keyboard Shortcuts' },
 ];
 
 function switchView(view) {
@@ -1103,7 +1181,7 @@ function renderSettingsNav() {
   const nav = $('#settingsNav');
   nav.replaceChildren();
   for (const t of TABS) {
-    nav.append(h('button', { class: S.tab === t.id ? 'active' : '', onclick: () => switchSettingsTab(t.id) }, icon(t.icon), t.name));
+    nav.append(h('button', { class: 'nv' + (S.tab === t.id ? ' active' : ''), onclick: () => switchSettingsTab(t.id), text: t.name }));
   }
 }
 
@@ -1254,9 +1332,9 @@ function renderGeneral() {
       setRow('How Opendive acts', 'Dry run and Guide never touch your apps. Drive controls the real pointer and keyboard after you allow it.', modeSel),
     ),
     group('Overlay',
-      toggleRow('Show the floating overlay', 'The response bubble near the pointer and on-screen drawings. One switch controls them all.', 'overlay'),
+      toggleRow('Show the floating overlay', 'The cursor bar near the pointer and on-screen drawings. One switch controls them all.', 'overlay'),
       h('div', { class: 'overlay-sub' + (overlayOn ? '' : ' off') },
-        subRow('Caption bubbles', 'Show short captions near the cursor for your speech and Opendive\'s explanations.', 'captions'),
+        subRow('Cursor bar texts', 'Show short captions near the cursor for your speech and Opendive\'s explanations.', 'captions'),
         subRow('Follow the cursor', 'Keep captions next to the real cursor. Turn off to pin them in place.', 'follow_cursor'),
         subRow('Draw on screen', 'Let Opendive highlight, circle, point and label things on your screen.', 'drawing'),
       ),
@@ -1267,7 +1345,7 @@ function renderGeneral() {
     ),
     group('Dynamic Island',
       toggleRow('Show the Dynamic Island', 'A small pill at the top of the screen with the live state and controls.', 'island'),
-      toggleRow('Minimize to the Island', 'When you switch to another app, Opendive minimizes its window and stays reachable from the Island.', 'island_auto_minimize'),
+      toggleRow('Minimize to island', 'When you switch to another app, Opendive minimizes its window and stays reachable from the Island.', 'island_auto_minimize'),
     ),
     group('Shortcut reminder',
       setRow('Talk to Opendive', 'Hold the mic button, or press this shortcut anywhere to start and stop voice input.', h('span', { class: 'chip mono', text: (S.settings.shortcuts || {}).talk || '—' })),
@@ -1563,8 +1641,36 @@ function renderProviders() {
   const wrap = h('div', { class: 'set-section' });
   wrap.append(h('p', { class: 'set-intro' }, 'Connect the AI provider you already use. ',
     h('span', { class: 'info-tip', title: 'Keys are encrypted with Windows DPAPI for your Windows account and are never written to settings files or logs. A provider only shows Connected after a real test request succeeds.' }, 'i')));
+  const conn = defaultConn();
+  if (conn.mode === 'default') {
+    // Default Gemini connection: never show the app key, only the connection state.
+    const failed = conn.state === 'error';
+    const card = h('div', { class: 'default-conn-card' + (failed ? ' error' : '') },
+      h('div', { class: 'default-conn-top' },
+        h('span', { class: 'default-conn-dot' }),
+        h('div', null,
+          h('div', { class: 'default-conn-title', text: failed ? (conn.title || 'The Opendive default connection is unavailable.') : 'Connected · Opendive default connection' }),
+          h('div', { class: 'default-conn-sub', text: failed ? (conn.detail || 'Add your own key in AI Providers to keep going.') : (conn.model || 'Gemini') }))),
+      h('div', { class: 'default-conn-sub', text: 'Opendive is using its default Gemini connection. The key stays in the app process and is never shown, copied or written to this PC. Add your own key to use your own account instead; your key takes priority.' }),
+      h('div', { class: 'default-conn-actions' },
+        h('button', { class: 'btn sm', onclick: () => { S.showProviderSetup = !S.showProviderSetup; renderSettings(); } }, S.showProviderSetup ? 'Hide key setup' : 'Use my own key instead')),
+    );
+    wrap.append(card);
+    if (S.showProviderSetup) {
+      wrap.append(renderProviderLibrary());
+      for (const p of S.providers) wrap.append(providerCard(p));
+      wrap.append(group('Extra keys for speech and live voice',
+        setRow('Groq API key', 'Used when you pick Groq speech-to-text in Voice & Speech. Account: GROQ_API_KEY', keyControls('GROQ_API_KEY', { name: 'Groq', testVendor: 'groq' }).row, { stack: true }),
+        setRow('DashScope API key', 'Used when you pick Qwen Omni live voice. Account: DASHSCOPE_API_KEY', keyControls('DASHSCOPE_API_KEY', { name: 'DashScope', testVendor: 'dashscope' }).row, { stack: true }),
+      ));
+    }
+    return wrap;
+  }
+  if (conn.mode === 'none') {
+    wrap.append(noteBox('No AI connection yet. Add a provider key below, or install with the Opendive default connection.', 'warn', 'alert'));
+  }
   wrap.append(renderProviderLibrary());
-  wrap.append(noteBox('Google Gemini is the default provider. Normal safety mode lets OpenDive act without prompts and asks inline on the Island only for a short list of high-risk actions; Max mode never asks. Press Esc twice to stop anything. Other saved keys stay available for speech and live voice.', '', 'shield'));
+  wrap.append(noteBox('Google Gemini is the default provider. Normal safety mode lets Opendive act without prompts and asks inline on the Island only for a short list of high-risk actions; Max mode never asks. Press Esc twice to stop anything. Other saved keys stay available for speech and live voice.', '', 'shield'));
   for (const p of S.providers) wrap.append(providerCard(p));
   wrap.append(group('Extra keys for speech and live voice',
     setRow('Groq API key', 'Used when you pick Groq speech-to-text in Voice & Speech. Account: GROQ_API_KEY', keyControls('GROQ_API_KEY', { name: 'Groq', testVendor: 'groq' }).row, { stack: true }),
@@ -1576,9 +1682,11 @@ function renderProviders() {
 // ------------------------------------------------------------ settings: Models
 function renderModels() {
   const m = S.models;
-  if (!m.vendor) { m.vendor = S.settings.provider; m.draftModel = S.settings.model || ''; }
+  if (!m.vendor) { m.vendor = S.settings.provider || 'gemini'; m.draftModel = S.settings.model || ''; }
+  const conn = defaultConn();
+  const isDefault = conn.mode === 'default';
+  if (isDefault && m.vendor === 'gemini' && !m.draftModel) m.draftModel = conn.model || S.settings.model || '';
   const wrap = h('div', { class: 'set-section' });
-  wrap.append(h('p', { class: 'set-intro', text: 'Pick the model that plans and acts, and the models that fill the agent\'s other roles. The active model restarts the brain when you apply it.' }));
 
   const provSel = h('select', { class: 'select' });
   for (const p of S.providers) provSel.append(h('option', { value: p.id, selected: m.vendor === p.id, text: p.name + (p.local ? ' (local)' : '') }));
@@ -1590,12 +1698,12 @@ function renderModels() {
     renderSettings();
   });
 
-  const modelInput = h('input', { class: 'input mono', type: 'text', value: m.draftModel || '', placeholder: 'Provider model id, e.g. anthropic/claude-haiku-5.5', list: 'modelOptions' });
+  const modelInput = h('input', { class: 'input mono', type: 'text', value: m.draftModel || '', placeholder: 'Provider model id, e.g. gemini-3.1-flash-lite', list: 'modelOptions' });
   modelInput.addEventListener('input', () => { m.draftModel = modelInput.value; });
   const datalist = h('datalist', { id: 'modelOptions' });
   for (const mm of m.list) datalist.append(h('option', { value: mm.id, text: mm.name || mm.id }));
 
-  const loadBtn = h('button', { class: 'btn sm', disabled: m.loading, onclick: async () => {
+  const loadBtn = h('button', { class: 'btn', disabled: m.loading, onclick: async () => {
     m.loading = true; m.error = null;
     if (S.view === 'settings') renderSettings();
     try {
@@ -1621,31 +1729,41 @@ function renderModels() {
     } catch (err) { applyBtn.disabled = false; }
   } }, 'Apply model');
 
-  const pickRow = h('div', { class: 'prov-row' },
-    provSel,
-    h('div', { class: 'prov-row', style: { flex: '1', minWidth: '220px' } }, modelInput, datalist, loadBtn, applyBtn));
-  const statusLine = h('div', { class: 'prov-row' });
-  statusLine.append(h('span', { class: 'chip ' + (S.settings.provider === 'fake' ? 'warn' : 'ok'), text: 'Active: ' + ((S.providers.find(x => x.id === S.settings.provider) || {}).name || S.settings.provider) + ' · ' + (S.settings.model || '—') }));
-  if (m.error) statusLine.append(h('span', { class: 'prov-detail err', text: m.error }));
-  else if (m.list.length) statusLine.append(h('span', { class: 'prov-detail ok', text: m.list.length + ' model(s) loaded — pick one in the list or type any id' }));
+  const activeName = (S.providers.find(x => x.id === S.settings.provider) || {}).name || S.settings.provider || '—';
+  const activeChip = h('span', { class: 'chip bl', text: 'Active: ' + (isDefault ? 'Opendive default connection · ' : activeName + ' · ') + (S.settings.model || conn.model || '—') });
 
-  wrap.append(group('Active model',
-    setRow('Provider and model', 'Models load from the real provider API with your saved key. For local servers, enter the exact model id the server serves.', pickRow, { stack: true }),
-    setRow('', '', statusLine, { stack: true }),
+  const pickCard = h('div', { class: 'card' },
+    h('div', { class: 'card-head', style: { paddingBottom: '10px' } }, h('span', { class: 'set-group-title', style: { padding: '0' }, text: 'Active model' })),
+    h('div', { class: 'set-row stack' },
+      h('div', { class: 'set-label' },
+        h('b', { text: 'Provider and model' }),
+        h('span', { text: isDefault ? 'Using the Opendive default connection. Pick a model id; the key stays in the app process.' : 'Models load from the real provider API with your saved key. For local servers, enter the exact model id.' })),
+      h('div', { class: 'model-row' }, provSel, modelInput, datalist, loadBtn, applyBtn),
+      activeChip,
+      m.error ? h('span', { class: 'prov-detail err', text: m.error }) : null,
+      (!m.error && m.list.length) ? h('span', { class: 'prov-detail ok', text: m.list.length + ' model(s) loaded — pick one in the list or type any id' }) : null,
+    ),
+  );
+  wrap.append(pickCard);
+
+  const sttSel = selectEl('stt', (S.snap.stt_choices || []).map(x => ({ value: x.id, label: x.name })));
+  sttSel.classList.add('model-role-select');
+  const liveSel = selectEl('live_provider', (S.snap.live_choices || []).map(x => ({ value: x.id, label: x.name })));
+  liveSel.classList.add('model-role-select');
+  wrap.append(h('div', { class: 'card' },
+    h('div', { class: 'card-head', style: { paddingBottom: '10px' } }, h('span', { class: 'set-group-title', style: { padding: '0' }, text: 'Agent roles' })),
+    setRow('Speech-to-text model', 'Turns your spoken instructions into text for hold-to-talk and spoken tasks.', sttSel),
+    setRow('Live voice and screen model', 'Streams your microphone and screen to a real-time voice model when you go Live.', liveSel),
   ));
-  wrap.append(group('Agent roles',
-    selectRow('Speech-to-text model', 'Turns your spoken instructions into text for hold-to-talk and spoken tasks.', 'stt',
-      (S.snap.stt_choices || []).map(x => ({ value: x.id, label: x.name }))),
-    selectRow('Live voice and screen model', 'Streams your microphone and screen to a real-time voice model when you press Go Live.', 'live_provider',
-      (S.snap.live_choices || []).map(x => ({ value: x.id, label: x.name }))),
-  ));
+
   const s = S.settings;
   const missing = [];
   const need = (spec, label) => {
     if (!spec || spec === 'off' || spec === 'local') return;
     const vendor = String(spec).split(':')[0];
     const env = keyEnvFor(vendor);
-    if (env && !S.keysSaved.includes(env)) missing.push(`${label} needs ${env}`);
+    const defOk = isDefault && vendor.startsWith('gemini');
+    if (env && !S.keysSaved.includes(env) && !defOk) missing.push(`${label} needs ${env}`);
   };
   need(s.stt, 'Speech-to-text'); need(s.live_provider, 'Live voice');
   if (missing.length) wrap.append(noteBox(missing.join(' · ') + '. Add the key on the AI Providers page.', 'warn', 'alert'));
@@ -1657,9 +1775,42 @@ function renderModels() {
 function renderVoice() {
   loadVoices();
   const wrap = h('div', { class: 'set-section' });
-  wrap.append(h('p', { class: 'set-intro', text: 'Talk to Opendive instead of typing, and let it read its answers back. Voice input uses your real speech-to-text provider; Live streams audio in both directions.' }));
+  wrap.append(h('p', { class: 'set-intro', text: 'Talk to Opendive instead of typing, and let it read its answers back. Use the voice hotkey from any app; voice input uses your real speech-to-text provider and Live streams audio in both directions.' }));
   const sttOptions = (S.snap.stt_choices || []).map(x => ({ value: x.id, label: x.name }));
   const liveOptions = (S.snap.live_choices || []).map(x => ({ value: x.id, label: x.name }));
+
+  // Voice hotkey (v2.5): default double-tap Space, recordable single key or combo.
+  const hk = S.settings.voice_hotkey == null ? 'Space' : String(S.settings.voice_hotkey);
+  const rec = !!S.recordingVoiceHotkey;
+  const hkBtn = h('button', {
+    class: 'hotkey-rec' + (rec ? ' recording' : ''), type: 'button',
+    title: 'Click, then press one key (double-tap it to toggle) or a key combination. Esc cancels.',
+    text: rec ? 'Press a key or combo…' : (hk ? displayHotkey(hk) : 'Hotkey off'),
+  });
+  hkBtn.addEventListener('click', () => {
+    S.recordingVoiceHotkey = !S.recordingVoiceHotkey;
+    renderSettings();
+    if (S.recordingVoiceHotkey) { const el = $('.hotkey-rec'); if (el) el.focus(); }
+  });
+  hkBtn.addEventListener('keydown', async (e) => {
+    if (!S.recordingVoiceHotkey) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.key === 'Escape') { S.recordingVoiceHotkey = false; renderSettings(); return; }
+    const combo = voiceHotkeyFromEvent(e);
+    if (!combo) return;
+    S.recordingVoiceHotkey = false;
+    try { await saveSettings({ voice_hotkey: combo }, { note: 'Voice hotkey: ' + displayHotkey(combo) }); } catch (err) {}
+    if (S.view === 'settings') { renderSettings(); updateTopbar(); }
+  });
+  const hkClear = h('button', { class: 'btn sm ghost', text: 'Turn off', title: 'Disable the voice hotkey', onclick: async () => {
+    S.recordingVoiceHotkey = false;
+    try { await saveSettings({ voice_hotkey: '' }, { note: 'Voice hotkey turned off.' }); } catch (e) {}
+    if (S.view === 'settings') { renderSettings(); updateTopbar(); }
+  } });
+  wrap.append(group('Voice hotkey',
+    setRow('Toggle listening', 'Press from any app to turn listening on or off. The default is a double-tap of Space: two quick taps, no other key between them. Click the box to record another key or a combination.', h('div', { class: 'hotkey-box' }, hkBtn, hkClear), { stack: true }),
+    toggleRow('Ignore in text fields', 'Do not trigger the hotkey while you type in a text box, editor or address bar in any app (checked with Windows UI Automation).', 'voice_hotkey_ignore_text_fields'),
+  ));
 
   const voiceOptions = [{ value: '', label: 'System default voice' }].concat(S.voices.map(v => ({ value: v.name, label: `${v.name} (${v.lang})` })));
   const voiceSel = h('select', { class: 'select' });
@@ -1669,7 +1820,7 @@ function renderVoice() {
   wrap.append(group('Speaking to Opendive',
     selectRow('Speech-to-text model', 'Used for the Hold to talk button and the talk shortcut. Off disables spoken instructions.', 'stt', sttOptions),
     textRow('Recognition language', 'Optional language hint such as en, fr or de. Leave empty for automatic.', 'stt_language', { placeholder: 'auto', cls: 'short' }),
-    selectRow('Live voice and screen', 'Real-time voice conversation with screen context. Press Go Live on the Assistant page to start it. Requires the provider key.', 'live_provider', liveOptions),
+    selectRow('Live voice and screen', 'Real-time voice conversation with screen context. Press Go Live on the Live page to start it. Requires the provider key.', 'live_provider', liveOptions),
   ));
 
   const voiceCount = S.voices.length;
@@ -1686,7 +1837,8 @@ function renderVoice() {
     if (!spec || spec === 'off') return;
     const vendor = String(spec).split(':')[0];
     const env = keyEnvFor(vendor);
-    if (env && !S.keysSaved.includes(env)) missing.push(`${label} needs ${env}`);
+    const defOk = defaultConn().mode === 'default' && vendor === 'gemini';
+    if (env && !S.keysSaved.includes(env) && !defOk) missing.push(`${label} needs ${env}`);
   };
   check(s.stt, 'Speech-to-text'); check(s.live_provider, 'Live voice');
   if (missing.length) wrap.append(noteBox(missing.join(' · ') + '. Save the key on the AI Providers page.', 'warn', 'alert'));
@@ -1694,7 +1846,7 @@ function renderVoice() {
     toggleRow('Wake word ("Opendive")', 'Listen on this PC for "Opendive", "Open Drive" or "Open Dive". Detection runs offline; no audio leaves this PC while idle.', 'wake_word'),
     rangeRow('Wake threshold', 'Higher is stricter (fewer false accepts, more misses).', 'wake_threshold', { min: 0.05, max: 0.95, step: 0.05, format: v => Number(v).toFixed(2) }),
   ));
-  wrap.append(noteBox('How to talk: hold the mic button on the Assistant page, or press the talk shortcut (default Ctrl+Alt+Q) to start and stop once. Press Go Live for a continuous full-duplex conversation. Your words appear live in Activity and in the overlay caption.', '', 'mic'));
+  wrap.append(noteBox('How to talk: double-tap Space anywhere (or use your chosen voice hotkey) to toggle listening. You can also hold the mic button on the Live page or use the talk shortcut. Your words appear live in Activity and in the cursor bar.', '', 'mic'));
   return wrap;
 }
 
@@ -1786,7 +1938,7 @@ function renderCapture() {
   dispSel.addEventListener('change', async () => { try { await saveSettings({ display: parseInt(dispSel.value, 10) }); } catch (e) { dispSel.value = String(S.settings.display); } });
 
   return h('div', { class: 'set-section' },
-    h('p', { class: 'set-intro', text: 'Opendive captures only the display you choose, downsizes the frame for the model and sends it over loopback to its brain. The preview on the Assistant page shows exactly what is sent.' }),
+    h('p', { class: 'set-intro', text: 'Opendive captures only the display you choose, downsizes the frame for the model and sends it over loopback to its brain. The preview on the Live page shows exactly what is sent.' }),
     group('Source',
       setRow('Display', 'The monitor Opendive looks at. Multi-monitor setups list each display.', dispSel),
       setRow('Capture status', 'Reported by the capture thread after each session start.', h('span', { class: 'chip mono', text: (S.snap.capture_note || 'Ready') })),
@@ -1806,43 +1958,36 @@ function renderSafety() {
   const s = S.settings || {};
   const current = s.safety_mode === 'max' ? 'max' : 'normal';
   const wrap = h('div', { class: 'set-section' });
-  wrap.append(h('p', { class: 'set-intro', text: 'Choose how much Opendive asks before it acts. There are exactly two modes. Pressing Esc twice always stops everything immediately, in both modes.' }));
 
-  const card = (value, title, desc, tag) => {
-    const btn = h('button', {
-      class: 'safety-mode' + (current === value ? ' on' : ''),
-      type: 'button',
-      'aria-pressed': current === value ? 'true' : 'false',
-      onclick: () => applySafetyMode(value),
-    },
-      h('b', null, title, tag ? h('span', { class: 'tag', text: tag }) : null),
-      h('span', { text: desc }));
-    return btn;
-  };
-  wrap.append(group('Safety mode',
-    h('div', { class: 'safety-modes' },
-      card('normal', 'Normal', 'Everything runs without asking. Only a few irreversible actions show a small inline confirmation on the Island, with 8 seconds to answer before it counts as No:', null),
-      card('max', 'Max', 'No restrictions and no prompts. Opendive can do anything on this PC without asking. A small blue MAX tag shows on the Island while it is on.', 'MAX'),
-    ),
-    h('div', { class: 'mode-explain on' },
-      h('div', null, h('b', { text: 'Normal asks only for' }), 'Bulk deletes, formatting or wiping a drive, uninstalling system software, sending money, and changing system security settings. An unanswered question counts as No.'),
-      h('div', null, h('b', { text: 'Everything else' }), 'Opening apps, clicking, typing, browsing, settings changes and normal file work run without a prompt.'),
-    ),
+  const card = (value, title, desc, tag, extra) => h('button', {
+    class: 'safety-mode' + (value === 'max' ? ' max' : '') + (current === value ? ' on' : ''),
+    type: 'button',
+    'aria-pressed': current === value ? 'true' : 'false',
+    onclick: () => applySafetyMode(value),
+  },
+    h('b', null, title, tag ? h('span', { class: 'tag', text: tag }) : null),
+    h('span', { text: desc }),
+    extra || null,
+  );
+
+  wrap.append(h('div', { class: 'set-group-title', style: { padding: '0' }, text: 'Safety mode' }));
+  wrap.append(h('div', { class: 'safety-modes' },
+    card('normal', 'Normal', 'Everything runs without asking. Only irreversible actions show a small confirmation on the island, with 8 seconds to answer before it counts as No.',
+      null, h('div', { class: 'set-label', style: { marginTop: '4px' } }, h('span', { text: 'Asks only for: bulk deletes, formatting a drive, uninstalling system software, sending money, changing security settings.' }))),
+    card('max', 'Max', 'No restrictions and no prompts. Opendive can do anything on this PC without asking. A small blue MAX tag shows on the island while it is on.', 'MAX'),
   ));
 
-  wrap.append(group('Emergency stop',
-    setRow('Esc twice', 'Press Escape twice quickly, from any app. It works even if Opendive is busy and stops actions, voice and running tasks at once. The Island shows Stopped.', h('span', { class: 'chip mono', text: 'Esc Esc' })),
-    setRow('Stop button', 'On the Assistant page. Stops the current task and releases every held key or mouse button immediately.', h('span', { class: 'chip', text: 'Always available' })),
-    setRow('Emergency shortcut', 'Optional extra stop shortcut. Works from any app while Opendive runs.', h('span', { class: 'chip mono', text: (s.shortcuts || {}).stop || '—' })),
+  wrap.append(h('div', { class: 'card' },
+    h('div', { class: 'card-head', style: { paddingBottom: '8px' } }, h('span', { class: 'set-group-title', style: { padding: '0' }, text: 'Emergency stop' })),
+    setRow('Esc twice', 'Press Escape twice from any app. Stops actions, voice and running tasks at once. The island shows Stopped.', h('span', { class: 'kb', text: 'Esc Esc' })),
+    setRow('Stop button', 'On the Live page. Stops the current task and releases every held key and mouse button.', h('span', { class: 'chip k', text: 'Always available' })),
   ));
 
-  wrap.append(group('Local action log',
-    setRow('Action log', 'Every action and confirmation is written to a log file on this PC only. It is never uploaded anywhere.', h('div', { class: 'set-control wrap' }, h('span', { class: 'mono-text', text: ((S.snap && S.snap.app_dir) || '') + '\\action_log.jsonl' }), h('button', { class: 'btn sm', onclick: () => apiPost('/api/open-folder').catch(e => toast('error', e.message)) }, 'Open folder')), { stack: true }),
-  ));
-
-  wrap.append(group('Limits',
+  wrap.append(h('div', { class: 'card' },
+    h('div', { class: 'card-head', style: { paddingBottom: '8px' } }, h('span', { class: 'set-group-title', style: { padding: '0' }, text: 'Limits' })),
     textRow('Task time limit (seconds)', 'Opendive stops planning after this many seconds in one task. Between 5 and 3600.', 'max_seconds', { number: true, cls: 'num', fallback: 120 }),
     textRow('Maximum turns', 'Upper limit on planning turns per task. 0 means the engine default. Up to 100.', 'max_turns', { number: true, cls: 'num', fallback: 0 }),
+    setRow('Local action log', 'Every action and confirmation is written to a log file on this PC only. It is never uploaded anywhere.', h('div', { class: 'set-control wrap' }, h('span', { class: 'mono-text', text: ((S.snap && S.snap.app_dir) || '') + '\\action_log.jsonl' }), h('button', { class: 'btn sm', onclick: () => apiPost('/api/open-folder').catch(e => toast('error', e.message)) }, 'Open folder')), { stack: true }),
   ));
   wrap.append(noteBox('Max mode removes the inline confirmations entirely. Use it only when you want Opendive to act without stopping. Esc twice still stops everything.', '', 'info'));
   return wrap;
@@ -1871,7 +2016,7 @@ function comboFromEvent(e) {
 function renderShortcuts() {
   const sc = S.settings.shortcuts || {};
   const rows = [
-    { name: 'talk', title: 'Talk to Opendive', desc: 'Start and stop voice input from any app.' },
+    { name: 'talk', title: 'Talk to Opendive', desc: 'Optional extra shortcut to start and stop voice input.' },
     { name: 'stop', title: 'Emergency stop', desc: 'Stops the agent immediately and releases every key and button.' },
     { name: 'open', title: 'Open Opendive', desc: 'Bring the Opendive window to the front.' },
   ];
@@ -1910,7 +2055,7 @@ function renderShortcuts() {
     try { await saveSettings({ shortcuts: { talk: 'Ctrl+Alt+Q', stop: 'Ctrl+Alt+End', open: 'Ctrl+Alt+O' } }, { note: 'Shortcuts reset.' }); } catch (e) {}
     if (S.view === 'settings') renderSettings();
   } }, 'Reset shortcuts')));
-  wrap.append(noteBox('If another app already owns a shortcut, Windows does not deliver it to Opendive. A warning appears above with the conflicting combination; pick another one.', '', 'info'));
+  wrap.append(noteBox('The voice hotkey (default double-tap Space) is set on the Voice & Speech page. If another app already owns a shortcut, Windows does not deliver it to Opendive; a warning appears above with the conflicting combination, so pick another one.', '', 'info'));
   return wrap;
 }
 
@@ -1957,7 +2102,7 @@ function renderAbout() {
   const hero = h('div', { class: 'set-group' },
     h('div', { class: 'about-hero' },
       h('div', { class: 'about-logo' }, h('img', { src: '/assets/brand-128.png', alt: 'Opendive', width: 48, height: 48 })),
-      h('div', null, h('h2', { text: 'Opendive Desktop' }), h('p', { text: 'Version ' + (snap.version || '2.2.0') + ' · Windows' })),
+      h('div', null, h('h2', { text: 'Opendive Desktop' }), h('p', { text: 'Version ' + (snap.version || '2.5.0') + ' · Windows' })),
     ),
   );
   wrap.append(h('p', { class: 'set-intro', text: 'Opendive is a computer-use agent that sees your screen and acts on it. This desktop app is built on the Opendive engine and gives it a native Windows home: one window, no terminals, secure keys, real input, a cursor-following overlay and voice.' }));
@@ -2134,13 +2279,13 @@ function renderWorkflows() {
   if (!list) return;
   const wfs = S.workflows || [];
   const newBtn = $('#wfNewBtn');
-  if (newBtn) newBtn.hidden = !wfs.length;
+  if (newBtn) newBtn.hidden = false;
   list.replaceChildren();
   if (!wfs.length) {
     list.append(h('div', { class: 'wf-empty' },
       h('b', { text: 'No workflows yet' }),
-      h('span', { text: 'Create one here, or type a schedule in the Live prompt such as “Every day at 9:00 check my inbox” and confirm it.' }),
-      h('button', { class: 'btn sm primary', onclick: () => openWorkflowEditor(null) }, icon('plus'), 'New workflow'),
+      h('span', { text: 'Create one here, or say a schedule in Live, like “Every day at 9:00 check my inbox”, and confirm it.' }),
+      h('button', { class: 'btn primary', onclick: () => openWorkflowEditor(null) }, icon('plus'), 'New workflow'),
     ));
   } else {
     for (const wf of wfs) list.append(workflowCard(wf));
@@ -2377,13 +2522,19 @@ function wire() {
 async function boot() {
   wire();
   renderModeUI();
-  $('#verTag').textContent = 'v2.2.0';
+  $('#verTag').textContent = 'v2.5.0';
+  const bootParams = new URLSearchParams(location.search);
+  const wantView = bootParams.get('view');
+  const wantTab = bootParams.get('tab');
+  if (wantTab && TABS.some(t => t.id === wantTab)) S.tab = wantTab;
   try {
     const snap = await apiGet('/api/state');
     applySnapshot(snap);
   } catch (err) {
     toast('error', 'Could not load state: ' + err.message);
   }
+  if (wantView === 'settings') { openSettings(wantTab || S.tab); }
+  else if (wantView === 'workflows') switchView('workflows');
   connectWS();
 }
 

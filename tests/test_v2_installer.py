@@ -1,4 +1,4 @@
-"""v2.1 installer wizard: six pages, policies, payload, options and build wiring."""
+"""v2.5 installer wizard: seven pages (with Voice hotkey), policies, payload, options and build wiring."""
 
 from __future__ import annotations
 
@@ -33,16 +33,33 @@ def test_wizard_project_is_self_contained_win_x64_wpf():
     assert "<SelfContained>true</SelfContained>" in csproj
     assert "<PublishSingleFile>true</PublishSingleFile>" in csproj
     assert '<EmbeddedResource Include="$(PayloadFile)" LogicalName="Opendive.zip"' in csproj
-    assert "<Version>2.2.0</Version>" in csproj
+    assert "<Version>2.5.0</Version>" in csproj
 
 
-def test_wizard_has_six_pages_and_five_step_names():
+def test_wizard_has_seven_pages_and_six_step_names():
     text = xaml()
-    for page in ("PageWelcome", "PageAgreement", "PageLocation", "PageOptions", "PageInstall", "PageDone"):
+    for page in ("PageWelcome", "PageAgreement", "PageLocation", "PageVoiceHotkey", "PageOptions", "PageInstall", "PageDone"):
         assert f'x:Name="{page}"' in text, page
     code = (WIZ / "MainWindow.xaml.cs").read_text(encoding="utf-8")
-    for step in ('"Welcome"', '"Agreement"', '"Install location"', '"Options"', '"Install"'):
+    for step in ('"Welcome"', '"Agreement"', '"Install location"', '"Voice hotkey"', '"Options"', '"Install"'):
         assert step in code, step
+
+
+def test_voice_hotkey_page_defaults_to_double_tap_space():
+    text = xaml()
+    for name in ("HotkeyBox", "HotkeyResetButton"):
+        assert f'x:Name="{name}"' in text, name
+    assert "HotkeyBox_PreviewKeyDown" in text
+    code = (WIZ / "MainWindow.xaml.cs").read_text(encoding="utf-8")
+    assert '_voiceHotkey = "Space"' in code
+    assert '"Double-tap "' in code
+    # Chosen at install time and passed to the app through install_options.json.
+    core = core_cs()
+    assert 'public string VoiceHotkey { get; set; } = "Space";' in core
+    assert "SanitizeHotkey" in core
+    assert "voice_hotkey" in core
+    assert "case \"--hotkey\":" in core
+    assert "--hotkey" in code
 
 
 def test_agreement_has_tabs_fixed_acceptance_row_and_checkbox():
@@ -68,11 +85,18 @@ def test_location_is_per_user_by_default_and_all_users_is_explicit():
     assert "Environment.SpecialFolder.ProgramFiles" in core
 
 
-def test_options_offer_startup_shortcut_and_run_after_install():
+def test_options_offer_opt_in_startup_shortcut_and_run_after_install():
     text = xaml()
-    for name in ("StartCheck", "ShortcutCheck", "RunCheck"):
+    for name in ("ShortcutCheck", "RunCheck"):
         assert f'x:Name="{name}"' in text
         assert 'IsChecked="True"' in text[text.index(f'x:Name="{name}"'):text.index(f'x:Name="{name}"') + 260]
+    # v2.5: autostart is opt-in only (unchecked by default in the wizard and the core).
+    start = text.index('x:Name="StartCheck"')
+    start_tag = text[start:text.index("/>", start)]
+    assert 'IsChecked="True"' not in start_tag
+    core = core_cs()
+    assert "public bool StartWithWindows { get; set; }" in core
+    assert "StartWithWindows { get; set; } = true" not in core
 
 
 def test_install_page_has_real_progress_and_four_phases():
@@ -117,12 +141,15 @@ def test_run_key_and_desktop_shortcut_are_supported():
     assert 'RunValueName = "Opendive"' in core
     assert '"Opendive.lnk"' in core
     assert "RemoveShellIntegration(" in core
+    # v2.5: no --background argument in the startup entry.
+    assert "--background" not in core
+    assert "StopRunningApp(" in core
 
 
 def test_installer_writes_options_without_secrets():
     core = core_cs()
     assert 'OptionsFileName = "install_options.json"' in core
-    for key in ("start_with_windows", "background", "wake_word", "desktop_shortcut", "version"):
+    for key in ("start_with_windows", "background", "wake_word", "voice_hotkey", "desktop_shortcut", "version"):
         assert f"\\\"{key}\\\"" in core, key
 
 
@@ -151,10 +178,11 @@ def test_privacy_policy_and_terms_match_the_app_and_describe_real_behavior():
 
 # ------------------------------------------------------------- build wiring
 
-def test_build_wires_payload_wizard_and_version_2_2():
+def test_build_wires_payload_wizard_and_version_2_5():
     script = (PKG / "build-msi.ps1").read_text(encoding="utf-8")
-    assert '[string] $Version = "2.2.0"' in script
-    assert 'assets-logo\\opendive-cursor.cur' in script
+    assert '[string] $Version = "2.5.0"' in script
+    assert 'assets\\opendive-cursor.cur' in script
+    assert "assets-logo" not in script
     assert 'Opendive-payload.zip' in script
     assert 'installer-wizard\\OpendiveInstaller.csproj' in script
     assert "dotnet publish $WizardProj" in script
@@ -186,10 +214,11 @@ def test_installer_options_apply_once_and_are_consumed(tmp_path):
     base.mkdir()
     path = options_path(base)
     path.write_text(json.dumps({
-        "version": "2.2.0",
-        "start_with_windows": True,
-        "background": True,
+        "version": "2.5.0",
+        "start_with_windows": False,
+        "background": False,
         "wake_word": False,
+        "voice_hotkey": "Ctrl+Shift+Space",
         "desktop_shortcut": True,
     }), encoding="utf-8")
     store = SettingsStore(tmp_path / "settings.json")
@@ -197,8 +226,10 @@ def test_installer_options_apply_once_and_are_consumed(tmp_path):
 
     opts = apply_once(store, base)
     assert opts is not None
-    assert opts["wake_word"] is False and opts["background"] is True
+    assert opts["wake_word"] is False and opts["background"] is False
+    assert opts["voice_hotkey"] == "Ctrl+Shift+Space"
     assert store.load()["wake_word"] is False
+    assert store.load()["voice_hotkey"] == "Ctrl+Shift+Space"
     assert read_options(base) is None
     assert apply_once(store, base) is None
     store.save({"wake_word": True})
@@ -236,12 +267,16 @@ def test_build_wires_release_layout_and_payload_validation():
     assert '"x64"' in script or "PortableDir" in script
 
 
-def test_app_and_launcher_support_background_start():
+def test_app_has_no_background_start_in_v25():
     app = (ROOT / "src/opendive/desktop/app.py").read_text(encoding="utf-8")
     assert "apply_once(self.settings_store)" in app
-    assert "self._start_hidden = True" in app
+    assert "_start_hidden" not in app
+    assert "pystray" not in app and "import tray" not in app
     assert "def on_closing() -> bool:" in app
+    # --background is accepted for old shortcuts but ignored: launch shows the Island only.
+    assert "--background is accepted for old shortcuts but ignored" in app
     cli = (ROOT / "src/opendive/cli.py").read_text(encoding="utf-8")
-    assert '"--background"' in cli
+    assert "deprecated and ignored" in cli
     rs = (ROOT / "clients/windows/src/desktop.rs").read_text(encoding="utf-8")
     assert 'a == "--background"' in rs
+    assert "accepted and ignored" in rs

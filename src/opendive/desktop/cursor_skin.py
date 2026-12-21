@@ -1,7 +1,6 @@
 """Cursor skin loader for the overlay cursor window (v2.0).
 
-Reads `assets-logo/opendive-cursor.cur` (or the copied `assets/` file in an
-install) without changing it: picks the size closest to the DPI-scaled target,
+Reads `assets/opendive-cursor.cur` without changing it: picks the size closest to the DPI-scaled target,
 scales the image and the hotspot from the .cur entry. The system cursor is
 never replaced; only the overlay draws this skin.
 """
@@ -40,11 +39,10 @@ def _candidates() -> list[Path]:
     out.append(here.parent / "assets" / CURSOR_FILENAME)
     out.append(Path(sys.executable).resolve().parent / "assets" / CURSOR_FILENAME)
     out.append(Path(sys.executable).resolve().parent.parent / "assets" / CURSOR_FILENAME)
-    # Source checkout: <repo>/assets-logo/opendive-cursor.cur and <repo>/assets/.
+    # Source checkout: <repo>/assets/opendive-cursor.cur.
     for parent in list(here.parents)[:4]:
-        out.append(parent / "assets-logo" / CURSOR_FILENAME)
         out.append(parent / "assets" / CURSOR_FILENAME)
-    out.append(Path.cwd() / "assets-logo" / CURSOR_FILENAME)
+    out.append(Path.cwd() / "assets" / CURSOR_FILENAME)
     return out
 
 

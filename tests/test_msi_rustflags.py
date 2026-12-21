@@ -22,10 +22,11 @@ def test_msi_restores_rustflags(tmp_path, original, outcome):
     (tmp_path / "scripts/ci").mkdir(parents=True, exist_ok=True)
     (tmp_path / "scripts/ci/check_msi.py").write_text("import sys; sys.exit(0)\n", encoding="utf-8")
     (tmp_path / "assets").mkdir(parents=True, exist_ok=True)
-    for asset in ("opendive-cursor.cur", "opendive.ico"):
+    for asset in ("opendive-cursor.cur", "opendive.ico", "opendive-mark-cloud.png",
+                  "opendive-logo-cloud.png", "opendive-logo-dark.png", "opendive-icon.png"):
         (tmp_path / "assets" / asset).write_bytes(b"fixture")
-    (tmp_path / "assets-logo").mkdir(parents=True, exist_ok=True)
-    (tmp_path / "assets-logo" / "opendive-cursor.cur").write_bytes(b"fixture")
+    (tmp_path / "assets" / "icons").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "assets" / "icons" / "live.svg").write_bytes(b"fixture")
     client = tmp_path / "clients/target/release/opendive-windows.exe"
     client.parent.mkdir(parents=True)
     client.write_bytes(b"fixture")

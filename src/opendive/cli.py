@@ -1569,7 +1569,7 @@ def build_parser() -> argparse.ArgumentParser:
     desk.add_argument(
         "--background",
         action="store_true",
-        help="start hidden in the tray with the Dynamic Island and wake word active",
+        help="deprecated and ignored (v2.5 always starts with the Island only)",
     )
     desk.set_defaults(func=cmd_desktop)
     speech = sub.add_parser("speech-model", help="on-device speech-to-text: download, check or remove the model")

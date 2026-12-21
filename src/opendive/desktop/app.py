@@ -2,8 +2,11 @@
 
 Starts the floating overlay, the Dynamic Island, the client engine (which
 launches the hidden brain child process), the workflow scheduler and the
-local UI server, then shows the interface in one
-native window (pywebview / WebView2, with Edge app mode as a fallback).
+local UI server. Launch (v2.5) shows only the compact Island; the main
+window opens from the Island Open control, the Start menu shortcut, or
+straight to AI Providers setup when no API connection exists. Closing the
+window or quitting from the Island exits the whole app: no tray, no hidden
+background process.
 
     python -m opendive.cli desktop
 """
@@ -22,7 +25,9 @@ from pathlib import Path
 from .chat import ChatStore
 from .engine import Engine
 from .design_tokens import BLACK
+from .hotkey import VoiceHotkey
 from .island import Island
+from .jobobject import JobObject
 from .migrations import migrate_v21_mcp_cleanup
 from .overlay import Overlay
 from .paths import app_dir, local_dir
@@ -34,7 +39,9 @@ from . import winutil
 
 APP_NAME = "Opendive"
 WINDOW_TITLE = "Opendive"
+ISLAND_WINDOW_TITLE = "Opendive Island"
 MUTEX_NAME = "Local\\OpendiveDesktop.SingleInstance"
+WM_APP_SHOW_MAIN = 0x80A5
 CREATE_NO_WINDOW = 0x08000000
 
 log = logging.getLogger("opendive.desktop")
@@ -64,7 +71,6 @@ def _icon_path() -> str | None:
     repo = Path(__file__).resolve().parents[3]
     candidates.append(repo / "clients" / "windows" / "packaging" / "out" / "stage" / "assets" / "opendive.ico")
     candidates.append(repo / "assets" / "opendive.ico")
-    candidates.append(repo / "assets-logo" / "icon.ico")
     candidates.append(repo / "app" / "Assets.xcassets" / "AppIcon.appiconset" / "icon_512.png")
     for c in candidates:
         try:
@@ -98,6 +104,12 @@ def _focus_existing_window() -> bool:
     try:
         user32 = ctypes.windll.user32
         user32.FindWindowW.restype = ctypes.c_void_p
+        # The Island owns the app when the main window is hidden: ask it to
+        # open the main window. Fall back to restoring an existing window.
+        island = user32.FindWindowW(None, ISLAND_WINDOW_TITLE)
+        if island:
+            user32.PostMessageW(ctypes.c_void_p(island), WM_APP_SHOW_MAIN, 0, 0)
+            return True
         hwnd = user32.FindWindowW(None, WINDOW_TITLE)
         if not hwnd:
             return False
@@ -148,19 +160,21 @@ class DesktopApp:
         self.scheduler: Scheduler | None = None
         self.island: Island | None = None
         self.window = None
+        self._window_shown = False
+        self._show_main_on_start = False
         self._stopping = False
+        self.voice_hotkey: VoiceHotkey | None = None
         self._edge_proc: subprocess.Popen | None = None
+        self._edge_job: JobObject | None = None
         self._seen_tasks: dict[str, str] = {}
         self._seen_runs: set[int] = set()
         self._island_timers: list[threading.Timer] = []
         self._island_current = "idle"
         self._esc_stop_until = 0.0
         self.background = None
-        self.tray = None
         self.wake = None
         self._exiting = False
-        self._start_hidden = False
-        self._background_arg = False
+        self._quit_thread: threading.Thread | None = None
 
     # -------------------------------------------------------------- hotkeys
     def apply_hotkeys(self) -> None:
@@ -193,35 +207,49 @@ class DesktopApp:
                 pass
 
     def exit_app(self) -> None:
-        """Explicit Exit from the tray: the only action that stops everything."""
+        """Quit from the Island, the main window or the menu: stop everything and exit."""
+        if self._exiting:
+            return
         self._exiting = True
-        if self.tray is not None:
-            try:
-                self.tray.stop()
-            except Exception:
-                pass
-        if self.wake is not None:
-            try:
-                self.wake.stop()
-            except Exception:
-                log.exception("wake word stop failed")
+        # Run the stop off the GUI/island thread so the window can close cleanly.
+        self._quit_thread = threading.Thread(target=self._shutdown_and_exit, name="opendive-quit", daemon=True)
+        self._quit_thread.start()
+
+    def _shutdown_and_exit(self) -> None:
+        try:
+            self.stop_backend()
+        except Exception:
+            log.exception("stop_backend failed during quit")
         win = self.window
         if win is not None:
             try:
                 win.destroy()
             except Exception:
-                log.exception("window destroy failed")
+                pass
         try:
             if self._edge_proc is not None and self._edge_proc.poll() is None:
                 self._edge_proc.terminate()
+                self._edge_proc.wait(timeout=2.0)
         except Exception:
             pass
-        self.stop_backend()
+        try:
+            if self._edge_job is not None:
+                self._edge_job.close()
+        except Exception:
+            pass
+        log.info("Opendive quit: all services stopped")
+        try:
+            logging.shutdown()
+        except Exception:
+            pass
+        # Everything is stopped: exit now so no helper thread or handle keeps
+        # the process alive.
+        os._exit(0)
 
     # ---------------------------------------------------- background service
     def _start_background_services(self) -> None:
+        """Wake-word service only: v2.5 removed the tray and any hidden residency."""
         from .background import BackgroundAssistant
-        from .tray import Tray
 
         self.background = BackgroundAssistant(
             on_show=self.show_window,
@@ -233,16 +261,37 @@ class DesktopApp:
             on_wake=self._on_wake_word,
         )
         self._apply_wake_settings()
+
+    def _apply_hotkey_settings(self) -> None:
+        """Apply the voice hotkey (default double-tap Space) and ignore-in-text-fields."""
+        s = self.engine.settings
+        text = str(s.get("voice_hotkey") if s.get("voice_hotkey") is not None else "Space")
+        ignore = bool(s.get("voice_hotkey_ignore_text_fields", True))
+        if self.voice_hotkey is None:
+            self.voice_hotkey = VoiceHotkey(self._on_voice_hotkey, ignore_text_fields=ignore, hotkey=text)
+        else:
+            try:
+                self.voice_hotkey.configure(text, ignore)
+            except Exception:
+                log.exception("voice hotkey could not be applied: %r", text)
+                self.voice_hotkey.configure("Space", ignore)
+        if self.voice_hotkey.hotkey and not self.voice_hotkey.active:
+            self.voice_hotkey.start()
+            if self.voice_hotkey.error:
+                log.warning("voice hotkey not active: %s", self.voice_hotkey.error)
+
+    def _on_voice_hotkey(self) -> None:
+        """Double-tap Space (or the chosen key/combo) toggles listening."""
         try:
-            self.tray = Tray(self._on_tray_action, icon_path=_icon_path(), tooltip="Opendive")
-            self.tray.start()
+            self._toggle_live()
         except Exception:
-            log.exception("tray icon start failed")
+            log.exception("voice hotkey toggle failed")
 
     def _apply_runtime_settings(self) -> None:
         self._apply_island_settings()
         self._apply_safety_mode()
         self._apply_wake_settings()
+        self._apply_hotkey_settings()
 
     def _apply_safety_mode(self) -> None:
         """Mirror the safety mode on the Island: Max shows a small blue MAX tag."""
@@ -306,11 +355,10 @@ class DesktopApp:
             # Start Live Voice Mode with the default provider (Gemini).
             self.engine.set_live(True)
 
-    def _on_tray_action(self, action: str) -> None:
-        if self.background is not None:
-            self.background.handle_tray(action)
-
     def show_window(self) -> None:
+        """Open the main app window (from the Island Open control or the Start menu)."""
+        self._window_shown = True
+
         def run() -> None:
             win = self.window
             if win is not None:
@@ -339,13 +387,9 @@ class DesktopApp:
             opts = apply_once(self.settings_store)
             if opts is not None:
                 self.engine.settings = self.settings_store.load()
-                if opts.get("background"):
-                    self._start_hidden = True
-                    log.info("installer options: starting hidden in the tray")
+                log.info("installer options applied (voice hotkey: %s)", self.engine.settings.get("voice_hotkey"))
         except Exception:
             log.exception("install options could not be applied")
-        if self._background_arg:
-            self._start_hidden = True
         self.overlay = Overlay()
         try:
             self.overlay.start()
@@ -369,6 +413,7 @@ class DesktopApp:
             on_open=self.show_window,
             on_live=self._toggle_live,
             on_confirm=self._on_island_confirm,
+            on_quit=self.exit_app,
         )
         self.server = DesktopServer(
             self.engine, self.overlay, apply_hotkeys=self.apply_hotkeys,
@@ -384,6 +429,7 @@ class DesktopApp:
         self._apply_island_settings()
         self._apply_safety_mode()
         self._start_background_services()
+        self._apply_hotkey_settings()
         self._start_focus_watcher()
         return True
 
@@ -391,12 +437,11 @@ class DesktopApp:
         if self._stopping:
             return
         self._stopping = True
-        for svc in (self.tray,):
-            try:
-                if svc is not None:
-                    svc.stop()
-            except Exception:
-                log.exception("tray stop failed")
+        try:
+            if self.voice_hotkey is not None:
+                self.voice_hotkey.stop()
+        except Exception:
+            log.exception("voice hotkey stop failed")
         try:
             if self.wake is not None:
                 self.wake.stop()
@@ -434,6 +479,13 @@ class DesktopApp:
         try:
             if self._edge_proc is not None and self._edge_proc.poll() is None:
                 self._edge_proc.terminate()
+                self._edge_proc.wait(timeout=2.0)
+        except Exception:
+            pass
+        try:
+            if self._edge_job is not None:
+                self._edge_job.close()
+                self._edge_job = None
         except Exception:
             pass
         for store in (self.workflow_store, self.chat):
@@ -454,6 +506,9 @@ class DesktopApp:
             island.set_visible(True)
         else:
             island.set_visible(False)
+            # No Island and no main window would leave no way into the app.
+            if not self._window_shown and not self._exiting:
+                self.show_window()
 
     def _toggle_live(self) -> None:
         """The Island's Live/Mute button: the user's explicit microphone ON/OFF."""
@@ -682,7 +737,7 @@ class DesktopApp:
             if draft is None or self.server is None:
                 return
             self.server.publish({"type": "workflow_draft", "data": {"draft": draft}})
-            self._island_state("thinking", "Workflow draft ready — confirm in Chat")
+            self._island_state("thinking", "Workflow draft ready — confirm in Workflows")
         except Exception:
             log.exception("voice workflow draft failed")
 
@@ -810,17 +865,23 @@ class DesktopApp:
     def _run_webview(self, url: str) -> None:
         import webview
 
+        # Launch shows only the Island: the main window stays hidden until the
+        # Island Open control (or the no-connection setup path) shows it.
         self.window = webview.create_window(
             WINDOW_TITLE, url,
-            width=1180, height=780, min_size=(920, 620),
+            width=1180, height=780, min_size=(1000, 640),
             background_color="#%02X%02X%02X" % BLACK, text_select=True, zoomable=False,
-            confirm_close=False, resizable=True,
+            confirm_close=False, resizable=True, hidden=not self._show_main_on_start,
         )
+
         def on_loaded() -> None:
             self._allow_microphone()
             self._exclude_main_from_capture()
-            if self._start_hidden:
-                self.hide_window()
+            if self._show_main_on_start:
+                try:
+                    self.window.show()
+                except Exception:
+                    pass
 
         try:
             self.window.events.loaded += on_loaded
@@ -836,12 +897,11 @@ class DesktopApp:
             pass
 
         def on_closing() -> bool:
-            # Closing the window hides it; the background assistant, Dynamic
-            # Island and wake word keep running. Only tray Exit quits.
-            if self._exiting:
-                return True
-            self.hide_window()
-            return False
+            # Closing the main window quits the whole app (v2.5): no tray, no
+            # hidden background process.
+            self._exiting = True
+            threading.Thread(target=self._shutdown_and_exit, name="opendive-quit", daemon=True).start()
+            return True
 
         try:
             self.window.events.closing += on_closing
@@ -861,7 +921,11 @@ class DesktopApp:
         profile.mkdir(parents=True, exist_ok=True)
         args = [edge, f"--app={url}", "--window-size=1180,780", f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check"]
         self._edge_proc = subprocess.Popen(args, creationflags=CREATE_NO_WINDOW)
-        while self._edge_proc.poll() is None:
+        self._edge_job = JobObject()
+        if not self._edge_job.assign(self._edge_proc):
+            self._edge_job.close()
+            self._edge_job = None
+        while self._edge_proc.poll() is None and not self._exiting:
             time.sleep(0.4)
 
     def run(self) -> int:
@@ -876,25 +940,37 @@ class DesktopApp:
         self.start_backend()
         assert self.server is not None
         url = self.server.url
+        # No API connection at all: open the main window straight on AI Providers setup.
+        needs_setup = not self.engine.gateway.has_connection(self.engine.settings, self.engine.active_provider)
+        if needs_setup:
+            url = url + "&view=settings&tab=providers"
+            self._window_shown = True
+            self._show_main_on_start = True
+            log.info("no API connection: opening AI Providers setup")
         log.info("Opendive desktop UI at %s", url.split("?")[0])
         try:
             try:
                 self._run_webview(url)
             except Exception:
                 log.exception("pywebview failed; falling back to Edge app mode")
-                if self._start_hidden:
-                    log.info("starting hidden in the tray; the Edge app window stays hidden")
-                self._run_edge(url)
+                if not self._window_shown:
+                    # Edge fallback has no hidden-create flag: open the window.
+                    self._run_edge(url)
+                else:
+                    self._run_edge(url)
         finally:
             self.stop_backend()
+        try:
+            os._exit(0)
+        except Exception:
+            pass
         return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     args = list(argv) if argv is not None else sys.argv[1:]
+    _ = args  # --background is accepted for old shortcuts but ignored (v2.5)
     app = DesktopApp()
-    if "--background" in args:
-        app._background_arg = True
     return app.run()
 
 

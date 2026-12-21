@@ -35,12 +35,14 @@ public sealed class InstallOptions
 
     public string InstallDir { get; set; } = "";
     public bool AllUsers { get; set; }
-    public bool StartWithWindows { get; set; } = true;
+    public bool StartWithWindows { get; set; }
     public bool DesktopShortcut { get; set; } = true;
     public bool RunAfterInstall { get; set; } = true;
-    // Kept for the app's one-time install_options.json reader.
-    public bool Background { get; set; } = true;
-    public bool WakeWord { get; set; } = true;
+    // Kept for the app's one-time install_options.json reader (v2.5: no tray or hidden background start).
+    public bool Background { get; set; }
+    public bool WakeWord { get; set; }
+    /// <summary>Voice hotkey chosen at install time ("Space" = double-tap Space).</summary>
+    public string VoiceHotkey { get; set; } = "Space";
 
     public string EffectiveDir =>
         string.IsNullOrWhiteSpace(InstallDir) ? (AllUsers ? AllUsersDir : PerUserDir) : InstallDir.Trim();
@@ -65,7 +67,7 @@ public static class InstallerCore
 {
     public const string ProductName = "Opendive";
     public const string Publisher = "Eagox Studio";
-    public const string Version = "2.2.0";
+    public const string Version = "2.5.0";
     public const string PayloadResourceName = "Opendive.zip";
     public const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public const string RunValueName = "Opendive";
@@ -201,7 +203,7 @@ public static class InstallerCore
                 if (opts.StartWithWindows)
                 {
                     var exe = LauncherPath(dir);
-                    run.SetValue(RunValueName, $"\"{exe}\" --background", RegistryValueKind.String);
+                    run.SetValue(RunValueName, $"\"{exe}\"", RegistryValueKind.String);
                 }
                 else
                 {
@@ -333,6 +335,110 @@ public static class InstallerCore
         }
     }
 
+    /// <summary>Return a safe canonical hotkey ("Space", "Ctrl+Shift+Space"), or null.</summary>
+    public static string? SanitizeHotkey(string? raw)
+    {
+        var text = (raw ?? "").Trim();
+        if (text.Length == 0 || text.Length > 40) return null;
+        if (!System.Text.RegularExpressions.Regex.IsMatch(text, @"^[A-Za-z0-9+]+$")) return null;
+        var parts = text.Split('+', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return null;
+        var mods = new List<string>();
+        string? key = null;
+        foreach (var part in parts)
+        {
+            var up = part.ToUpperInvariant();
+            if (up is "CTRL" or "CONTROL")
+            {
+                if (!mods.Contains("Ctrl")) mods.Add("Ctrl");
+            }
+            else if (up is "ALT" or "OPTION")
+            {
+                if (!mods.Contains("Alt")) mods.Add("Alt");
+            }
+            else if (up == "SHIFT")
+            {
+                if (!mods.Contains("Shift")) mods.Add("Shift");
+            }
+            else if (up is "WIN" or "WINDOWS" or "META" or "SUPER")
+            {
+                if (!mods.Contains("Win")) mods.Add("Win");
+            }
+            else
+            {
+                if (key != null) return null;
+                if (up == "ESC") up = "Esc";
+                if (up == "RETURN") up = "Enter";
+                key = up;
+            }
+        }
+        if (key == null) return null;
+        if (key.Length == 1)
+        {
+            if (!char.IsAsciiLetterOrDigit(key[0])) return null;
+            key = key.ToUpperInvariant() == key || key.Length == 1 ? key.ToUpperInvariant() : key;
+        }
+        else if (!System.Text.RegularExpressions.Regex.IsMatch(key, @"^(SPACE|ENTER|TAB|BACKSPACE|DELETE|INSERT|HOME|END|PAGEUP|PAGEDOWN|UP|DOWN|LEFT|RIGHT|F([1-9]|1[0-9]|2[0-4]))$"))
+        {
+            return null;
+        }
+        var ordered = new List<string>();
+        foreach (var m in new[] { "Ctrl", "Alt", "Shift", "Win" })
+        {
+            if (mods.Contains(m)) ordered.Add(m);
+        }
+        ordered.Add(key == "SPACE" ? "Space" : key);
+        return string.Join("+", ordered);
+    }
+
+    /// <summary>Stop Opendive (and its bundled Python brain) so files can be replaced or removed.</summary>
+    public static void StopRunningApp(string? dir = null)
+    {
+        foreach (var name in new[] { "opendive-desktop", "opendive-windows" })
+        {
+            try
+            {
+                foreach (var p in Process.GetProcessesByName(name))
+                {
+                    try { p.Kill(true); p.WaitForExit(3000); } catch { }
+                }
+            }
+            catch
+            {
+                // best-effort
+            }
+        }
+        var prefix = string.IsNullOrWhiteSpace(dir) ? null : dir!.TrimEnd('\\') + "\\";
+        foreach (var name in new[] { "python", "pythonw" })
+        {
+            try
+            {
+                foreach (var p in Process.GetProcessesByName(name))
+                {
+                    try
+                    {
+                        var path = p.MainModule?.FileName ?? "";
+                        if (path.Length == 0) continue;
+                        bool ours = prefix != null
+                            ? path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                            : path.IndexOf("\\Opendive\\brain\\python\\", StringComparison.OrdinalIgnoreCase) >= 0;
+                        if (!ours) continue;
+                        p.Kill(true);
+                        p.WaitForExit(3000);
+                    }
+                    catch
+                    {
+                        // The process may have exited or belong to another user.
+                    }
+                }
+            }
+            catch
+            {
+                // best-effort
+            }
+        }
+    }
+
     public static void WriteOptions(InstallOptions opts)
     {
         var path = OptionsFilePath();
@@ -345,6 +451,7 @@ public static class InstallerCore
             $"  \"start_with_windows\": {(opts.StartWithWindows ? "true" : "false")},\n" +
             $"  \"background\": {(opts.Background ? "true" : "false")},\n" +
             $"  \"wake_word\": {(opts.WakeWord ? "true" : "false")},\n" +
+            $"  \"voice_hotkey\": \"{SanitizeHotkey(opts.VoiceHotkey) ?? "Space"}\",\n" +
             $"  \"desktop_shortcut\": {(opts.DesktopShortcut ? "true" : "false")}\n" +
             "}\n";
         File.WriteAllText(path, json, new UTF8Encoding(false));
@@ -539,7 +646,7 @@ public static class InstallerCore
     public static int Execute(SetupMode mode, InstallOptions opts, IProgress<SetupProgress>? progress = null)
     {
         var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
-        Log($"start mode={mode} dir={opts.EffectiveDir} allUsers={opts.AllUsers} elevated={IsElevated()} opts=startup:{opts.StartWithWindows},shortcut:{opts.DesktopShortcut},run:{opts.RunAfterInstall}");
+        Log($"start mode={mode} dir={opts.EffectiveDir} allUsers={opts.AllUsers} elevated={IsElevated()} opts=startup:{opts.StartWithWindows},shortcut:{opts.DesktopShortcut},run:{opts.RunAfterInstall},hotkey:{opts.VoiceHotkey}");
         try
         {
             switch (mode)
@@ -590,20 +697,7 @@ public static class InstallerCore
             return 740;
         }
         // Stop a running Opendive so its files can be replaced.
-        foreach (var name in new[] { "opendive-desktop", "opendive-windows" })
-        {
-            try
-            {
-                foreach (var p in Process.GetProcessesByName(name))
-                {
-                    try { p.Kill(true); p.WaitForExit(3000); } catch { }
-                }
-            }
-            catch
-            {
-                // best-effort
-            }
-        }
+        StopRunningApp(dir);
         Report(progress, 2, 0, "Preparing staged payload…");
         var size = ReplacePayloadTransactionally(dir, progress);
         Report(progress, 90, 2, "Creating shortcuts…");
@@ -638,6 +732,7 @@ public static class InstallerCore
                 return 740;
             }
             Report(progress, 10 + i * 20, 1, $"Removing files in {dir}…");
+            StopRunningApp(dir);
             RemoveShellIntegration(allUsers);
             RemoveUninstallEntry(allUsers);
             try
@@ -699,6 +794,14 @@ public static class InstallerCore
                     case "--run":
                         opts.RunAfterInstall = next != "0";
                         if (next != null) i++;
+                        break;
+                    case "--hotkey":
+                        if (next == null) return 2;
+                        var hotkey = SanitizeHotkey(next);
+                        if (hotkey == null) return 2;
+                        opts.VoiceHotkey = hotkey;
+                        passthrough.Add("--hotkey"); passthrough.Add(hotkey);
+                        i++;
                         break;
                     case "--elevated":
                         elevatedRun = true;

@@ -278,7 +278,7 @@
             <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
           <StackPanel Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <Image x:Name="WelcomeLogo" Source="assets/icon.png" Width="128" Height="128"
+            <Image x:Name="WelcomeLogo" Source="assets/opendive-icon.png" Width="128" Height="128"
                    RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5">
               <Image.RenderTransform>
                 <ScaleTransform x:Name="WelcomeLogoScale" ScaleX="1" ScaleY="1"/>
@@ -386,7 +386,39 @@
           <TextBlock x:Name="LocationNote" Grid.Row="5" Style="{StaticResource Muted}"/>
         </Grid>
 
-        <!-- 3: Options -->
+        <!-- 3: Voice hotkey -->
+        <Grid x:Name="PageVoiceHotkey" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+          <TextBlock Grid.Row="0" Text="Voice hotkey" Style="{StaticResource PageTitle}"/>
+          <TextBlock Grid.Row="1" Style="{StaticResource Lead}" Margin="0,0,0,18"
+                     Text="Choose the shortcut that starts and stops listening. Double-tap Space is the default."/>
+          <TextBlock Grid.Row="2" Text="Hotkey" Style="{StaticResource Muted}" Margin="2,0,0,6"/>
+          <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="HotkeyBox" Grid.Column="0" Style="{StaticResource FieldBox}" IsReadOnly="True"
+                     IsReadOnlyCaretVisible="False" PreviewKeyDown="HotkeyBox_PreviewKeyDown"
+                     Cursor="Hand" AutomationProperties.AutomationId="VoiceHotkeyBox"/>
+            <Button x:Name="HotkeyResetButton" Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Reset to Space"
+                    Margin="8,0,0,0" Click="HotkeyReset_Click"/>
+          </Grid>
+          <StackPanel Grid.Row="4" Margin="0,16,0,0">
+            <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,8"
+                       Text="Click the box, then press the keys you want. Press Space on its own for double-tap Space."/>
+            <TextBlock Style="{StaticResource Muted}"
+                       Text="You can change the hotkey later in Settings → Voice &amp; Speech."/>
+          </StackPanel>
+        </Grid>
+
+        <!-- 4: Options -->
         <Grid x:Name="PageOptions" Visibility="Collapsed">
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -398,7 +430,7 @@
           <TextBlock Grid.Row="1" Style="{StaticResource Lead}" Margin="0,0,0,20"
                      Text="Choose how Opendive starts and where it is easy to find."/>
           <StackPanel Grid.Row="2">
-            <CheckBox x:Name="StartCheck" Style="{StaticResource OptionCheck}" IsChecked="True"
+            <CheckBox x:Name="StartCheck" Style="{StaticResource OptionCheck}"
                       Content="Start Opendive when I sign in to Windows"/>
             <CheckBox x:Name="ShortcutCheck" Style="{StaticResource OptionCheck}" IsChecked="True"
                       Content="Create a desktop shortcut"/>
@@ -409,7 +441,7 @@
                      Text="Your AI provider (Google Gemini by default) and its API key are set up later in Settings → AI Providers."/>
         </Grid>
 
-        <!-- 4: Install -->
+        <!-- 5: Install -->
         <Grid x:Name="PageInstall" Visibility="Collapsed">
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -431,7 +463,7 @@
           <StackPanel x:Name="PhaseList" Grid.Row="2" Margin="0,4,0,0"/>
         </Grid>
 
-        <!-- 5: Done -->
+        <!-- 6: Done -->
         <Grid x:Name="PageDone" Visibility="Collapsed">
           <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="480">
             <Border x:Name="CompleteBadge" Width="56" Height="56" CornerRadius="28" Background="{StaticResource Blue}" HorizontalAlignment="Center" Margin="0,0,0,18">

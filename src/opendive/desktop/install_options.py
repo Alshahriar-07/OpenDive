@@ -1,9 +1,10 @@
 """One-time installer options (v2.0).
 
 The Windows installer wizard writes %APPDATA%\\Opendive\\install_options.json
-(no secrets). The desktop app reads it once on launch, applies the wake-word
-preference to settings and starts hidden when the background assistant option
-is on, then marks the file consumed so later user changes win.
+(no secrets). The desktop app reads it once on launch, applies the wake-word preference and
+the chosen voice hotkey to settings, then marks the file consumed so later
+user changes win. Launch always shows only the Island (v2.5); background
+start was removed.
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ def read_options(base: Path | None = None) -> dict[str, Any] | None:
         "start_with_windows": bool(raw.get("start_with_windows", True)),
         "background": bool(raw.get("background", True)),
         "wake_word": bool(raw.get("wake_word", True)),
+        "voice_hotkey": str(raw.get("voice_hotkey") or "Space"),
         "desktop_shortcut": bool(raw.get("desktop_shortcut", True)),
     }
 
@@ -66,8 +68,17 @@ def apply_once(settings: Any, base: Path | None = None) -> dict[str, Any] | None
     opts = read_options(base)
     if opts is None:
         return None
+    changes = {"wake_word": bool(opts["wake_word"])}
+    hotkey = str(opts.get("voice_hotkey") or "").strip()
+    if hotkey:
+        try:
+            from .shortcuts import normalize_hotkey
+
+            changes["voice_hotkey"] = normalize_hotkey(hotkey)
+        except ValueError:
+            changes["voice_hotkey"] = "Space"
     try:
-        settings.save({"wake_word": bool(opts["wake_word"])})
+        settings.save(changes)
     finally:
         consume(base)
     return opts

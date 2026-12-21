@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from opendive.desktop.providers_store import Entry, ProviderLibrary
+from opendive.desktop.providers_store import ProviderLibrary
 from opendive.desktop.router import (
     AUTH, BILLING, CONTEXT_LENGTH, INVALID_REQUEST, MODEL, NETWORK, QUOTA, RATE_LIMIT, SERVER,
     TIMEOUT, ProviderRouter, classify_failure, probe_entry, retry_after_seconds,

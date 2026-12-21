@@ -1,37 +1,71 @@
-"""Dynamic Island (v2.2): content-sized glass pill driven by one state machine.
+"""Dynamic Island (v2.5): one flat black capsule drawn frame by frame.
 
-States: idle, listening, thinking, speaking, acting, error. Engine state names
-map onto these. The pill is translucent glass -- 70% black with a backdrop
-blur when Windows accepts one, otherwise the glass body alone is the fallback.
-Its size follows its content: text is measured, the pill morphs over 420 ms,
-width stays between 120 and 520 px, long text wraps to at most two lines and
-then marquees instead of being cut with an ellipsis.
+The Island is a single transparent layered window sized for the largest
+state (372 px capsule plus bleed for the entrance/blur animation). The
+capsule itself is drawn inside that window and morphs with spring physics
+(width, height and radius) over about 560 ms. Only pixels of the capsule
+are opaque, so only the capsule receives mouse clicks.
 
-One microphone glyph sits on the left; a small chevron on the right expands
-or hides the details panel. An inline confirmation (Normal safety mode) is a
-blue-outlined pill with a tap target "Yes"; it clears itself after 8 seconds
-(treated as No). Max mode shows a small blue "MAX" tag. Animations run only
-while a state is active; idle stops them completely.
+States (from UI Update/Main.dc.html):
+  Idle      136x36, r18: logo left, three flat Cloud bars right
+  Listening 176x36, r18: logo left, five animated Blue bars right
+  Working   372x72, r30: 40 px round logo, title 14/600, subtitle 12 @62%,
+                        Blue progress ring 30x30
+  Controls  372x118, r30: Working header + Mute / Stop / Open 36 px pills
+                        (Stop is Cloud-filled with black text)
+  Confirm   372x135, r30: question title, "Say “Yes” or “No” · 8 s",
+                        3 px Blue countdown draining 8 s, No / Yes buttons
+  Max       small Blue MAX tag on the capsule
+  Done      compact pill with a Blue self-drawing check
+  Stopped   compact pill with a Cloud 9 px square
 
-The island window is excluded from screen capture (WDA_EXCLUDEFROMCAPTURE).
-Native backdrop blur and full-window shadow layers are intentionally disabled;
-all visible pixels and transparency belong to the rounded RGBA frame.
+Content changes cross-fade with a 6 px blur over 220 ms; the entrance scales
+.88 -> 1 while unblurring 6 -> 0 and fading in over 600 ms. Frames for static
+states are cached; animations run at ~60 fps and stop when idle. The window
+is excluded from screen capture (WDA_EXCLUDEFROMCAPTURE).
 """
 
 from __future__ import annotations
 
 import ctypes
 import math
+import os
 import queue
 import sys
 import threading
 import time
+from pathlib import Path
 from typing import Any, Callable
 
-from PIL import Image, ImageChops, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
-from .design_tokens import (ALPHA_BORDER, ALPHA_GLASS, ALPHA_TEXT_TERTIARY, BLACK, BLUE, CLOUD,
-                            DUR_MORPH, GRAPHITE, PULSE_MAX_MS, over)
+from .design_tokens import (
+    ALPHA_ACTIVE,
+    ALPHA_BLUE_SOFT,
+    ALPHA_BORDER,
+    ALPHA_HOVER,
+    ALPHA_RING,
+    ALPHA_TEXT_SECONDARY,
+    ALPHA_TEXT_TERTIARY,
+    BLACK,
+    BLUE,
+    CLOUD,
+    CONTENT_BLUR,
+    DUR_BASE,
+    DUR_MORPH,
+    GRAPHITE,
+    ISLAND_CONFIRM_H,
+    ISLAND_CONFIRM_SECONDS,
+    ISLAND_CONTROLS_H,
+    ISLAND_EXPANDED_W,
+    ISLAND_IDLE_H,
+    ISLAND_IDLE_W,
+    ISLAND_LISTENING_W,
+    ISLAND_RADIUS_COMPACT,
+    ISLAND_RADIUS_EXPANDED,
+    ISLAND_TOP_OFFSET,
+    ISLAND_WORKING_H,
+)
 
 if sys.platform == "win32":
     from ctypes import wintypes
@@ -51,6 +85,8 @@ AC_SRC_ALPHA = 1
 BI_RGB = 0
 DIB_RGB_COLORS = 0
 WM_QUIT = 0x0012
+WM_APP = 0x8000
+WM_APP_SHOW_MAIN = WM_APP + 0xA5
 WM_LBUTTONDOWN = 0x0201
 WM_LBUTTONUP = 0x0202
 WM_MOUSEMOVE = 0x0200
@@ -58,20 +94,25 @@ WM_MOUSELEAVE = 0x02A3
 WM_RBUTTONUP = 0x0205
 TME_LEAVE = 0x00000002
 MONITOR_DEFAULTTONEAREST = 2
+SPI_GETCLIENTAREAANIMATION = 0x1042
 
-# The single v2.2 state machine.
+# ------------------------------------------------------------- state machine
 IDLE = "idle"
 LISTENING = "listening"
 THINKING = "thinking"
 SPEAKING = "speaking"
 ACTING = "acting"
 ERROR = "error"
-ISLAND_STATES = (IDLE, LISTENING, THINKING, SPEAKING, ACTING, ERROR)
+DONE = "done"
+STOPPED = "stopped"
+ISLAND_STATES = (IDLE, LISTENING, THINKING, SPEAKING, ACTING, ERROR, DONE, STOPPED)
 
 # Engine state -> island state.
 STATE_MAP: dict[str, str] = {
     "idle": IDLE,
-    "completed": IDLE,
+    "ready": IDLE,
+    "completed": DONE,
+    "done": DONE,
     "listening": LISTENING,
     "speech": LISTENING,
     "transcribing": LISTENING,
@@ -82,8 +123,11 @@ STATE_MAP: dict[str, str] = {
     "speaking": SPEAKING,
     "executing": ACTING,
     "waiting": ACTING,
+    "working": ACTING,
     "acting": ACTING,
     "error": ERROR,
+    "stopped": STOPPED,
+    "stop": STOPPED,
 }
 
 STATE_LABELS = {
@@ -93,83 +137,95 @@ STATE_LABELS = {
     SPEAKING: "Speaking",
     ACTING: "Working",
     ERROR: "Error",
+    DONE: "Done",
+    STOPPED: "Stopped",
 }
 
-# Per-engine labels kept for the compact subtitle.
-ENGINE_LABELS = {
-    "idle": "Ready",
-    "listening": "Listening",
-    "speech": "Hearing you",
-    "transcribing": "Transcribing",
-    "interrupted": "Interrupted",
-    "reconnecting": "Reconnecting",
-    "thinking": "Thinking",
-    "executing": "Working",
-    "waiting": "Working",
-    "speaking": "Speaking",
-    "completed": "Done",
-    "error": "Error",
-}
+ANIMATED_STATES = frozenset({LISTENING, THINKING, SPEAKING, ACTING})
+WORKING_STATES = frozenset({THINKING, SPEAKING, ACTING, ERROR})
 
-# Only opacity shades of the four brand colors.
+# Opacity shades of the four brand colors only.
 INK = CLOUD
-INK_DIM = over(BLACK, CLOUD, ALPHA_TEXT_TERTIARY)
+INK_SECONDARY = (*CLOUD, int(round(ALPHA_TEXT_SECONDARY * 255)))
+INK_TERTIARY = (*CLOUD, int(round(ALPHA_TEXT_TERTIARY * 255)))
+HAIRLINE = (*CLOUD, int(round(ALPHA_BORDER * 255)))
+RING = (*CLOUD, int(round(ALPHA_RING * 255)))
+RING_STRONG = (*CLOUD, 36)  # rgba(244,247,251,.14) ring track
+HOVER_FILL = (*CLOUD, int(round(ALPHA_HOVER * 255)))
+ACTIVE_FILL = (*CLOUD, int(round(ALPHA_ACTIVE * 255)))
+BLUE_SOFT = (*BLUE, int(round(ALPHA_BLUE_SOFT * 255)))
 ACCENT = BLUE
 SURFACE = GRAPHITE
-GLASS_BODY = BLACK
-GLASS_ALPHA = int(round(ALPHA_GLASS * 255))
-BORDER = (*CLOUD, int(round(ALPHA_BORDER * 255)))
 
-STATE_COLORS: dict[str, tuple[int, int, int]] = {
-    IDLE: INK_DIM,
-    LISTENING: ACCENT,
-    THINKING: ACCENT,
-    SPEAKING: ACCENT,
-    ACTING: ACCENT,
-    ERROR: INK,
-}
-
-# Confirmation lifetime (Normal mode inline confirmation).
-CONFIRM_TIMEOUT_S = 8.0
+# Confirmation lifetime (Normal safety mode inline confirmation).
+CONFIRM_TIMEOUT_S = float(ISLAND_CONFIRM_SECONDS)
 
 # Layout (logical pixels before DPI scaling).
-MIN_WIDTH = 120
-MAX_WIDTH = 520
-HEIGHT = 46
-TWO_LINE_HEIGHT = 62
-EXPANDED_WIDTH = 372
-EXPANDED_HEIGHT = 158
-TEXT_X = 42
-RIGHT_W = 38
-MAX_TAG_W = 46
-YES_W = 50
-TEXT_MAX_W = MAX_WIDTH - TEXT_X - RIGHT_W
-LINE_H = 17
+MIN_WIDTH = ISLAND_IDLE_W
+MAX_WIDTH = ISLAND_EXPANDED_W
+EXPANDED_WIDTH = ISLAND_EXPANDED_W
+HEIGHT = ISLAND_IDLE_H
+TWO_LINE_HEIGHT = ISLAND_WORKING_H
+EXPANDED_HEIGHT = ISLAND_CONTROLS_H
+WORKING_HEIGHT = ISLAND_WORKING_H
+CONFIRM_HEIGHT = ISLAND_CONFIRM_H
+MAX_TAG_W = 34
+YES_W = 166
+# Fixed transparent window: capsule + bleed for the .88 scale and 6 px blur.
+BLEED_X = 24
+BLEED_TOP = 12
+BLEED_BOTTOM = 36
+CANVAS_W = EXPANDED_WIDTH + BLEED_X * 2
+CANVAS_H = CONFIRM_HEIGHT + BLEED_TOP + BLEED_BOTTOM
+MORPH_S = DUR_MORPH / 1000.0
+CONTENT_FADE_S = DUR_BASE / 1000.0
+POP_S = 0.6
+CHECK_S = 0.6
+FRAME_S = 1.0 / 60.0
+_REDUCE_MOTION: bool | None = None
 
-# Backwards-compatible defaults.
-DEFAULT_WIDTH = EXPANDED_WIDTH
-DEFAULT_HEIGHT = HEIGHT
-
-
-def map_engine_state(state: str) -> str:
-    """Map an engine state name (or an island state) to an island state."""
-    key = str(state or "idle")
-    if key in ISLAND_STATES:
-        return key
-    return STATE_MAP.get(key, IDLE)
-
-
-def is_animated(state: str) -> bool:
-    """True when the pill needs continuous animation frames."""
-    return map_engine_state(state) in ANIMATED_STATES
-
+# Supersampling factor for smooth rounded corners at 1x DIP drawing.
+S = 2
 
 _FONTS = {
-    "regular": ("C:/Windows/Fonts/segoeui.ttf", "DejaVuSans.ttf"),
-    "semibold": ("C:/Windows/Fonts/seguisb.ttf", "DejaVuSans-Bold.ttf"),
-    "bold": ("C:/Windows/Fonts/segoeuib.ttf", "DejaVuSans-Bold.ttf"),
+    "regular": ("C:/Windows/Fonts/InterVariable.ttf", "C:/Windows/Fonts/Inter-Regular.ttf",
+                "C:/Windows/Fonts/segoeui.ttf", "DejaVuSans.ttf"),
+    "medium": ("C:/Windows/Fonts/InterVariable.ttf", "C:/Windows/Fonts/Inter-Medium.ttf",
+               "C:/Windows/Fonts/seguisb.ttf", "DejaVuSans-Bold.ttf"),
+    "semibold": ("C:/Windows/Fonts/InterVariable.ttf", "C:/Windows/Fonts/Inter-SemiBold.ttf",
+                 "C:/Windows/Fonts/seguisb.ttf", "DejaVuSans-Bold.ttf"),
+    "bold": ("C:/Windows/Fonts/InterVariable.ttf", "C:/Windows/Fonts/Inter-Bold.ttf",
+             "C:/Windows/Fonts/segoeuib.ttf", "DejaVuSans-Bold.ttf"),
 }
 _font_cache: dict[tuple[int, str], Any] = {}
+_asset_cache: dict[tuple[str, int], Image.Image | None] = {}
+
+
+def reduced_motion() -> bool:
+    """Honor prefers-reduced-motion: OPENDIVE_REDUCED_MOTION=1 or Windows animation setting."""
+    global _REDUCE_MOTION
+    if _REDUCE_MOTION is not None:
+        return _REDUCE_MOTION
+    if os.environ.get("OPENDIVE_REDUCED_MOTION", "").strip().lower() in {"1", "true", "yes", "on"}:
+        _REDUCE_MOTION = True
+        return True
+    if sys.platform == "win32":
+        try:
+            enabled = wintypes.BOOL(1)
+            ok = ctypes.windll.user32.SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, ctypes.byref(enabled), 0)
+            if ok:
+                _REDUCE_MOTION = not bool(enabled.value)
+                return _REDUCE_MOTION
+        except Exception:
+            pass
+    _REDUCE_MOTION = False
+    return False
+
+
+def set_reduced_motion(value: bool | None) -> None:
+    """Testing hook: force reduced motion on (True) / off (False) / auto (None)."""
+    global _REDUCE_MOTION
+    _REDUCE_MOTION = value
 
 
 def _font(size: int, weight: str = "regular"):
@@ -189,8 +245,71 @@ def _font(size: int, weight: str = "regular"):
     return f
 
 
+def _asset_file(*names: str) -> Path | None:
+    here = Path(__file__).resolve()
+    roots: list[Path] = []
+    if len(here.parents) > 3:
+        roots.append(here.parents[3] / "assets")
+    try:
+        exe = Path(sys.executable).resolve().parent
+        roots += [exe / "assets", exe.parent / "assets"]
+    except Exception:
+        pass
+    roots.append(Path.cwd() / "assets")
+    for name in names:
+        for root in roots:
+            cand = root / name
+            try:
+                if cand.is_file():
+                    return cand
+            except OSError:
+                continue
+    return None
+
+
+def mark_image(size: int) -> Image.Image | None:
+    """The Opendive mark from assets/ tinted Cloud, cached at `size` px.
+
+    The source pixels come from `assets/opendive-mark-cloud.png` (derived from
+    the project logo asset). Returns None when the asset is missing so the
+    caller can fall back to a vector triangle.
+    """
+    key = ("mark", int(size))
+    if key in _asset_cache:
+        return _asset_cache[key]
+    img: Image.Image | None = None
+    path = _asset_file("opendive-mark-cloud.png", "opendive-icon.png")
+    if path is not None:
+        try:
+            raw = Image.open(path).convert("RGBA")
+            # Opaque square asset: use the alpha of the logo instead if needed.
+            if path.name == "opendive-icon.png":
+                raw = raw.resize((int(size), int(size)), Image.LANCZOS)
+            else:
+                raw = raw.resize((int(size), int(size)), Image.LANCZOS)
+            img = raw
+        except Exception:
+            img = None
+    _asset_cache[key] = img
+    return img
+
+
+def _draw_mark(d: ImageDraw.ImageDraw, cx: float, cy: float, size: float, color=INK) -> None:
+    """Draw the Opendive triangle mark centred at (cx, cy) in pixels (supersampled)."""
+    asset = mark_image(max(8, int(round(size))))
+    if asset is not None:
+        px = int(round(cx - asset.width / 2))
+        py = int(round(cy - asset.height / 2))
+        d._image.alpha_composite(asset, (px, py))  # type: ignore[attr-defined]
+        return
+    pts = [(5, 3), (19, 11), (13, 13), (11, 19)]
+    k = size / 16.0
+    ox = cx - 8 * k
+    oy = cy - 11 * k
+    d.polygon([(ox + x * k, oy + y * k) for x, y in pts], fill=color)
+
+
 def _wrap(draw: ImageDraw.ImageDraw, text: str, font, max_width: float, max_lines: int = 2) -> list[str]:
-    """Wrap text into whole-word lines, never trimming the sentence."""
     words = str(text or "").split()
     if not words:
         return []
@@ -199,18 +318,7 @@ def _wrap(draw: ImageDraw.ImageDraw, text: str, font, max_width: float, max_line
     for word in words:
         trial = word if not cur else cur + " " + word
         if draw.textlength(trial, font=font) <= max_width or not cur:
-            if not cur and draw.textlength(word, font=font) > max_width:
-                # Hard-split a single over-long word (URL, path).
-                piece = ""
-                for ch in word:
-                    if piece and draw.textlength(piece + ch, font=font) > max_width:
-                        lines.append(piece)
-                        piece = ch
-                    else:
-                        piece += ch
-                cur = piece
-            else:
-                cur = trial
+            cur = trial
         else:
             lines.append(cur)
             cur = word
@@ -219,143 +327,398 @@ def _wrap(draw: ImageDraw.ImageDraw, text: str, font, max_width: float, max_line
     return lines
 
 
-def _confirm_text_limits() -> tuple[float, int]:
-    return float(MAX_WIDTH - TEXT_X - YES_W - 30), 2
+def _ellipsis(draw: ImageDraw.ImageDraw, text: str, font, max_width: float) -> str:
+    s = str(text or "").strip()
+    if draw.textlength(s, font=font) <= max_width:
+        return s
+    while s and draw.textlength(s + "…", font=font) > max_width:
+        s = s[:-1]
+    return (s.rstrip() + "…") if s else "…"
+
+
+# --------------------------------------------------------------- animation
+def ease_out_back(t: float, overshoot: float = 1.70158) -> float:
+    t = max(0.0, min(1.0, float(t)))
+    c3 = overshoot + 1.0
+    return 1.0 + c3 * (t - 1.0) ** 3 + overshoot * (t - 1.0) ** 2
+
+
+def clamp(v: float, lo: float = 0.0, hi: float = 1.0) -> float:
+    return lo if v < lo else hi if v > hi else v
+
+
+def spring_step(pos: float, vel: float, target: float, dt: float,
+                stiffness: float = 190.0, damping: float = 21.0) -> tuple[float, float]:
+    """Advance a damped spring by `dt` seconds. Slight overshoot like cubic-bezier(.2,.9,.3,1.15)."""
+    dt = max(0.0, min(0.05, float(dt)))
+    if dt <= 0:
+        return pos, vel
+    steps = max(1, int(math.ceil(dt / (1.0 / 240.0))))
+    h = dt / steps
+    for _ in range(steps):
+        acc = -stiffness * (pos - target) - damping * vel
+        vel += acc * h
+        pos += vel * h
+    return pos, vel
+
+
+class MorphSpring:
+    """Spring-driven width/height for the capsule morph."""
+
+    def __init__(self, w: float, h: float) -> None:
+        self.w, self.h = float(w), float(h)
+        self.vw = 0.0
+        self.vh = 0.0
+        self.tw, self.th = float(w), float(h)
+        self.active = False
+
+    def set_target(self, w: float, h: float) -> None:
+        if (float(w), float(h)) != (self.tw, self.th):
+            self.tw, self.th = float(w), float(h)
+            self.active = True
+
+    def snap(self, w: float | None = None, h: float | None = None) -> None:
+        if w is not None:
+            self.tw = float(w)
+        if h is not None:
+            self.th = float(h)
+        self.w, self.h = self.tw, self.th
+        self.vw = self.vh = 0.0
+        self.active = False
+
+    def update(self, dt: float) -> bool:
+        if not self.active:
+            return False
+        self.w, self.vw = spring_step(self.w, self.vw, self.tw, dt)
+        self.h, self.vh = spring_step(self.h, self.vh, self.th, dt)
+        if abs(self.w - self.tw) < 0.25 and abs(self.h - self.th) < 0.25 and abs(self.vw) < 2.0 and abs(self.vh) < 2.0:
+            self.snap()
+            return False
+        return True
+
+
+def radius_for_height(h: float) -> float:
+    """r18 for the 36 px compact capsule, r30 for expanded states."""
+    t = clamp((float(h) - HEIGHT) / max(1.0, float(TWO_LINE_HEIGHT - HEIGHT)))
+    return float(ISLAND_RADIUS_COMPACT) + (ISLAND_RADIUS_EXPANDED - ISLAND_RADIUS_COMPACT) * t
+
+
+# ---------------------------------------------------------------- measuring
+def map_engine_state(state: str) -> str:
+    """Map an engine state name (or an island state) to an island state."""
+    key = str(state or "idle").strip().lower()
+    if key in ISLAND_STATES:
+        return key
+    return STATE_MAP.get(key, IDLE)
+
+
+def is_animated(state: str) -> bool:
+    """True when the capsule needs continuous animation frames while shown."""
+    return map_engine_state(state) in ANIMATED_STATES
+
+
+def _compact_label_width(label: str, icon_w: int = 0, gap: int = 8, pad: int = 14) -> int:
+    f = _font(13 * S, "semibold")
+    probe = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
+    tw = probe.textlength(label, font=f) / S
+    return int(math.ceil(pad * 2 + icon_w + (gap if icon_w else 0) + tw))
 
 
 def measure_island(state: str, text: str = "", *, expanded: bool = False, confirm: str | None = None,
                    max_mode: bool = False) -> tuple[int, int]:
-    """Content-fitted pill size between MIN_WIDTH and MAX_WIDTH."""
+    """Capsule size for a state (logical pixels, before DPI scaling)."""
+    if confirm:
+        return EXPANDED_WIDTH, CONFIRM_HEIGHT
+    six = map_engine_state(state)
+    if six == DONE:
+        return _compact_label_width("Done", icon_w=14), HEIGHT
+    if six == STOPPED or str(text or "").strip().lower() == "stopped":
+        return _compact_label_width("Stopped", icon_w=9), HEIGHT
     if expanded:
         return EXPANDED_WIDTH, EXPANDED_HEIGHT
-    six = map_engine_state(state)
-    font = _font(13, "semibold")
-    draw = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
-    tag = MAX_TAG_W if max_mode else 0
+    if six in WORKING_STATES:
+        return EXPANDED_WIDTH, WORKING_HEIGHT
+    if six == LISTENING:
+        return ISLAND_LISTENING_W, HEIGHT
+    return ISLAND_IDLE_W, HEIGHT
+
+
+def layout_kind(state: str, text: str = "", *, expanded: bool = False, confirm: str | None = None) -> str:
+    """'idle' | 'listening' | 'working' | 'controls' | 'confirm' | 'done' | 'stopped'."""
     if confirm:
-        max_w, _ = _confirm_text_limits()
-        lines = _wrap(draw, confirm, font, max_w - tag)
-        if len(lines) <= 1:
-            w = TEXT_X + (draw.textlength(lines[0], font=font) if lines else 60) + YES_W + 30 + tag
-            h = HEIGHT
-        elif len(lines) == 2:
-            w = TEXT_X + max(draw.textlength(l, font=font) for l in lines) + YES_W + 30 + tag
-            h = TWO_LINE_HEIGHT
-        else:
-            w, h = MAX_WIDTH, HEIGHT
-        return int(min(MAX_WIDTH, max(MIN_WIDTH, math.ceil(w)))), h
-    if six == IDLE:
-        return MIN_WIDTH + tag, HEIGHT
-    shown = str(text or "").strip() or STATE_LABELS[six]
-    avail = TEXT_MAX_W - tag
-    lines = _wrap(draw, shown, font, avail)
-    if not lines:
-        return MIN_WIDTH + tag, HEIGHT
-    if len(lines) <= 2:
-        w = TEXT_X + max(draw.textlength(l, font=font) for l in lines) + RIGHT_W + tag + 4
-        h = HEIGHT if len(lines) == 1 else TWO_LINE_HEIGHT
-    else:
-        # Too long for two lines: one marquee line inside the widest pill.
-        w = MAX_WIDTH
-        h = HEIGHT
-    return int(min(MAX_WIDTH, max(MIN_WIDTH, math.ceil(w)))), h
+        return "confirm"
+    six = map_engine_state(state)
+    if six == DONE:
+        return "done"
+    if six == STOPPED or str(text or "").strip().lower() == "stopped":
+        return "stopped"
+    if expanded:
+        return "controls"
+    if six in WORKING_STATES:
+        return "working"
+    if six == LISTENING:
+        return "listening"
+    return "idle"
 
 
-ANIMATED_STATES = frozenset({LISTENING, THINKING, SPEAKING})
+def regions_for(kind: str, w: int, h: int) -> list[tuple[str, int, int, int, int]]:
+    """Click regions in capsule coordinates: (name, x, y, w, h)."""
+    if kind == "confirm":
+        return [("no", 16, 85, 166, 36), ("yes", 190, 85, 166, 36)]
+    if kind == "controls":
+        col = (int(w) - 32 - 16) / 3.0
+        regs = [("toggle", 0, 0, int(w), 64)]
+        for i, name in enumerate(("live", "stop", "open")):
+            regs.append((name, int(round(16 + i * (col + 8))), 68, int(round(col)), 36))
+        return regs
+    if kind in ("idle", "listening", "done", "stopped", "working"):
+        return [("toggle", 0, 0, int(w), int(h))]
+    return []
 
 
 # ------------------------------------------------------------------ drawing
-def _draw_glyph(d: ImageDraw.ImageDraw, cx: int, cy: int, six: str, phase: float, s: int,
-                color: tuple[int, int, int], level: float | None) -> None:
-    if six == LISTENING:
-        # ONE microphone glyph with soft audio bars following the input level.
-        mx = cx - 5 * s
-        d.rounded_rectangle((mx - 3 * s, cy - 9 * s, mx + 3 * s, cy + 1 * s), radius=3 * s, fill=(*color, 255))
-        d.arc((mx - 6 * s, cy - 5 * s, mx + 6 * s, cy + 5 * s), 0, 180, fill=(*color, 255), width=max(1, int(1.6 * s)))
-        d.line((mx, cy + 5 * s, mx, cy + 8 * s), fill=(*color, 255), width=max(1, int(1.6 * s)))
-        for i in range(3):
-            if level is None:
-                amp = 0.25 + 0.55 * abs(math.sin(phase * 3.2 + i * 0.9))
-            else:
-                amp = max(0.12, min(1.0, float(level) * (0.7 + 0.3 * abs(math.sin(phase * 3.2 + i * 0.9)))))
-            bh = (1.8 + 5.0 * amp) * s
-            bx = cx + (4 + i * 4) * s
-            d.line((bx, cy - bh, bx, cy + bh), fill=(*color, 210), width=max(1, int(1.6 * s)))
-    elif six == THINKING:
-        # Calm orbit: a ring with one slowly circling dot.
-        r = 6.5 * s
-        d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(*color, 80), width=max(1, int(1.5 * s)))
-        ang = phase * 1.5
-        px = cx + r * math.cos(ang)
-        py = cy + r * math.sin(ang)
-        pr = 2.4 * s
-        d.ellipse((px - pr, py - pr, px + pr, py + pr), fill=(*color, 255))
-    elif six == SPEAKING:
-        # Gentle waveform.
-        for i in range(4):
-            amp = 0.25 + 0.6 * abs(math.sin(phase * 4.2 + i * 0.75))
-            bh = (1.8 + 6.5 * amp) * s
-            bx = cx + (-7 + i * 4.5) * s
-            d.line((bx, cy - bh, bx, cy + bh), fill=(*color, 235), width=max(1, int(1.9 * s)))
-    elif six == ACTING:
-        r = 3.6 * s
-        d.ellipse((cx - r - 3 * s, cy - r - 3 * s, cx + r + 3 * s, cy + r + 3 * s), fill=(*color, 34))
-        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(*color, 255))
-    elif six == ERROR:
-        # Warning triangle with "!" -- never red.
-        pts = [(cx, cy - 9 * s), (cx + 9 * s, cy + 8 * s), (cx - 9 * s, cy + 8 * s)]
-        d.polygon(pts, outline=(*color, 255), fill=(*color, 26))
-        d.line(pts + [pts[0]], fill=(*color, 255), width=max(1, int(1.8 * s)), joint="curve")
-        d.line((cx, cy - 3 * s, cx, cy + 2 * s), fill=(*color, 255), width=max(1, int(1.8 * s)))
-        d.ellipse((cx - 1.2 * s, cy + 3.5 * s, cx + 1.2 * s, cy + 5.9 * s), fill=(*color, 255))
-    else:  # idle: a small still dot
-        r = 3.4 * s
-        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(*INK_DIM, 220))
+def _draw_bars(d: ImageDraw.ImageDraw, x: float, cy: float, count: int, phase: float, *,
+               animated: bool = True, level: float | None = None, color=BLUE, height: float = 14.0,
+               width: float = 3.0, gap: float = 3.0, radius: float = 2.0) -> None:
+    for i in range(count):
+        if animated:
+            wave = 0.5 + 0.5 * math.sin(2.0 * math.pi * (phase * 0.95 + i * 0.15))
+            amp = 0.3 + 0.7 * wave
+            if level is not None:
+                amp = max(0.3, min(1.0, float(level) * (0.55 + 0.45 * wave)))
+        else:
+            amp = 1.0
+        bh = max(3.0, height * amp)
+        bx = x + i * (width + gap)
+        d.rounded_rectangle(
+            (bx * S, (cy - bh / 2) * S, (bx + width) * S, (cy + bh / 2) * S),
+            radius=radius * S, fill=color,
+        )
 
 
-def _draw_chevron(d: ImageDraw.ImageDraw, cx: int, cy: int, s: int, up: bool, hover: bool) -> None:
-    if hover:
-        r = 12 * s
-        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(*CLOUD, 18))
-    if up:
-        pts = [(cx - 5 * s, cy + 3 * s), (cx, cy - 2 * s), (cx + 5 * s, cy + 3 * s)]
-    else:
-        pts = [(cx - 5 * s, cy - 2 * s), (cx, cy + 3 * s), (cx + 5 * s, cy - 2 * s)]
-    d.line(pts, fill=(*INK_DIM, 255), width=max(1, int(1.8 * s)), joint="curve")
+def _draw_ring(d: ImageDraw.ImageDraw, cx: float, cy: float, phase: float, animated: bool = True) -> None:
+    r = 11.0  # outer diameter 30 with 3 px stroke on r=11 (box 30x30)
+    box = ((cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S)
+    d.ellipse(box, outline=RING_STRONG, width=int(round(3 * S)))
+    # Blue arc sweeping along the track like the artboard dash animation.
+    sweep = 0.5 + 0.34 * math.sin(phase * (1.7 if animated else 0.0))
+    start = -90.0 + 60.0 * (0.5 + 0.5 * math.sin(phase * 0.8 if animated else 0.6))
+    end = start + 360.0 * sweep
+    d.arc(box, start=start, end=end, fill=(*BLUE, 255), width=int(round(3 * S)))
+    # Rounded caps.
+    for ang in (start, end):
+        rad = math.radians(ang)
+        px, py = cx + r * math.cos(rad), cy + r * math.sin(rad)
+        cap = 1.5
+        d.ellipse(((px - cap) * S, (py - cap) * S, (px + cap) * S, (py + cap) * S), fill=(*BLUE, 255))
 
 
-def _draw_max_tag(d: ImageDraw.ImageDraw, x: int, cy: int, s: int) -> None:
-    f = _font(10 * s, "semibold")
-    tw = d.textlength("MAX", font=f)
-    bw = tw + 12 * s
-    d.rounded_rectangle((x, cy - 9 * s, x + bw, cy + 9 * s), radius=6 * s, fill=(*BLUE, 255))
-    d.text((x + 6 * s, cy - 6 * s), "MAX", font=f, fill=(*CLOUD, 255))
+def _draw_max_tag(d: ImageDraw.ImageDraw, right_x: float, cy: float, next_right: bool = True) -> float:
+    """Blue MAX tag right-aligned at right_x. Returns the tag width."""
+    f = _font(10 * S, "bold")
+    tw = d.textlength("MAX", font=f) / S
+    bw = tw + 12.0
+    hh = 16.0
+    x0 = right_x - bw
+    d.rounded_rectangle((x0 * S, (cy - hh / 2) * S, right_x * S, (cy + hh / 2) * S), radius=6 * S, fill=(*BLUE, 255))
+    d.text(((x0 + 6.0) * S, (cy - 6.2) * S), "MAX", font=f, fill=(*CLOUD, 255))
+    return bw
 
 
-def _draw_text_block(layer: Image.Image, d: ImageDraw.ImageDraw, text: str, font, x: int, cy: int, s: int,
-                     max_w: float, phase: float, horizontal: bool = True) -> None:
-    W, H = layer.size
-    lines = _wrap(d, text, font, max_w)
-    if not lines:
-        return
-    if len(lines) <= 2:
-        total_h = len(lines) * LINE_H * s
-        y = cy - total_h / 2 + 1 * s
-        for i, line in enumerate(lines):
-            d.text((x, y + i * LINE_H * s), line, font=font, fill=(*INK, 255))
-        return
-    # More than two lines: one marquee line scrolling instead of cutting words.
-    full = " ".join(str(text).split())
-    tw = d.textlength(full, font=font)
-    gap = 48 * s
-    span = tw + gap
-    offset = (phase * 34 * s) % span
-    strip = Image.new("RGBA", (int(max_w), int(20 * s)), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(strip)
-    top = (20 * s - 16 * s) / 2
-    sd.text((-offset, top), full, font=font, fill=(*INK, 255))
-    sd.text((-offset + span, top), full, font=font, fill=(*INK, 255))
-    layer.alpha_composite(strip, (int(x), int(cy - 10 * s)))
+def _draw_logo_small(d: ImageDraw.ImageDraw, x: float, cy: float) -> None:
+    _draw_mark(d, (x + 8.0) * S, cy * S, 16.0 * S)
+
+
+def _draw_logo_round(d: ImageDraw.ImageDraw, cx: float, cy: float) -> None:
+    r = 20.0
+    d.ellipse(((cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S), fill=(*GRAPHITE, 255))
+    _draw_mark(d, cx * S, cy * S, 16.0 * S)
+
+
+def _draw_check(d: ImageDraw.ImageDraw, x: float, cy: float, progress: float) -> None:
+    """Blue check mark drawn stroke by stroke (0..1 progress)."""
+    pts = [(x, cy - 0.5), (x + 4.2, cy + 4.0), (x + 13.0, cy - 4.5)]
+    seg1 = math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1])
+    seg2 = math.hypot(pts[2][0] - pts[1][0], pts[2][1] - pts[1][1])
+    total = seg1 + seg2
+    remaining = total * clamp(progress)
+    p0 = pts[0]
+    out = [p0]
+    take = min(remaining, seg1)
+    if take > 0:
+        t = take / seg1
+        p = (pts[0][0] + (pts[1][0] - pts[0][0]) * t, pts[0][1] + (pts[1][1] - pts[0][1]) * t)
+        out.append(p)
+        remaining -= take
+    if remaining > 0:
+        t = min(1.0, remaining / seg2)
+        out.append((pts[1][0] + (pts[2][0] - pts[1][0]) * t, pts[1][1] + (pts[2][1] - pts[1][1]) * t))
+    width = int(round(2.6 * S))
+    if len(out) >= 2:
+        d.line([(px * S, py * S) for px, py in out], fill=(*BLUE, 255), width=width, joint="curve")
+        for px, py in out:
+            cap = width / 2.0
+            d.ellipse((px * S - cap, py * S - cap, px * S + cap, py * S + cap), fill=(*BLUE, 255))
+
+
+def _title_for(six: str, text: str) -> tuple[str, str]:
+    """(title, subtitle) for the expanded header."""
+    shown = str(text or "").strip()
+    if six == ERROR:
+        return "Error", shown or "Something went wrong"
+    if six == THINKING:
+        return "Thinking", shown or "Working on the next step…"
+    if six == SPEAKING:
+        return "Speaking", shown or "Opendive is speaking…"
+    return "Working", shown or "Working on your screen…"
+
+
+def _header(d: ImageDraw.ImageDraw, title: str, subtitle: str, w: float, *,
+            phase: float = 0.0, ring: bool = False, bars: bool = False, max_mode: bool = False,
+            animated: bool = True) -> None:
+    """Expanded header row: 40 px logo at (36, 34), title/subtitle, right accessory."""
+    _draw_logo_round(d, 36.0, 34.0)
+    right = w - 16.0
+    if max_mode:
+        right -= _draw_max_tag(d, right, 34.0) + 10.0
+    if ring:
+        _draw_ring(d, right - 15.0, 34.0, phase, animated)
+        right -= 30.0 + 10.0
+    elif bars:
+        _draw_bars(d, right - (3 * 3 + 2 * 3) + 1.5, 34.0, 3, phase, animated=animated, color=(*BLUE, 255), height=14.0)
+        right -= 15.0 + 10.0
+    tx = 68.0
+    text_w = max(20.0, right - tx)
+    title_font = _font(14 * S, "semibold")
+    sub_font = _font(12 * S, "regular")
+    d.text((tx * S, (34.0 - 16.0) * S), _ellipsis(d, title, title_font, text_w * S), font=title_font, fill=(*CLOUD, 255))
+    d.text((tx * S, (34.0 + 2.0) * S), _ellipsis(d, subtitle, sub_font, text_w * S), font=sub_font, fill=INK_SECONDARY)
+
+
+def _button(d: ImageDraw.ImageDraw, x: float, y: float, w: float, h: float, label: str, *,
+            icon: str, fill, text_color, hover: bool = False, pressed: bool = False) -> None:
+    scale = 0.96 if pressed else (1.03 if hover else 1.0)
+    cx, cy = x + w / 2.0, y + h / 2.0
+    bw, bh = w * scale, h * scale
+    x0, y0 = cx - bw / 2.0, cy - bh / 2.0
+    d.rounded_rectangle((x0 * S, y0 * S, (x0 + bw) * S, (y0 + bh) * S), radius=18 * S, fill=fill)
+    f = _font(13 * S, "medium")
+    icon_w, gap = 15.0, 7.0
+    tw = d.textlength(label, font=f) / S
+    total = icon_w + gap + tw
+    start_x = cx - total / 2.0
+    iy = cy
+    ix = start_x + icon_w / 2.0
+    lw = int(round(1.8 * S))
+    col = text_color
+    if icon == "mic-mute":
+        d.rounded_rectangle(((ix - 2.6) * S, (iy - 6.4) * S, (ix + 2.6) * S, (iy + 1.2) * S), radius=2.6 * S, outline=col, width=lw)
+        d.arc(((ix - 5.0) * S, (iy - 4.0) * S, (ix + 5.0) * S, (iy + 4.4) * S), 0, 180, fill=col, width=lw)
+        d.line(((ix - 5.0) * S, (iy - 5.0) * S, (ix + 5.0) * S, (iy + 5.0) * S), fill=col, width=lw)
+        d.line((ix * S, (iy + 4.2) * S, ix * S, (iy + 6.8) * S), fill=col, width=lw)
+    elif icon == "stop":
+        d.rounded_rectangle(((ix - 4.6) * S, (iy - 4.6) * S, (ix + 4.6) * S, (iy + 4.6) * S), radius=2 * S, fill=col)
+    elif icon == "ext":
+        d.line(((ix - 3.8) * S, (iy + 3.8) * S, (ix + 3.8) * S, (iy - 3.8) * S), fill=col, width=lw)
+        d.line([((ix - 1.5) * S, (iy - 3.8) * S), ((ix + 3.8) * S, (iy - 3.8) * S), ((ix + 3.8) * S, (iy + 1.5) * S)], fill=col, width=lw)
+    d.text(((start_x + icon_w + gap) * S, (cy - 7.5) * S), label, font=f, fill=col)
+
+
+def _draw_confirm_buttons(d: ImageDraw.ImageDraw, w: float, phase: float, hover: str | None, pressed: str | None,
+                          animated: bool = True) -> None:
+    _ = phase, animated
+    _button(d, 16.0, 85.0, 166.0, 36.0, "No", icon="", fill=(*GRAPHITE, 255), text_color=(*CLOUD, 255),
+            hover=hover == "no", pressed=pressed == "no")
+    _button(d, 190.0, 85.0, 166.0, 36.0, "Yes", icon="", fill=(*BLUE, 255), text_color=(*CLOUD, 255),
+            hover=hover == "yes", pressed=pressed == "yes")
+
+
+def _draw_content(kind: str, state: str, text: str, w: int, h: int, *, phase: float, live: bool,
+                  confirm: str | None, max_mode: bool, level: float | None, hover: str | None,
+                  pressed: str | None, confirm_timeout: float, confirm_elapsed: float, done_t: float,
+                  reduced: bool) -> Image.Image:
+    """Draw the state content at supersampled resolution (transparent background)."""
+    layer = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    d._image = layer  # type: ignore[attr-defined]
+    six = map_engine_state(state)
+    animated = not reduced
+    cy = h / 2.0 if kind in ("idle", "listening", "done", "stopped") else 34.0
+    if kind == "idle":
+        _draw_logo_small(d, 14.0, cy)
+        if max_mode:
+            _draw_max_tag(d, w - 14.0, cy)
+        else:
+            _draw_bars(d, w - 14.0 - 15.0, cy, 3, phase, animated=False, color=INK_TERTIARY, height=3.0)
+    elif kind == "listening":
+        _draw_logo_small(d, 14.0, cy)
+        right = w - 14.0
+        if max_mode:
+            right -= _draw_max_tag(d, right, cy) + 10.0
+        _draw_bars(d, right - 27.0, cy, 5, phase, animated=animated, level=level, color=(*BLUE, 255), height=14.0)
+    elif kind == "working":
+        title, sub = _title_for(six, text)
+        _header(d, title, sub, w, phase=phase, ring=True, max_mode=max_mode, animated=animated)
+    elif kind == "controls":
+        title, sub = _title_for(six, text)
+        _header(d, title, sub, w, phase=phase, ring=True, max_mode=max_mode, animated=animated)
+        col = (w - 32 - 16) / 3.0
+        labels = (("live", "Mute", "mic-mute", (*GRAPHITE, 255), (*CLOUD, 255)),
+                  ("stop", "Stop", "stop", (*CLOUD, 255), (*BLACK, 255)),
+                  ("open", "Open", "ext", (*GRAPHITE, 255), (*CLOUD, 255)))
+        for i, (name, label, icon, fill, tc) in enumerate(labels):
+            _button(d, 16.0 + i * (col + 8.0), 68.0, col, 36.0, label, icon=icon, fill=fill, text_color=tc,
+                    hover=hover == name, pressed=pressed == name)
+    elif kind == "confirm":
+        question = str(confirm or "Continue?").strip()
+        remaining = max(0.0, float(confirm_timeout) - float(confirm_elapsed))
+        secs = int(math.ceil(remaining))
+        title_font = _font(14 * S, "semibold")
+        tx = 68.0
+        right = w - 16.0
+        right -= 15.0 + 10.0
+        if max_mode:
+            right -= _draw_max_tag(d, right, cy) + 10.0
+        _draw_bars(d, right - 10.0, cy, 3, phase, animated=animated, color=(*BLUE, 255), height=14.0)
+        _draw_logo_round(d, 36.0, 34.0)
+        d.text((tx * S, (34.0 - 16.0) * S), _ellipsis(d, question, title_font, (right - tx) * S), font=title_font, fill=(*CLOUD, 255))
+        sub_font = _font(12 * S, "regular")
+        d.text((tx * S, (34.0 + 2.0) * S), f"Say “Yes” or “No” · {secs} s", font=sub_font, fill=INK_SECONDARY)
+        # 3 px countdown bar draining over the full timeout.
+        bar_x0, bar_x1 = 16.0, w - 16.0
+        bar_y = 68.0
+        d.rounded_rectangle((bar_x0 * S, bar_y * S, bar_x1 * S, (bar_y + 3.0) * S), radius=2 * S, fill=(*GRAPHITE, 255))
+        frac = clamp(remaining / max(0.001, float(confirm_timeout)))
+        fill_w = (bar_x1 - bar_x0) * frac
+        if fill_w > 0.5:
+            d.rounded_rectangle((bar_x0 * S, bar_y * S, (bar_x0 + fill_w) * S, (bar_y + 3.0) * S),
+                                radius=2 * S, fill=(*BLUE, 255))
+        _draw_confirm_buttons(d, w, phase, hover, pressed, animated=animated)
+    elif kind == "done":
+        _draw_check(d, 14.0, cy, 1.0 if reduced else clamp(done_t))
+        f = _font(13 * S, "semibold")
+        d.text(((14.0 + 14.0 + 8.0) * S, (cy - 8.2) * S), "Done", font=f, fill=(*CLOUD, 255))
+    elif kind == "stopped":
+        sq = 9.0
+        d.rounded_rectangle((14.0 * S, (cy - sq / 2.0) * S, (14.0 + sq) * S, (cy + sq / 2.0) * S), radius=2 * S, fill=(*CLOUD, 255))
+        f = _font(13 * S, "semibold")
+        d.text(((14.0 + sq + 8.0) * S, (cy - 8.2) * S), "Stopped", font=f, fill=(*CLOUD, 255))
+    return layer
+
+
+def _capsule_base(w: int, h: int, radius: float) -> Image.Image:
+    """Flat Black capsule with a 1 px Cloud 10% ring, at supersampled size."""
+    big = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    inset = 0.5
+    box = (inset * S, inset * S, (w - inset) * S - 1, (h - inset) * S - 1)
+    r = max(2.0, min(radius, w / 2.0, h / 2.0)) * S
+    d.rounded_rectangle(box, radius=r, fill=(*BLACK, 255), outline=RING, width=S)
+    return big
+
+
+def _finish(big: Image.Image, w: int, h: int) -> Image.Image:
+    return big.resize((w, h), Image.LANCZOS)
 
 
 def build_island_image(
@@ -373,166 +736,96 @@ def build_island_image(
     hover: str | None = None,
     pressed: str | None = None,
     level: float | None = None,
+    radius: float | None = None,
+    content_t: float = 1.0,
+    prev: dict[str, Any] | None = None,
+    pop_t: float = 1.0,
+    confirm_timeout: float = CONFIRM_TIMEOUT_S,
+    confirm_elapsed: float = 0.0,
+    done_t: float = 1.0,
+    reduced: bool | None = None,
 ) -> Image.Image:
-    """Render one island frame (RGBA) without any Win32 call."""
-    six = map_engine_state(state)
-    mw, mh = measure_island(six, text, expanded=expanded, confirm=confirm, max_mode=max_mode)
+    """Render one capsule frame (RGBA, logical pixels) without any Win32 call."""
+    _ = engine_state
+    red = reduced_motion() if reduced is None else bool(reduced)
+    kind = layout_kind(state, text, expanded=expanded, confirm=confirm)
+    mw, mh = measure_island(state, text, expanded=expanded, confirm=confirm, max_mode=max_mode)
     W = int(width) if width else mw
     H = int(height) if height else mh
-    s = 2
-    Ws, Hs = W * s, H * s
-    big = Image.new("RGBA", (Ws, Hs), (0, 0, 0, 0))
+    rad = float(radius) if radius is not None else radius_for_height(H)
+    big = _capsule_base(W, H, rad)
 
-    confirm_on = bool(confirm) and six != ERROR
-    radius = (22 if not expanded else 20) * s
-    if H <= TWO_LINE_HEIGHT + 2:
-        radius = (H // 2 - 2) * s
-    radius = max(8 * s, min(radius, Ws // 2 - 2 * s))
+    def content_for(k: str, st: str, tx: str, conf: str | None, ex: bool, counter: float) -> Image.Image:
+        return _draw_content(
+            k, st, tx, W, H, phase=phase, live=live, confirm=conf, max_mode=max_mode,
+            level=level, hover=hover, pressed=pressed, confirm_timeout=confirm_timeout,
+            confirm_elapsed=counter, done_t=done_t, reduced=red,
+        )
 
-    # No full-window shadow layer.  A Gaussian rectangle or blurred native
-    # backdrop was visible as a square/framing artifact outside the pill.
-    # Transparency is defined only by the rounded glass body and its controls.
-
-    # Translucent glass body (black 70%).
-    d = ImageDraw.Draw(big)
-    box = (2 * s, 2 * s, Ws - 2 * s - 1, Hs - 4 * s - 1)
-    d.rounded_rectangle(box, radius=radius, fill=(*GLASS_BODY, GLASS_ALPHA))
-    # Subtle top sheen + specular highlight via a mask so only the rounded body shows it.
-    sheen = Image.new("RGBA", (Ws, Hs), (0, 0, 0, 0))
-    sh = ImageDraw.Draw(sheen)
-    sh.rounded_rectangle((4 * s, 3 * s, Ws - 4 * s, int(min(Hs - 6 * s, 22 * s))), radius=radius, fill=(*CLOUD, 10))
-    mask = Image.new("L", (Ws, Hs), 0)
-    ImageDraw.Draw(mask).rounded_rectangle(box, radius=radius, fill=255)
-    big.paste(Image.alpha_composite(big, sheen), (0, 0), ImageChops.multiply(mask, sheen.getchannel("A")))
-    d = ImageDraw.Draw(big)
-
-    if expanded:
-        _draw_expanded(big, d, six, text, W, H, s, phase, live, hover, pressed, max_mode, level)
+    t = clamp(content_t)
+    if t < 1.0 and prev:
+        pk = str(prev.get("kind") or kind)
+        old = _draw_content(
+            pk, str(prev.get("state") or IDLE), str(prev.get("text") or ""), W, H, phase=phase, live=bool(prev.get("live")),
+            confirm=prev.get("confirm"), max_mode=bool(prev.get("max")), level=prev.get("level"),
+            hover=None, pressed=None, confirm_timeout=confirm_timeout,
+            confirm_elapsed=float(prev.get("confirm_elapsed") or 0.0), done_t=1.0, reduced=red,
+        )
+        new = content_for(kind, state, text, confirm, expanded, confirm_elapsed)
+        # Old content blurs out to `content_blur` while fading; new blurs in from it.
+        old_blur = CONTENT_BLUR * t * S
+        new_blur = CONTENT_BLUR * (1.0 - t) * S
+        if old_blur > 0.2:
+            old = old.filter(ImageFilter.GaussianBlur(old_blur))
+        if new_blur > 0.2:
+            new = new.filter(ImageFilter.GaussianBlur(new_blur))
+        for layer, alpha in ((old, 1.0 - t), (new, t)):
+            if alpha < 1.0:
+                a = layer.getchannel("A").point(lambda v, f=alpha: int(v * f))
+                layer.putalpha(a)
+            big.alpha_composite(layer)
     else:
-        _draw_collapsed(big, d, six, text, W, H, s, phase, confirm, max_mode, hover, pressed, level)
+        layer = content_for(kind, state, text, confirm, expanded, confirm_elapsed)
+        big.alpha_composite(layer)
 
-    # Border on top: a blue outline for error and inline confirmation, else a faint cloud edge.
-    d = ImageDraw.Draw(big)
-    if six == ERROR or confirm_on:
-        d.rounded_rectangle(box, radius=radius, outline=(*BLUE, 235), width=max(1, int(1.6 * s)))
-    else:
-        d.rounded_rectangle(box, radius=radius, outline=BORDER, width=max(1, s))
-    return big.resize((W, H), Image.LANCZOS)
-
-
-def _draw_collapsed(big: Image.Image, d: ImageDraw.ImageDraw, six: str, text: str, W: int, H: int, s: int,
-                    phase: float, confirm: str | None, max_mode: bool, hover: str | None, pressed: str | None,
-                    level: float | None) -> None:
-    cy = (H // 2) * s
-    color = STATE_COLORS[six]
-    _draw_glyph(d, 25 * s, cy, six, phase, s, color, level)
-
-    if confirm and six != ERROR:
-        font = _font(13 * s, "semibold")
-        yes_font = _font(12 * s, "semibold")
-        yes_w = YES_W * s
-        yes_x = W * s - 14 * s - yes_w
-        max_w = yes_x - 36 * s - 10 * s
-        _draw_text_block(big, d, confirm, font, TEXT_X * s, cy, s, max_w, phase)
-        by0, by1 = cy - 13 * s, cy + 13 * s
-        fill = (*BLUE, 255)
-        if pressed == "yes":
-            fill = (*over(BLUE, CLOUD, 0.14), 255)
-        d.rounded_rectangle((yes_x, by0, yes_x + yes_w, by1), radius=8 * s, fill=fill)
-        tw = d.textlength("Yes", font=yes_font)
-        d.text((yes_x + (yes_w - tw) / 2, cy - 8 * s), "Yes", font=yes_font, fill=(*CLOUD, 255))
-        return
-
-    if six == IDLE:
-        if max_mode:
-            _draw_max_tag(d, 44 * s, cy, s)
-        _draw_chevron(d, (W - 22) * s, cy, s, up=False, hover=hover == "toggle")
-        return
-
-    shown = str(text or "").strip() or STATE_LABELS[six]
-    if six == ERROR:
-        shown = str(text or "").strip() or "Something went wrong"
-    font = _font(13 * s, "semibold")
-    right = W * s - 38 * s
-    tag_w = MAX_TAG_W * s if max_mode else 0
-    if max_mode:
-        _draw_max_tag(d, int(right - tag_w + 2 * s), cy, s)
-    obj = Image.new("RGBA", (W * s, H * s), (0, 0, 0, 0))
-    od = ImageDraw.Draw(obj)
-    _draw_text_block(obj, od, shown, font, TEXT_X * s, cy, s, right - TEXT_X * s - tag_w - 6 * s, phase)
-    big.alpha_composite(obj)
-    _draw_chevron(d, (W - 22) * s, cy, s, up=False, hover=hover == "toggle")
-
-
-def _detail_text(six: str, text: str, engine_state: str | None, max_mode: bool) -> str:
-    if text:
-        return text
-    return {
-        IDLE: "Opendive is ready. Give it a task from the app or with Talk.",
-        LISTENING: "Listening to your voice…",
-        THINKING: "Thinking about the next step…",
-        SPEAKING: "Opendive is speaking…",
-        ACTING: "Working on your screen…",
-        ERROR: "Something went wrong. Open the app for details.",
-    }.get(six, "")
-
-
-def _draw_expanded(big: Image.Image, d: ImageDraw.ImageDraw, six: str, text: str, W: int, H: int, s: int,
-                   phase: float, live: bool, hover: str | None, pressed: str | None, max_mode: bool,
-                   level: float | None) -> None:
-    cy = 21 * s
-    color = STATE_COLORS[six]
-    _draw_glyph(d, 25 * s, cy, six, phase, s, color, level)
-    label = STATE_LABELS.get(six, "Ready")
-    sub = str(text or "").strip()
-    shown = f"{label} · {sub}" if sub and sub.lower() != label.lower() else label
-    if six == ERROR and sub:
-        shown = sub
-    font = _font(13 * s, "semibold")
-    right = W * s - 38 * s
-    tag_w = MAX_TAG_W * s if max_mode else 0
-    if max_mode:
-        _draw_max_tag(d, int(right - tag_w + 2 * s), cy, s)
-    obj = Image.new("RGBA", (W * s, H * s), (0, 0, 0, 0))
-    _draw_text_block(obj, ImageDraw.Draw(obj), shown, font, TEXT_X * s, cy, s, right - TEXT_X * s - tag_w - 6 * s, 0.0)
-    big.alpha_composite(obj)
-    _draw_chevron(d, (W - 22) * s, cy, s, up=True, hover=hover == "toggle")
-    d.line((16 * s, 46 * s, (W - 16) * s, 46 * s), fill=(*CLOUD, 20), width=s)
-    sub_font = _font(12 * s, "regular")
-    detail = _detail_text(six, text, None, max_mode)
-    lines = _wrap(d, detail, sub_font, (W - 36) * s)[:2]
-    for i, line in enumerate(lines):
-        d.text((18 * s, (54 + i * 16) * s), line, font=sub_font, fill=(*INK_DIM, 255))
-    btn_font = _font(12 * s, "semibold")
-    bw, bh, gap, bx, by = 76, 32, 8, 16, 100
-    items = (("live", "Mute" if live else "Live", True), ("talk", "Talk", False),
-             ("stop", "Stop", False), ("open", "Open", False))
-    for name, text_label, primary in items:
-        if primary and live:
-            fill = (*BLUE, 255)
-            outline = (*BLUE, 255)
+    out = _finish(big, W, H)
+    # Entrance / re-entry pop: scale .88 -> 1, blur 6 -> 0, opacity 0 -> 1.
+    p = clamp(pop_t)
+    if not red and p < 1.0:
+        scale = 1.0 + (0.88 - 1.0) * (1.0 - ease_out_back(p))
+        opacity = clamp(p * 1.35)
+        blur = CONTENT_BLUR * (1.0 - p)
+        tw, th = max(1, int(round(W * scale))), max(1, int(round(H * scale)))
+        scaled = out.resize((tw, th), Image.LANCZOS)
+        if opacity < 1.0:
+            a = scaled.getchannel("A").point(lambda v, f=opacity: int(v * f))
+            scaled.putalpha(a)
+        if blur > 0.15:
+            pad = int(math.ceil(blur * 2.2))
+            padded = Image.new("RGBA", (tw + pad * 2, th + pad * 2), (0, 0, 0, 0))
+            padded.alpha_composite(scaled, (pad, pad))
+            blurred = padded.filter(ImageFilter.GaussianBlur(blur))
+            scaled = blurred
+            canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            ox = int(round((W - tw) / 2.0)) - pad
+            oy = int(round((H - th) / 2.0)) - pad
+            canvas.alpha_composite(scaled, (max(0, ox), max(0, oy)))
+            out = canvas
         else:
-            fill = (*CLOUD, 22 if pressed == name else (14 if hover == name else 6))
-            outline = (*BLUE, 200) if primary else (*CLOUD, 80)
-        d.rounded_rectangle((bx * s, by * s, (bx + bw) * s, (by + bh) * s), radius=10 * s, fill=fill,
-                            outline=outline, width=s)
-        tw = d.textlength(text_label, font=btn_font)
-        d.text(((bx + bw / 2) * s - tw / 2, (by + 8) * s), text_label, font=btn_font, fill=(*CLOUD, 255))
-        bx += bw + gap
-    d.text((18 * s, 140 * s), "Opendive stays ready while minimized to the island", font=_font(11 * s, "regular"),
-           fill=(*INK_DIM, 220))
+            canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            ox, oy = (W - tw) // 2, (H - th) // 2
+            canvas.alpha_composite(scaled, (max(0, ox), max(0, oy)))
+            out = canvas
+    return out
 
 
-def enable_backdrop_blur(hwnd: int, tint: tuple[int, int, int, int] = (0, 0, 0, GLASS_ALPHA)) -> bool:
-    """Compatibility hook; native backdrop blur is intentionally disabled.
-
-    Acrylic and DWM blur composited behind the layered window could preserve
-    square sampled regions around a rounded per-pixel-alpha frame.  The island
-    now owns every visible pixel and remains transparent outside the pill.
-    """
+def enable_backdrop_blur(hwnd: int, tint: tuple[int, int, int, int] = (0, 0, 0, 255)) -> bool:
+    """Compatibility hook: the v2.5 Island is flat, never blurred. Always False."""
+    _ = hwnd, tint
     return False
 
 
+# ------------------------------------------------------------------- Win32
 if sys.platform == "win32":
     _user32 = ctypes.WinDLL("user32", use_last_error=True)
     _gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
@@ -660,34 +953,34 @@ class _Gdi:
         dst = wintypes.POINT(int(x), int(y))
         _user32.UpdateLayeredWindow(wintypes.HWND(hwnd), None, ctypes.byref(dst), ctypes.byref(size),
                                     self.hdc, ctypes.byref(src), 0, ctypes.byref(blend), ULW_ALPHA)
+
+
 _CLASS_NAME = "OpendiveIslandWindow"
 _hinstance = None
 if sys.platform == "win32":
     _hinstance = _kernel32.GetModuleHandleW(None)
 
 
-def _active_monitor_rect() -> tuple[int, int, int, int]:
-    """(left, top, width, height) of the screen with the pointer, else primary."""
+def _primary_monitor_rect() -> tuple[int, int, int, int]:
+    """(left, top, width, height) of the primary monitor."""
     if sys.platform == "win32":
         try:
-            pt = wintypes.POINT()
-            if _user32.GetCursorPos(ctypes.byref(pt)):
-                mon = _user32.MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST)
-                if mon:
-                    info = _MONITORINFO()
-                    info.cbSize = ctypes.sizeof(_MONITORINFO)
-                    if _user32.GetMonitorInfoW(mon, ctypes.byref(info)):
-                        rc = info.rcMonitor
-                        return int(rc.left), int(rc.top), int(rc.right - rc.left), int(rc.bottom - rc.top)
+            info = _MONITORINFO()
+            info.cbSize = ctypes.sizeof(_MONITORINFO)
+            pt = wintypes.POINT(0, 0)
+            mon = _user32.MonitorFromPoint(pt, 1)  # MONITOR_DEFAULTTOPRIMARY
+            if mon and _user32.GetMonitorInfoW(mon, ctypes.byref(info)):
+                rc = info.rcMonitor
+                return int(rc.left), int(rc.top), int(rc.right - rc.left), int(rc.bottom - rc.top)
         except Exception:
             pass
-    w = _user32.GetSystemMetrics(0) or 1920 if sys.platform == "win32" else 1920
-    h = _user32.GetSystemMetrics(1) or 1080 if sys.platform == "win32" else 1080
+    w = (_user32.GetSystemMetrics(0) or 1920) if sys.platform == "win32" else 1920
+    h = (_user32.GetSystemMetrics(1) or 1080) if sys.platform == "win32" else 1080
     return 0, 0, w, h
 
 
 class Island:
-    """Top-center content-sized glass pill with six states."""
+    """Flat Black capsule with spring morph, drawn frame by frame."""
 
     MIN_WIDTH = MIN_WIDTH
     MAX_WIDTH = MAX_WIDTH
@@ -695,17 +988,23 @@ class Island:
     HEIGHT = HEIGHT
     TWO_LINE_HEIGHT = TWO_LINE_HEIGHT
     EXPANDED_HEIGHT = EXPANDED_HEIGHT
-    MORPH_S = DUR_MORPH / 1000.0
-    FRAME_S = 0.033
+    CONFIRM_HEIGHT = CONFIRM_HEIGHT
+    WORKING_HEIGHT = WORKING_HEIGHT
+    CANVAS_W = CANVAS_W
+    CANVAS_H = CANVAS_H
+    MORPH_S = MORPH_S
+    FRAME_S = FRAME_S
 
     def __init__(self, on_talk: Callable[[], None] | None = None, on_stop: Callable[[], None] | None = None,
                  on_open: Callable[[], None] | None = None, on_live: Callable[[], None] | None = None,
-                 on_confirm: Callable[[bool], None] | None = None) -> None:
+                 on_confirm: Callable[[bool], None] | None = None,
+                 on_quit: Callable[[], None] | None = None) -> None:
         self.on_talk = on_talk or (lambda: None)
         self.on_stop = on_stop or (lambda: None)
         self.on_open = on_open or (lambda: None)
         self.on_live = on_live or (lambda: None)
         self.on_confirm = on_confirm or (lambda ok: None)
+        self.on_quit = on_quit or (lambda: None)
         self._live = False
         self._cmd: queue.Queue[tuple[str, Any]] = queue.Queue()
         self._thread: threading.Thread | None = None
@@ -720,7 +1019,8 @@ class Island:
         self._pressed: str | None = None
         self._confirm: str | None = None
         self._confirm_deadline: float | None = None
-        self._confirm_forced_state = False
+        self._confirm_total = CONFIRM_TIMEOUT_S
+        self._confirm_started = 0.0
         self._max = False
         self._level: float | None = None
         self._error: str | None = None
@@ -730,18 +1030,22 @@ class Island:
         self._regions: list[tuple[str, int, int, int, int]] = []
         self._wndproc_ref = None
         self._dirty = True
-        self._last_image: Image.Image | None = None
-        self._last_pos: tuple[int, int] | None = None
-        self._last_size: tuple[int, int] | None = None
-        target_w, target_h = self._measure()
-        self._cur_w = float(target_w)
-        self._cur_h = float(target_h)
-        self._from_w = self._cur_w
-        self._from_h = self._cur_h
-        self._morph_t0 = 0.0
-        self._last_frame = 0.0
-        self._phase0 = time.monotonic()
         self._class_ready = False
+        self._reduced = reduced_motion()
+        tw, th = self.target_size()
+        self._spring = MorphSpring(tw, th)
+        self._from_kind = "idle"
+        self._phase0 = time.monotonic()
+        # Content cross-fade state.
+        self._prev: dict[str, Any] | None = None
+        self._content_t0 = -1.0
+        # Entrance pop and done check timing.
+        self._born = time.monotonic()
+        self._pop_t0 = self._born
+        self._done_t0 = 0.0
+        self._last_canvas_key: Any = None
+        self._last_frame_at = 0.0
+        self._static_cache: dict[Any, Image.Image] = {}
 
     # ------------------------------------------------------------ public API
     def start(self) -> "Island":
@@ -757,7 +1061,10 @@ class Island:
 
     def stop(self) -> None:
         if self._thread and self._thread_id:
-            _user32.PostThreadMessageW(self._thread_id, WM_QUIT, 0, 0)
+            try:
+                _user32.PostThreadMessageW(self._thread_id, WM_QUIT, 0, 0)
+            except Exception:
+                pass
             self._thread.join(timeout=2.0)
         self._thread = None
         self._thread_id = None
@@ -774,24 +1081,20 @@ class Island:
         self._cmd.put(("expanded", bool(on)))
 
     def set_live(self, on: bool) -> None:
-        """Show the Live Voice Mode microphone as on (Mute) or off (Live)."""
         self._cmd.put(("live", bool(on)))
 
     def set_max(self, on: bool) -> None:
-        """Show the small blue MAX tag while Max safety mode is active."""
         self._cmd.put(("max", bool(on)))
 
     def set_level(self, level: float | None) -> None:
-        """Real microphone input level (0..1) for the listening bars."""
         self._cmd.put(("level", None if level is None else max(0.0, min(1.0, float(level)))))
 
     def set_confirm(self, question: str | None, timeout: float | None = CONFIRM_TIMEOUT_S) -> None:
-        """Show a small inline confirmation; None clears it. Timeout counts as No."""
         self._cmd.put(("confirm", (question, timeout)))
 
     def set_approval(self, status: str | None, summary: str | None = None, phrase: str | None = None,
                      route: str | None = None) -> None:
-        """Compatibility shim: pending shows an inline confirmation; others clear it."""
+        _ = route
         st = str(status or "").lower()
         if st == "pending":
             self.set_confirm(str(summary or phrase or "Continue?"))
@@ -805,6 +1108,13 @@ class Island:
     @property
     def six_state(self) -> str:
         return self._six
+
+    @property
+    def hwnd(self) -> int | None:
+        return self._hwnd
+
+    def _kind(self) -> str:
+        return layout_kind(self._six, self._text, expanded=self._expanded, confirm=self._confirm)
 
     def _measure(self) -> tuple[int, int]:
         return measure_island(self._six, self._text, expanded=self._expanded, confirm=self._confirm,
@@ -820,6 +1130,7 @@ class Island:
             "expanded": self._expanded,
             "state": self._state,
             "six_state": self._six,
+            "kind": self._kind(),
             "animated": self._six in ANIMATED_STATES,
             "text": self._text,
             "live": self._live,
@@ -837,6 +1148,9 @@ class Island:
 
         def proc(hwnd, msg, wp, lp):
             try:
+                if msg == WM_APP_SHOW_MAIN:
+                    self._safe(self.on_open)
+                    return 0
                 if msg == WM_LBUTTONDOWN:
                     x = ctypes.c_short(lp & 0xFFFF).value
                     y = ctypes.c_short((lp >> 16) & 0xFFFF).value
@@ -851,6 +1165,12 @@ class Island:
                     self._dirty = True
                     if hit and hit == pressed:
                         self._click(hit)
+                    return 0
+                if msg == WM_RBUTTONUP:
+                    x = ctypes.c_short(lp & 0xFFFF).value
+                    y = ctypes.c_short((lp >> 16) & 0xFFFF).value
+                    if self._hit(x, y) is not None:
+                        self._safe(self.on_quit)
                     return 0
                 if msg == WM_MOUSEMOVE:
                     x = ctypes.c_short(lp & 0xFFFF).value
@@ -899,8 +1219,10 @@ class Island:
         try:
             self._register_class()
             ex = WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE
-            tw, th = self.target_size()
-            hwnd = _user32.CreateWindowExW(ex, _CLASS_NAME, "Opendive Island", WS_POPUP, 0, 0, tw, th,
+            left, top, screen_w, _screen_h = _primary_monitor_rect()
+            x = left + max(0, (screen_w - CANVAS_W) // 2)
+            y = top + ISLAND_TOP_OFFSET - BLEED_TOP
+            hwnd = _user32.CreateWindowExW(ex, _CLASS_NAME, "Opendive Island", WS_POPUP, x, y, CANVAS_W, CANVAS_H,
                                            None, None, _hinstance, None)
             if not hwnd:
                 raise OSError(ctypes.get_last_error(), "CreateWindowExW failed for the island")
@@ -911,9 +1233,6 @@ class Island:
                 exclude_from_capture(self._hwnd)
             except Exception:
                 pass
-            # Native acrylic/DWM blur is disabled: it can composite rectangular
-            # regions around a per-pixel-alpha layered window.  The RGBA frame
-            # itself supplies the rounded translucent glass surface.
             self._blur = False
             self._ready.set()
             self._loop()
@@ -924,13 +1243,24 @@ class Island:
             if self._gdi is not None:
                 self._gdi.close()
             if self._hwnd:
-                _user32.ShowWindow(wintypes.HWND(self._hwnd), SW_HIDE)
+                try:
+                    _user32.ShowWindow(wintypes.HWND(self._hwnd), SW_HIDE)
+                    _user32.DestroyWindow(wintypes.HWND(self._hwnd))
+                except Exception:
+                    pass
 
-    def _snapshot(self) -> tuple[int, int]:
-        return self._measure()
+    # -------------------------------------------------------------- commands
+    def _snapshot_prev(self) -> None:
+        self._prev = {
+            "kind": self._kind(), "state": self._six, "text": self._text,
+            "live": self._live, "confirm": self._confirm, "max": self._max,
+            "level": self._level,
+            "confirm_elapsed": max(0.0, time.monotonic() - self._confirm_started) if self._confirm else 0.0,
+        }
 
     def _apply(self, kind: str, payload: Any) -> None:
-        before = self._measure()
+        changed = False
+        now = time.monotonic()
         if kind == "state":
             state, text = payload
             if state not in STATE_MAP and state not in ISLAND_STATES:
@@ -938,21 +1268,28 @@ class Island:
             mapped = map_engine_state(state)
             new_text = str(text or "")
             if mapped != self._six or new_text != self._text or state != self._state:
-                self._confirm_forced_state = False
+                self._snapshot_prev()
                 self._state = state
                 self._six = mapped
                 self._text = new_text
-                self._dirty = True
+                self._content_t0 = now
+                if mapped == DONE:
+                    self._done_t0 = now
+                changed = True
         elif kind == "visible":
             if bool(payload) != self._visible:
                 self._visible = bool(payload)
                 if not self._visible and self._hwnd:
                     _user32.ShowWindow(wintypes.HWND(self._hwnd), SW_HIDE)
+                elif self._visible:
+                    self._pop_t0 = now
                 self._dirty = True
         elif kind == "expanded":
             if bool(payload) != self._expanded:
+                self._snapshot_prev()
                 self._expanded = bool(payload)
-                self._dirty = True
+                self._content_t0 = now
+                changed = True
         elif kind == "live":
             if bool(payload) != self._live:
                 self._live = bool(payload)
@@ -971,29 +1308,23 @@ class Island:
             question, timeout = payload
             q = str(question).strip() if question else None
             if q != self._confirm:
+                self._snapshot_prev()
                 self._confirm = q or None
                 if self._confirm:
-                    self._confirm_deadline = time.monotonic() + (float(timeout) if timeout is not None else CONFIRM_TIMEOUT_S)
-                    # An inline confirmation is an active prompt, not idle.
-                    if self._six == IDLE:
-                        self._state = ACTING
-                        self._six = ACTING
-                        self._confirm_forced_state = True
+                    self._confirm_total = float(timeout) if timeout is not None else CONFIRM_TIMEOUT_S
+                    self._confirm_started = now
+                    self._confirm_deadline = now + self._confirm_total
                 else:
                     self._confirm_deadline = None
-                    if self._confirm_forced_state:
-                        self._confirm_forced_state = False
-                        if self._state == ACTING and self._six == ACTING:
-                            self._state = "idle"
-                            self._six = IDLE
-                self._dirty = True
-        if self._measure() != before:
-            self._start_morph()
-
-    def _start_morph(self) -> None:
-        self._from_w, self._from_h = self._cur_w, self._cur_h
-        self._morph_t0 = time.monotonic()
-        self._dirty = True
+                self._content_t0 = now
+                changed = True
+        if changed:
+            self._dirty = True
+            tw, th = self._measure()
+            if self._reduced:
+                self._spring.snap(tw, th)
+            else:
+                self._spring.set_target(tw, th)
 
     def _drain(self) -> None:
         while True:
@@ -1005,48 +1336,43 @@ class Island:
 
     def _expire_confirm(self, now: float) -> None:
         if self._confirm and self._confirm_deadline is not None and now >= self._confirm_deadline:
+            self._snapshot_prev()
             self._confirm = None
             self._confirm_deadline = None
-            if self._confirm_forced_state:
-                self._confirm_forced_state = False
-                if self._six == ACTING and self._state == ACTING:
-                    self._six = IDLE
-                    self._state = "idle"
+            self._content_t0 = now
             self._dirty = True
-            self._start_morph()
+            tw, th = self._measure()
+            if self._reduced:
+                self._spring.snap(tw, th)
+            else:
+                self._spring.set_target(tw, th)
             self._safe(lambda: self.on_confirm(False))
 
-    def _morphing(self, now: float | None = None) -> bool:
-        now = time.monotonic() if now is None else now
-        return self._morph_progress(now) < 1.0
+    def _morphing(self) -> bool:
+        return bool(self._spring.active)
 
-    def _morph_progress(self, now: float) -> float:
-        if self._morph_t0 <= 0:
-            return 1.0
-        t = (now - self._morph_t0) / self.MORPH_S
-        if t >= 1.0:
-            return 1.0
-        # Ease-out cubic bezier (0.32, 0.72, 0, 1) approximation.
-        return 1.0 - (1.0 - max(0.0, t)) ** 3
+    def _fading(self, now: float) -> bool:
+        return self._content_t0 >= 0 and (now - self._content_t0) < CONTENT_FADE_S
+
+    def _pop_active(self, now: float) -> bool:
+        return (not self._reduced) and (now - self._pop_t0) < POP_S
+
+    def _done_anim_active(self, now: float) -> bool:
+        return (not self._reduced) and self._six == DONE and (now - self._done_t0) < CHECK_S + 0.05
 
     def _needs_animation(self) -> bool:
-        return self._six in ANIMATED_STATES
-
-    def _marquee(self) -> bool:
-        img = self._last_image
-        return False if img is None else self._last_pos is not None and False
+        return self._six in ANIMATED_STATES or bool(self._confirm)
 
     def _loop(self) -> None:
         ensure_dpi_aware()
-        last = 0.0
         while True:
             now = time.monotonic()
             self._expire_confirm(now)
-            # Idle and still: sleep on the command queue instead of polling
-            # frames; the render loop only wakes for a command or a click.
-            if not self._needs_animation() and not self._morphing(now) and not self._dirty and not self._confirm:
+            animating = (self._needs_animation() and not self._reduced) or self._morphing() or self._fading(now) \
+                or self._pop_active(now) or self._done_anim_active(now)
+            if not animating and not self._dirty:
                 try:
-                    kind, payload = self._cmd.get(timeout=0.06)
+                    kind, payload = self._cmd.get(timeout=0.08)
                     self._apply(kind, payload)
                     self._drain()
                 except queue.Empty:
@@ -1061,13 +1387,14 @@ class Island:
                 _user32.DispatchMessageW(ctypes.byref(msg))
             now = time.monotonic()
             self._expire_confirm(now)
-            animating = self._needs_animation() or self._morphing(now)
+            animating = (self._needs_animation() and not self._reduced) or self._morphing() or self._fading(now) \
+                or self._pop_active(now) or self._done_anim_active(now)
             if self._dirty or animating:
-                if self._dirty or now - last >= self.FRAME_S:
+                if self._dirty or now - self._last_frame_at >= FRAME_S:
                     self._render(now)
-                    last = now
+                    self._last_frame_at = now
             if animating:
-                time.sleep(0.008)
+                time.sleep(0.004)
 
     def _click(self, hit: str) -> None:
         if hit == "talk":
@@ -1083,8 +1410,15 @@ class Island:
             self._cmd.put(("confirm", (None, None)))
             if q:
                 self._safe(lambda: self.on_confirm(True))
+        elif hit == "no":
+            q = self._confirm
+            self._cmd.put(("confirm", (None, None)))
+            if q:
+                self._safe(lambda: self.on_confirm(False))
         elif hit == "toggle":
             self._cmd.put(("expanded", not self._expanded))
+        elif hit == "quit":
+            self._safe(self.on_quit)
 
     @staticmethod
     def _safe(fn: Callable[[], None]) -> None:
@@ -1100,49 +1434,59 @@ class Island:
         return None
 
     # ------------------------------------------------------------- rendering
-    def _build_regions(self, W: int, H: int) -> list[tuple[str, int, int, int, int]]:
-        if self._expanded:
-            regions = [("toggle", W - 38, 4, 36, 38)]
-            bx, by, bw, bh, gap = 16, 100, 76, 32, 8
-            for name in ("live", "talk", "stop", "open"):
-                regions.append((name, bx, by, bw, bh))
-                bx += bw + gap
-            return regions
-        if self._confirm:
-            return [("yes", W - 14 - YES_W, H // 2 - 13, YES_W, 26)]
-        return [("toggle", W - 38, 2, 36, max(20, H - 4))]
-
     def _render(self, now: float) -> None:
         if not self._hwnd or self._gdi is None:
             return
         self._dirty = False
-        tw, th = self.target_size()
-        t = self._morph_progress(now)
-        if t >= 1.0:
-            self._cur_w, self._cur_h = float(tw), float(th)
-            self._morph_t0 = 0.0
-        else:
-            self._cur_w = self._from_w + (tw - self._from_w) * t
-            self._cur_h = self._from_h + (th - self._from_h) * t
-        W = max(8, int(round(self._cur_w)))
-        H = max(8, int(round(self._cur_h)))
+        if self._spring.active:
+            dt = max(1.0 / 240.0, min(0.05, now - self._last_frame_at if self._last_frame_at else FRAME_S))
+            self._spring.update(dt)
+        W = max(8, int(round(self._spring.w)))
+        H = max(8, int(round(self._spring.h)))
+        radius = radius_for_height(self._spring.h)
+        kind = self._kind()
         phase = now - self._phase0
-        out = build_island_image(
-            self._six, self._text, phase, width=W, height=H, expanded=self._expanded, live=self._live,
-            confirm=self._confirm, max_mode=self._max, engine_state=self._state, hover=self._hover,
-            pressed=self._pressed, level=self._level,
-        )
-        self._regions = self._build_regions(W, H)
-        left, top, screen_w, _screen_h = _active_monitor_rect()
-        x = left + max(0, (screen_w - W) // 2)
-        y = top + 10
+        t = 1.0 if self._content_t0 < 0 else clamp((now - self._content_t0) / CONTENT_FADE_S)
+        pop = 1.0 if self._reduced else clamp((now - self._pop_t0) / POP_S)
+        done_t = clamp((now - self._done_t0) / CHECK_S) if self._six == DONE else 1.0
+        confirm_elapsed = max(0.0, now - self._confirm_started) if self._confirm else 0.0
+        animating = ((self._needs_animation() and not self._reduced) or self._morphing()
+                     or self._fading(now) or self._pop_active(now) or self._done_anim_active(now))
+        key = (W, H, round(radius, 2), kind, self._six, self._text, self._live, self._confirm, self._max,
+               self._level, self._hover, self._pressed)
+        capsule: Image.Image
+        if not animating and not self._hover and not self._pressed and t >= 1.0 and key in self._static_cache:
+            capsule = self._static_cache[key]
+        else:
+            capsule = build_island_image(
+                self._six, self._text, phase, width=W, height=H,
+                expanded=self._expanded or kind == "controls", live=self._live,
+                confirm=self._confirm, max_mode=self._max, hover=self._hover, pressed=self._pressed,
+                level=self._level, radius=radius, content_t=t,
+                prev=self._prev if t < 1.0 else None, pop_t=pop,
+                confirm_timeout=self._confirm_total, confirm_elapsed=confirm_elapsed,
+                done_t=done_t, reduced=self._reduced,
+            )
+            if not animating and not self._hover and not self._pressed and t >= 1.0:
+                if len(self._static_cache) > 32:
+                    self._static_cache.clear()
+                self._static_cache[key] = capsule
+        # Canvas: capsule centred horizontally, top fixed at BLEED_TOP (12 px from screen top).
+        ox = (CANVAS_W - W) // 2
+        oy = BLEED_TOP
+        canvas = Image.new("RGBA", (CANVAS_W, CANVAS_H), (0, 0, 0, 0))
+        canvas.alpha_composite(capsule, (ox, oy))
+        self._regions = [(name, rx + ox, ry + oy, rw, rh) for name, rx, ry, rw, rh in regions_for(kind, W, H)]
         if not self._visible:
             _user32.ShowWindow(wintypes.HWND(self._hwnd), SW_HIDE)
             return
-        if self._last_size != (W, H) or self._last_pos != (x, y):
+        if not getattr(self, "_shown", False):
+            self._shown = True
             _user32.ShowWindow(wintypes.HWND(self._hwnd), SW_SHOWNOACTIVATE)
-            _user32.SetWindowPos(wintypes.HWND(self._hwnd), wintypes.HWND(-1), x, y, W, H, 0x0010)
-        self._gdi.upload(self._hwnd, out, x, y)
-        self._last_image = out
-        self._last_pos = (x, y)
-        self._last_size = (W, H)
+        left, top, screen_w, _h = _primary_monitor_rect()
+        win_x = left + max(0, (screen_w - CANVAS_W) // 2)
+        win_y = top + ISLAND_TOP_OFFSET - BLEED_TOP
+        if getattr(self, "_win_pos", None) != (win_x, win_y):
+            self._win_pos = (win_x, win_y)
+            _user32.SetWindowPos(wintypes.HWND(self._hwnd), wintypes.HWND(-1), win_x, win_y, CANVAS_W, CANVAS_H, 0x0010)
+        self._gdi.upload(self._hwnd, canvas, win_x, win_y)

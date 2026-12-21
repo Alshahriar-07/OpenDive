@@ -168,7 +168,6 @@ def find_target_window(app_name: str) -> WindowInfo | None:
     candidates = [w for w in list_windows() if w.name.lower() == wanted or w.app.lower() == app_name.strip().lower()]
     if not candidates:
         return None
-    fg = wintypes.DWORD(0)
     fg_hwnd = int(_user32.GetForegroundWindow() or 0)
     for w in candidates:
         if w.hwnd == fg_hwnd:

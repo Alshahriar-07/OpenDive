@@ -9,17 +9,19 @@
   <SolidColorBrush x:Key="Graphite" Color="{StaticResource GraphiteColor}" />
   <SolidColorBrush x:Key="Cloud" Color="{StaticResource CloudColor}" />
   <SolidColorBrush x:Key="Blue" Color="{StaticResource BlueColor}" />
-  <SolidColorBrush x:Key="CloudSecondary" Color="{StaticResource CloudColor}" Opacity="0.72" />
-  <SolidColorBrush x:Key="CloudTertiary" Color="{StaticResource CloudColor}" Opacity="0.56" />
-  <SolidColorBrush x:Key="Border" Color="{StaticResource CloudColor}" Opacity="0.08" />
-  <SolidColorBrush x:Key="BorderStrong" Color="{StaticResource CloudColor}" Opacity="0.16" />
-  <SolidColorBrush x:Key="Hover" Color="{StaticResource CloudColor}" Opacity="0.04" />
-  <SolidColorBrush x:Key="Pressed" Color="{StaticResource CloudColor}" Opacity="0.08" />
+  <SolidColorBrush x:Key="CloudSecondary" Color="{StaticResource CloudColor}" Opacity="0.62" />
+  <SolidColorBrush x:Key="CloudTertiary" Color="{StaticResource CloudColor}" Opacity="0.45" />
+  <SolidColorBrush x:Key="Border" Color="{StaticResource CloudColor}" Opacity="0.07" />
+  <SolidColorBrush x:Key="BorderStrong" Color="{StaticResource CloudColor}" Opacity="0.14" />
+  <SolidColorBrush x:Key="Ring" Color="{StaticResource CloudColor}" Opacity="0.1" />
+  <SolidColorBrush x:Key="Hover" Color="{StaticResource CloudColor}" Opacity="0.05" />
+  <SolidColorBrush x:Key="Pressed" Color="{StaticResource CloudColor}" Opacity="0.07" />
   <SolidColorBrush x:Key="BlueSoft" Color="{StaticResource BlueColor}" Opacity="0.14" />
   <SolidColorBrush x:Key="BlackSoft" Color="{StaticResource BlackColor}" Opacity="0.45" />
-  <CornerRadius x:Key="RadiusControl">10</CornerRadius>
-  <CornerRadius x:Key="RadiusCard">14</CornerRadius>
-  <CornerRadius x:Key="RadiusPanel">20</CornerRadius>
+  <CornerRadius x:Key="RadiusControl">7</CornerRadius>
+  <CornerRadius x:Key="RadiusCard">10</CornerRadius>
+  <CornerRadius x:Key="RadiusPanel">10</CornerRadius>
   <CornerRadius x:Key="RadiusPill">999</CornerRadius>
-  <FontFamily x:Key="FontSans">Geist, Segoe UI</FontFamily>
+  <FontFamily x:Key="FontSans">Inter, Segoe UI</FontFamily>
+  <sys:Double xmlns:sys="clr-namespace:System;assembly=mscorlib" x:Key="ControlHeight">30</sys:Double>
 </ResourceDictionary>

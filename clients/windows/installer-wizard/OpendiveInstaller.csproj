@@ -8,11 +8,11 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>OpendiveInstaller</AssemblyName>
     <RootNamespace>OpendiveInstaller</RootNamespace>
-    <ApplicationIcon>..\..\..\assets-logo\icon.ico</ApplicationIcon>
+    <ApplicationIcon>..\..\..\assets\opendive.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>2.2.0</Version>
-    <AssemblyVersion>2.2.0.0</AssemblyVersion>
-    <FileVersion>2.2.0.0</FileVersion>
+    <Version>2.5.0</Version>
+    <AssemblyVersion>2.5.0.0</AssemblyVersion>
+    <FileVersion>2.5.0.0</FileVersion>
     <Company>Eagox Studio</Company>
     <Product>Opendive</Product>
     <Description>Opendive setup wizard</Description>
@@ -29,7 +29,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="..\..\..\assets\opendive-logo-dark.png" Link="assets\opendive-logo-dark.png" />
-    <Resource Include="..\..\..\assets-logo\icon.png" Link="assets\icon.png" />
+    <Resource Include="..\..\..\assets\opendive-icon.png" Link="assets\opendive-icon.png" />
     <EmbeddedResource Include="$(PayloadFile)" LogicalName="Opendive.zip" Condition="Exists('$(PayloadFile)')" />
   </ItemGroup>
 </Project>
