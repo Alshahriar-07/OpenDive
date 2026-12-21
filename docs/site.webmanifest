@@ -1,6 +1,6 @@
 {
-  "name": "Opendive",
-  "short_name": "Opendive",
+  "name": "OpenDive",
+  "short_name": "OpenDive",
   "description": "Free, open-source AI desktop assistant for Windows 10 and 11.",
   "start_url": "/",
   "scope": "/",

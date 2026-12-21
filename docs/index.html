@@ -3,30 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Opendive — Talk to your PC | Windows AI assistant</title>
-  <meta name="description" content="Free, open-source AI desktop assistant for Windows 10 and 11. Install Opendive v2.5.0 with PowerShell or download the installer. No telemetry.">
+  <title>OpenDive — AI Desktop Assistant for Windows</title>
+  <meta name="description" content="OpenDive is an AI-powered desktop assistant for Windows. Control your PC, interact with applications, and automate everyday desktop tasks through natural voice interactions.">
   <link rel="canonical" href="https://opendive-ai.vercel.app/">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <meta name="author" content="Eagox Studio">
+  <meta name="author" content="Al Shahriar Sowan">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#06080C">
 
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_US">
-  <meta property="og:site_name" content="Opendive">
-  <meta property="og:title" content="Opendive — Talk to your PC. It gets to work.">
-  <meta property="og:description" content="A free, open-source AI desktop assistant for Windows. v2.5.0. Install with PowerShell or download the installer.">
+  <meta property="og:site_name" content="OpenDive">
+  <meta property="og:title" content="OpenDive — AI Desktop Assistant for Windows">
+  <meta property="og:description" content="OpenDive is an AI-powered desktop assistant for Windows. Control your PC, interact with applications, and automate everyday desktop tasks through natural voice interactions.">
   <meta property="og:url" content="https://opendive-ai.vercel.app/">
   <meta property="og:image" content="https://opendive-ai.vercel.app/assets/images/og.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Opendive v2.5.0 — Talk to your PC. It gets to work.">
+  <meta property="og:image:alt" content="OpenDive — AI desktop assistant for Windows">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Opendive — Talk to your PC. It gets to work.">
-  <meta name="twitter:description" content="A free, open-source AI desktop assistant for Windows. v2.5.0. Install with PowerShell or download the installer.">
+  <meta name="twitter:title" content="OpenDive — AI Desktop Assistant for Windows">
+  <meta name="twitter:description" content="OpenDive is an AI-powered desktop assistant for Windows. Control your PC, interact with applications, and automate everyday desktop tasks through natural voice interactions.">
   <meta name="twitter:image" content="https://opendive-ai.vercel.app/assets/images/og.png">
-  <meta name="twitter:image:alt" content="Opendive v2.5.0 — Talk to your PC. It gets to work.">
+  <meta name="twitter:image:alt" content="OpenDive — AI desktop assistant for Windows">
 
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/assets/images/favicon.svg" type="image/svg+xml">
@@ -34,6 +34,7 @@
   <link rel="manifest" href="/site.webmanifest">
   <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
   <link rel="preload" href="/assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="/assets/js/boot.js"></script>
   <link rel="stylesheet" href="/assets/css/site-v250.css">
   <noscript><link rel="stylesheet" href="/assets/css/no-js.css"></noscript>
   <script src="/assets/js/site-v250.js" defer></script>
@@ -46,8 +47,9 @@
         "@type": "WebSite",
         "@id": "https://opendive-ai.vercel.app/#website",
         "url": "https://opendive-ai.vercel.app/",
-        "name": "Opendive",
-        "description": "Free, open-source AI desktop assistant for Windows 10 and 11.",
+        "name": "OpenDive",
+        "alternateName": "Opendive",
+        "description": "AI-powered desktop assistant for Windows. Control your PC, interact with applications, and automate everyday desktop tasks through natural voice interactions.",
         "inLanguage": "en",
         "publisher": { "@id": "https://opendive-ai.vercel.app/#organization" }
       },
@@ -55,6 +57,7 @@
         "@type": "Organization",
         "@id": "https://opendive-ai.vercel.app/#organization",
         "name": "Eagox Studio",
+        "founder": { "@id": "https://opendive-ai.vercel.app/#creator" },
         "url": "https://opendive-ai.vercel.app/",
         "logo": {
           "@type": "ImageObject",
@@ -67,12 +70,27 @@
         ]
       },
       {
+        "@type": "Person",
+        "@id": "https://opendive-ai.vercel.app/#creator",
+        "name": "Al Shahriar Sowan",
+        "url": "https://alshahriarsowan.runs-on.dev/",
+        "sameAs": [
+          "https://github.com/Alshahriar-07"
+        ],
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "url": "https://alshahriarsowan.runs-on.dev/contact",
+          "contactType": "customer support"
+        }
+      },
+      {
         "@type": "SoftwareApplication",
         "@id": "https://opendive-ai.vercel.app/#app",
-        "name": "Opendive",
+        "name": "OpenDive",
+        "alternateName": "Opendive",
         "softwareVersion": "2.5.0",
         "datePublished": "2026-12-21",
-        "description": "Open-source Windows desktop AI assistant with screen awareness, voice hotkey, scheduled workflows and clear Normal and Max safety modes.",
+        "description": "OpenDive is an AI-powered desktop assistant for Windows. Control your PC, interact with applications, and automate everyday desktop tasks through natural voice interactions. Open source under GNU GPL v3.0.",
         "url": "https://opendive-ai.vercel.app/",
         "downloadUrl": "https://github.com/Alshahriar-07/OpenDive/releases/latest/download/Opendive-2.5.0-Setup.exe",
         "installUrl": "https://opendive-ai.vercel.app/install.ps1",
@@ -90,17 +108,21 @@
           "price": "0",
           "priceCurrency": "USD"
         },
+        "creator": { "@id": "https://opendive-ai.vercel.app/#creator" },
+        "author": { "@id": "https://opendive-ai.vercel.app/#creator" },
         "publisher": { "@id": "https://opendive-ai.vercel.app/#organization" },
         "featureList": [
           "Windows 10/11 x64",
+          "Voice-controlled desktop assistant with double-tap Space hotkey and local wake word",
           "Live voice and screen view",
+          "Screen-aware desktop automation",
           "Scheduled workflows",
           "Normal and Max safety modes with 8-second confirmations",
-          "Double-tap Space voice hotkey",
           "Dynamic Island capsule",
           "Default Google Gemini connection with rate limits",
-          "Local and hosted model providers",
+          "Local and hosted model providers including Ollama",
           "Esc twice stop key",
+          "Open source under GNU GPL v3.0",
           "No telemetry"
         ]
       },
@@ -110,18 +132,18 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Is Opendive free?",
+            "name": "Is OpenDive free?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Opendive is free and open source under GNU GPL v3.0. No account or subscription is required."
+              "text": "Yes. OpenDive is free and open source under GNU GPL v3.0. No account or subscription is required."
             }
           },
           {
             "@type": "Question",
-            "name": "How do I install Opendive with PowerShell?",
+            "name": "How do I install OpenDive with PowerShell?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Open PowerShell and run irm https://opendive-ai.vercel.app/install.ps1 | iex. The script downloads the installer, checks its SHA-256 sum, then opens the setup wizard."
+              "text": "Open PowerShell and run irm https://opendive-ai.vercel.app/install.ps1 | iex. The script verifies the release checksum against SHA256SUMS.txt before installing. Set OPENDIVE_PORTABLE=1 for portable or OPENDIVE_NOLAUNCH=1 to download only."
             }
           },
           {
@@ -142,26 +164,26 @@
           },
           {
             "@type": "Question",
-            "name": "Does Opendive listen for a wake word?",
+            "name": "Does OpenDive listen for a wake word?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "A local wake-word listener for Opendive, Open Drive and Open Dive is on by default and can be turned off in Settings. Wake-word audio is processed on your PC and never sent to a server. While Live Voice Mode is on, your voice goes to the provider you selected."
+              "text": "A local wake-word listener for OpenDive, Open Drive and Open Dive is on by default and can be turned off in Settings. Wake-word audio is processed on your PC and never sent to a server. While Live Voice Mode is on, your voice goes to the provider you selected."
             }
           },
           {
             "@type": "Question",
-            "name": "What does closing Opendive do?",
+            "name": "What does closing OpenDive do?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Closing Opendive (Exit) stops every process it owns, including workflows, hotkeys, the Island, the overlay and the desktop engine."
+              "text": "Closing OpenDive (Exit) stops every process it owns, including workflows, hotkeys, the Island, the overlay and the desktop engine."
             }
           },
           {
             "@type": "Question",
-            "name": "Does Opendive collect telemetry?",
+            "name": "Does OpenDive collect telemetry?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Opendive has no remote telemetry or analytics. With the default connection, screen and voice requests go to Google Gemini, with rate limits. Adding your own provider changes that connection."
+              "text": "No. OpenDive has no remote telemetry or analytics. With the default connection, screen and voice requests go to Google Gemini, with rate limits. Adding your own provider changes that connection."
             }
           },
           {
@@ -171,6 +193,14 @@
               "@type": "Answer",
               "text": "Not yet. Windows may show SmartScreen. Choose More info, then Run anyway only after verifying the downloaded file against SHA256SUMS.txt."
             }
+          },
+          {
+            "@type": "Question",
+            "name": "Is OpenDive a good fit if I am comparing Windows AI assistants?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "OpenDive is a free, open-source AI desktop assistant built for Windows 10 and 11. If you are comparing Windows AI assistants or looking for a Windows alternative to tools such as Skydive, OpenDive provides voice control, screen-aware automation, scheduled workflows, Normal and Max safety modes, and a choice of local or hosted model providers under GPL-3.0, with no account required."
+            }
           }
         ]
       }
@@ -179,22 +209,25 @@
   </script>
 </head>
 <body>
+  <div id="progress" aria-hidden="true"></div>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <header class="site-header" data-header>
+  <header class="site-header nav intro" data-header>
     <div class="container nav-shell">
-      <a class="brand" href="/" aria-label="Opendive home">
+      <a class="brand" href="/" aria-label="OpenDive home">
         <img src="/assets/images/opendive-mark.png" width="24" height="24" alt="">
-        <span>Opendive</span>
+        <span>OpenDive</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#app">The app</a>
+        <a href="#capabilities">Capabilities</a>
         <a href="#safety">Safety</a>
         <a href="#island">Island</a>
         <a href="#faq">FAQ</a>
         <a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener"><img src="/assets/brand/github.svg" width="16" height="16" alt="">GitHub</a>
       </nav>
       <div class="nav-actions">
+        <a class="btn btn-small btn-secondary nav-contact" href="https://alshahriarsowan.runs-on.dev/contact" rel="noopener">Contact</a>
         <a class="btn btn-small nav-download" href="#download">Download</a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-sheet" aria-label="Open menu">
           <svg class="icon icon-menu" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-menu"></use></svg>
@@ -205,10 +238,12 @@
     <div class="nav-sheet" id="nav-sheet" hidden>
       <nav aria-label="Mobile">
         <a href="#app">The app</a>
+        <a href="#capabilities">Capabilities</a>
         <a href="#safety">Safety</a>
         <a href="#island">Island</a>
         <a href="#faq">FAQ</a>
         <a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-external-link"></use></svg></a>
+        <a href="https://alshahriarsowan.runs-on.dev/contact" rel="noopener">Contact <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-external-link"></use></svg></a>
         <a class="sheet-cta" href="#download">Download for Windows</a>
       </nav>
       <p class="sheet-meta">Version 2.5.0 · Windows 10/11 x64</p>
@@ -219,114 +254,345 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="container">
         <div class="hero-inner">
-          <h1 id="hero-title" data-reveal>Talk to your PC. It gets to work.</h1>
-          <p class="hero-lede" data-reveal data-delay="1">Opendive is an open-source AI desktop assistant for Windows. Use your voice or a single request to plan and complete tasks on your PC.</p>
-          <div class="cta-row" data-reveal data-delay="2">
+          <h1 id="hero-title" class="intro-h"><span class="line"><span>Talk to your PC.</span></span><span class="line"><span>It gets to work.</span></span></h1>
+          <p class="hero-lede intro" data-i="1">OpenDive is an open-source, voice-controlled AI desktop assistant for Windows. Speak or type a request, and it plans and completes everyday tasks on your PC.</p>
+          <div class="cta-row intro" data-i="2">
             <a class="btn" href="https://github.com/Alshahriar-07/OpenDive/releases/latest/download/Opendive-2.5.0-Setup.exe">
               <img src="/assets/brand/windows.svg" width="18" height="18" alt="">
               Download for Windows
             </a>
-            <a class="btn btn-secondary" href="https://github.com/Alshahriar-07/OpenDive/releases/latest/download/Opendive-2.5.0-x64.exe">
+            <a class="btn btn-secondary btn-github" href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">
+              <img src="/assets/brand/github.svg" width="18" height="18" alt="">
+              Start on GitHub
+            </a>
+            <a class="btn btn-quiet" href="https://github.com/Alshahriar-07/OpenDive/releases/latest/download/Opendive-2.5.0-x64.exe">
               <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-download"></use></svg>
               Portable x64
             </a>
           </div>
-          <p class="release-line" data-reveal data-delay="3">v2.5.0 · Windows 10 and 11 · Free, GPL-3.0 · No telemetry</p>
-        </div>
 
-        <figure class="stage" data-stage role="img" aria-label="Opendive on Windows: the Live view shows a task and activity log while the Dynamic Island capsule morphs between Idle, Listening, Working and Done.">
-          <div class="island-stage" aria-hidden="true">
-            <div class="island-morph">
-              <div class="island-compact">
-                <div class="island-face face-idle">
-                  <img src="/assets/images/opendive-mark.png" width="16" height="16" alt="">
-                  <span class="flat-bars"><i></i><i></i><i></i></span>
-                </div>
-                <div class="island-face face-listening">
-                  <img src="/assets/images/opendive-mark.png" width="16" height="16" alt="">
-                  <span class="live-bars"><i></i><i></i><i></i><i></i><i></i></span>
-                </div>
-                <div class="island-face face-done">
-                  <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-check"></use></svg>
-                  <span>Done</span>
-                </div>
+          <div class="term intro" data-i="4" role="group" aria-label="One-line install command">
+            <div class="term-bar">
+              <span>PowerShell</span>
+              <button class="copy" type="button" data-copy="irm https://opendive-ai.vercel.app/install.ps1 | iex" aria-label="Copy install command">
+                <svg class="i" aria-hidden="true"><use href="/assets/icons/sprite.svg#copy"></use></svg><span aria-live="polite">Copy</span>
+              </button>
+            </div>
+            <pre class="term-body"><code><span class="pr" aria-hidden="true">PS&gt;</span> <span id="tcmd" aria-hidden="true" data-text="irm https://opendive-ai.vercel.app/install.ps1 | iex">irm https://opendive-ai.vercel.app/install.ps1 | iex</span><span class="caret" aria-hidden="true"></span><span class="sr-only">irm https://opendive-ai.vercel.app/install.ps1 | iex</span></code></pre>
+          </div>
+
+          <p class="release-line intro" data-i="5">v2.5.0 &middot; Windows 10 and 11 &middot; Free, GPL-3.0 &middot; No telemetry</p>
+
+          <div class="demo intro" data-i="6" id="demo" data-run="off" role="group" aria-label="Illustrative animated walkthrough: OpenDive opens a browser, finds a real YouTube video, plays it, copies the link, saves it in Documents, writes an email and sends it.">
+            <div class="desk" id="desk" role="img" aria-label="Illustrative Windows desktop walkthrough. OpenDive listens to a request, opens a browser, searches YouTube for Windows 11 tips, plays a real video, copies the link, saves it in a Documents folder, writes an email and sends it. This is a simulated preview in your browser.">
+              <img class="wall" src="/assets/wallpaper.png" width="1920" height="1200" alt="" loading="lazy" decoding="async">
+
+              <div class="dicons" aria-hidden="true">
+                <span class="dicon"><svg class="di" viewBox="0 0 28 28"><use href="/assets/icons/sprite.svg#win-recycle"></use></svg><em>Recycle Bin</em></span>
+                <span class="dicon"><svg class="di" viewBox="0 0 28 28"><use href="/assets/icons/sprite.svg#win-documents"></use></svg><em>Documents</em></span>
               </div>
-              <div class="island-expanded">
-                <div class="working-top">
-                  <div class="working-logo"><img src="/assets/images/opendive-mark.png" width="16" height="16" alt=""></div>
-                  <span class="working-copy"><b>Working</b><small>Opening Chrome · step 3 of 7</small></span>
-                  <svg class="working-ring" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle class="ring-track" cx="12" cy="12" r="10"></circle>
-                    <circle class="ring-value" cx="12" cy="12" r="10" transform="rotate(-90 12 12)"></circle>
+
+              <div class="isl" id="isl" data-s="idle" aria-hidden="true">
+                <div class="il il-idle"><img class="il-logo" src="/assets/images/opendive-mark.png" width="18" height="18" alt=""><span class="bars flat"><i></i><i></i><i></i></span></div>
+                <div class="il il-listen"><img class="il-logo" src="/assets/images/opendive-mark.png" width="18" height="18" alt=""><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></div>
+                <div class="il il-work">
+                  <span class="gl"><img src="/assets/images/opendive-mark.png" width="16" height="16" alt=""></span>
+                  <span class="tx"><b id="it">Opening the browser</b><small id="is">Step 1 of 7</small></span>
+                  <svg class="ring" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle class="ring-track" cx="12" cy="12" r="9" pathLength="100"></circle>
+                    <circle class="ring-value" id="iring" cx="12" cy="12" r="9" pathLength="100" transform="rotate(-90 12 12)"></circle>
                   </svg>
                 </div>
+                <div class="il il-done"><svg class="i ck" aria-hidden="true"><use href="/assets/icons/sprite.svg#check"></use></svg><b>Done</b></div>
               </div>
-            </div>
-          </div>
 
-          <div class="stage-window" aria-hidden="true">
-            <aside class="stage-sidebar">
-              <div class="stage-brand"><img src="/assets/images/opendive-mark.png" width="18" height="18" alt=""><span>Opendive</span></div>
-              <div class="stage-nav active"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-radio"></use></svg><span>Live</span></div>
-              <div class="stage-nav"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-workflow"></use></svg><span>Workflows</span></div>
-              <div class="stage-nav"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-settings"></use></svg><span>Settings</span></div>
-            </aside>
-            <div class="stage-main">
-              <div class="stage-titlebar"><span>Live</span><span class="stage-status">Normal</span></div>
-              <div class="stage-live">
-                <div class="stage-screen">
-                  <div class="browser-bar"><i></i><i></i><i></i></div>
-                  <div class="stage-page">
-                    <div class="page-line line-a"></div>
-                    <div class="page-line line-b"></div>
-                    <div class="page-action"></div>
+              <div class="cmd" id="cmd" aria-hidden="true">
+                <svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#i-mic"></use></svg>
+                <span>Find a Windows 11 tips video and email it to Sam</span>
+              </div>
+
+              <!-- Browser -->
+              <div class="win wb" id="wb" aria-hidden="true">
+                <div class="wt">
+                  <div class="tab"><svg class="ui tab-ico" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#youtube"></use></svg><span id="btitle">YouTube</span></div>
+                  <div class="wc">
+                    <span class="wcb"><svg class="ui" viewBox="0 0 12 12"><use href="/assets/icons/sprite.svg#ui-win-min"></use></svg></span>
+                    <span class="wcb"><svg class="ui" viewBox="0 0 12 12"><use href="/assets/icons/sprite.svg#ui-win-max"></use></svg></span>
+                    <span class="wcb wcb-x"><svg class="ui" viewBox="0 0 12 12"><use href="/assets/icons/sprite.svg#ui-win-close"></use></svg></span>
                   </div>
                 </div>
-                <div class="stage-activity">
-                  <span class="activity-label">Activity</span>
-                  <div class="activity-row row-a"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-monitor"></use></svg><span>Opened Chrome</span></div>
-                  <div class="activity-row row-b"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-eye"></use></svg><span>Searched flights</span></div>
-                  <div class="activity-row row-c"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-hard-drive"></use></svg><span>Saved to Notes</span></div>
+                <div class="br-bar">
+                  <span class="bri"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-arrow-left"></use></svg></span>
+                  <span class="bri bri-dim"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-arrow-right"></use></svg></span>
+                  <span class="bri"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-refresh"></use></svg></span>
+                  <span class="pill" id="bar"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-lock"></use></svg><span id="url">youtube.com/results?search_query=windows+11+tips</span></span>
+                  <span class="bri"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-star"></use></svg></span>
+                </div>
+                <div class="pg" id="pg">
+                  <section class="yt yt-results" id="yt-results">
+                    <header class="yt-head">
+                      <svg class="ui yt-menu" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#i-menu"></use></svg>
+                      <span class="yt-brand"><svg class="ui yt-logo" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#youtube"></use></svg><span class="yt-word">YouTube</span></span>
+                      <span class="yt-search"><span>windows 11 tips</span><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-search"></use></svg></span>
+                      <span class="yt-av">S</span>
+                    </header>
+                    <div class="yt-grid">
+                      <article class="yt-card" id="resfirst">
+                        <div class="yt-thumb">
+                          <img data-thumb src="https://i.ytimg.com/vi/sLOjYaYUaQc/maxresdefault.jpg" width="1280" height="720" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                          <span class="yt-fallback"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#i-info"></use></svg>Preview unavailable</span>
+                          <span class="yt-dur">11:22</span>
+                        </div>
+                        <div class="yt-meta"><span class="yt-av ks">K</span><div><b>Windows 11 Tips &amp; Tricks</b><small>Kevin Stratvert · 959K views</small></div></div>
+                      </article>
+                      <article class="yt-card">
+                        <div class="yt-thumb">
+                          <img data-thumb src="https://i.ytimg.com/vi/0TkEOv4zdvo/maxresdefault.jpg" width="1280" height="720" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                          <span class="yt-fallback"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#i-info"></use></svg>Preview unavailable</span>
+                          <span class="yt-dur">9:55</span>
+                        </div>
+                        <div class="yt-meta"><span class="yt-av bi">B</span><div><b>Windows 11 Tips &amp; Tricks You Need to Know!</b><small>Brett In Tech · 105K views</small></div></div>
+                      </article>
+                      <article class="yt-card">
+                        <div class="yt-thumb">
+                          <img data-thumb src="https://i.ytimg.com/vi/AyAO9j_QsK4/maxresdefault.jpg" width="1280" height="720" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                          <span class="yt-fallback"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#i-info"></use></svg>Preview unavailable</span>
+                          <span class="yt-dur">12:33</span>
+                        </div>
+                        <div class="yt-meta"><span class="yt-av tj">T</span><div><b>20 Windows Settings You Should Change Now!</b><small>ThioJoe · 329K views</small></div></div>
+                      </article>
+                      <article class="yt-card">
+                        <div class="yt-thumb">
+                          <img data-thumb src="https://i.ytimg.com/vi/MqMIjSDkqz4/maxresdefault.jpg" width="1280" height="720" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                          <span class="yt-fallback"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#i-info"></use></svg>Preview unavailable</span>
+                          <span class="yt-dur">19:46</span>
+                        </div>
+                        <div class="yt-meta"><span class="yt-av st">S</span><div><b>Top 20 Windows 11 Tips &amp; Tricks</b><small>Sele Training · 1M views</small></div></div>
+                      </article>
+                    </div>
+                  </section>
+
+                  <section class="yt yt-watch" id="yt-watch">
+                    <header class="yt-head">
+                      <svg class="ui yt-menu" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#i-menu"></use></svg>
+                      <span class="yt-brand"><svg class="ui yt-logo" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#youtube"></use></svg><span class="yt-word">YouTube</span></span>
+                      <span class="yt-search"><span>windows 11 tips</span><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-search"></use></svg></span>
+                      <span class="yt-av">S</span>
+                    </header>
+                    <div class="yt-watch-grid">
+                      <div class="yt-main">
+                        <div class="yt-player" id="player">
+                          <img class="poster" data-thumb src="https://i.ytimg.com/vi/sLOjYaYUaQc/maxresdefault.jpg" width="1280" height="720" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                          <span class="yt-fallback"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#i-info"></use></svg>Preview unavailable</span>
+                          <span class="yt-play"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-play"></use></svg></span>
+                          <div class="yt-ctrl">
+                            <span class="yt-line"><i></i></span>
+                            <div class="yt-ctrlrow">
+                              <svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-play"></use></svg>
+                              <svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-next"></use></svg>
+                              <svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-volume"></use></svg>
+                              <span class="yt-time" id="ptime">0:00 / 11:22</span>
+                              <span class="yt-gap"></span>
+                              <svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-cc"></use></svg>
+                              <svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#i-settings"></use></svg>
+                              <svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-fullscreen"></use></svg>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="yt-info">
+                          <b class="yt-title">Windows 11 Tips &amp; Tricks</b>
+                          <div class="yt-channel">
+                            <span class="yt-av ks">K</span>
+                            <span class="yt-cname">Kevin Stratvert</span>
+                            <span class="yt-sub">Subscribe</span>
+                          </div>
+                        </div>
+                      </div>
+                      <aside class="yt-side">
+                        <span class="yt-next">Up next</span>
+                        <div class="yt-sitem">
+                          <div class="yt-sthumb"><img data-thumb src="https://i.ytimg.com/vi/0TkEOv4zdvo/maxresdefault.jpg" width="1280" height="720" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="yt-dur sm">9:55</span></div>
+                          <div><b>Windows 11 Tips &amp; Tricks You Need to Know!</b><small>Brett In Tech</small></div>
+                        </div>
+                        <div class="yt-sitem">
+                          <div class="yt-sthumb"><img data-thumb src="https://i.ytimg.com/vi/AyAO9j_QsK4/maxresdefault.jpg" width="1280" height="720" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="yt-dur sm">12:33</span></div>
+                          <div><b>20 Windows Settings You Should Change Now!</b><small>ThioJoe</small></div>
+                        </div>
+                        <div class="yt-sitem">
+                          <div class="yt-sthumb"><img data-thumb src="https://i.ytimg.com/vi/MqMIjSDkqz4/maxresdefault.jpg" width="1280" height="720" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="yt-dur sm">19:46</span></div>
+                          <div><b>Top 20 Windows 11 Tips &amp; Tricks</b><small>Sele Training</small></div>
+                        </div>
+                      </aside>
+                    </div>
+                  </section>
                 </div>
               </div>
+
+              <!-- File Explorer -->
+              <div class="win wf" id="wf" aria-hidden="true">
+                <div class="wt">
+                  <div class="tab"><svg class="ui tab-ico" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-explorer"></use></svg><span>Documents — File Explorer</span></div>
+                  <div class="wc">
+                    <span class="wcb"><svg class="ui" viewBox="0 0 12 12"><use href="/assets/icons/sprite.svg#ui-win-min"></use></svg></span>
+                    <span class="wcb"><svg class="ui" viewBox="0 0 12 12"><use href="/assets/icons/sprite.svg#ui-win-max"></use></svg></span>
+                    <span class="wcb wcb-x"><svg class="ui" viewBox="0 0 12 12"><use href="/assets/icons/sprite.svg#ui-win-close"></use></svg></span>
+                  </div>
+                </div>
+                <div class="ex-bar">
+                  <span class="bri"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-arrow-left"></use></svg></span>
+                  <span class="bri bri-dim"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-arrow-right"></use></svg></span>
+                  <span class="bri"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-chevron-up"></use></svg></span>
+                  <span class="ex-crumb">
+                    <span>This PC</span>
+                    <svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-chevron-right"></use></svg>
+                    <span>Documents</span>
+                    <svg class="ui ex-cur-ico" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-chevron-right"></use></svg>
+                    <span class="ex-cur" id="excur">OpenDive</span>
+                  </span>
+                  <span class="ex-search"><span>Search Documents</span><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-search"></use></svg></span>
+                </div>
+                <div class="ex-body">
+                  <aside class="ex-side">
+                    <span>Home</span><span>Gallery</span><span>Desktop</span><span>Downloads</span><span class="sel">Documents</span><span>Pictures</span><span>Music</span><span>Videos</span>
+                  </aside>
+                  <div class="ex-main">
+                    <div class="ex-head"><span>Name</span><span>Date modified</span><span>Type</span></div>
+                    <div class="ex-views">
+                      <div class="ex-view ex-root" id="exroot">
+                        <div class="ex-row folder" id="exfolder"><svg class="ui ex-ico" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-folder"></use></svg><span>OpenDive</span><em>12/21/2026 9:38 AM</em><em>File folder</em></div>
+                        <div class="ex-row"><svg class="ui ex-ico" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-folder"></use></svg><span>Screenshots</span><em>12/20/2026 4:12 PM</em><em>File folder</em></div>
+                        <div class="ex-row"><svg class="ui ex-ico" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-txt"></use></svg><span>meeting-notes.txt</span><em>12/19/2026 11:05 AM</em><em>Text Document</em></div>
+                      </div>
+                      <div class="ex-view ex-inner" id="exinner">
+                        <div class="ex-row selected"><svg class="ui ex-ico" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-txt"></use></svg><span>video-link.txt</span><em>12/21/2026 9:41 AM</em><em>Text Document</em></div>
+                        <div class="ex-row"><svg class="ui ex-ico" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-txt"></use></svg><span>ideas.txt</span><em>12/18/2026 2:30 PM</em><em>Text Document</em></div>
+                        <div class="ex-row"><svg class="ui ex-ico" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-txt"></use></svg><span>README.txt</span><em>12/17/2026 9:15 AM</em><em>Text Document</em></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="ex-foot"><span id="excount">3 items</span><span>4.2 KB</span></div>
+              </div>
+
+              <!-- Mail -->
+              <div class="win wm" id="wm" aria-hidden="true">
+                <div class="wt">
+                  <div class="tab"><svg class="ui tab-ico" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-mail"></use></svg><span>New message — Mail</span></div>
+                  <div class="wc">
+                    <span class="wcb"><svg class="ui" viewBox="0 0 12 12"><use href="/assets/icons/sprite.svg#ui-win-min"></use></svg></span>
+                    <span class="wcb"><svg class="ui" viewBox="0 0 12 12"><use href="/assets/icons/sprite.svg#ui-win-max"></use></svg></span>
+                    <span class="wcb wcb-x"><svg class="ui" viewBox="0 0 12 12"><use href="/assets/icons/sprite.svg#ui-win-close"></use></svg></span>
+                  </div>
+                </div>
+                <div class="mail-bar">
+                  <span class="send" id="send"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-send"></use></svg>Send</span>
+                  <span class="mail-tool"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-paperclip"></use></svg></span>
+                  <span class="mail-tool"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-more"></use></svg></span>
+                </div>
+                <div class="f"><label>To</label><span id="mto">sam@example.com</span></div>
+                <div class="f"><label>Subject</label><span id="msub">Windows 11 tips video</span></div>
+                <div class="mb"><span id="mbody">Hi Sam, here is the video: youtube.com/watch?v=sLOjYaYUaQc</span></div>
+                <div class="mf"><span class="sent" id="sent"><svg class="i" aria-hidden="true"><use href="/assets/icons/sprite.svg#check"></use></svg>Message sent</span><span class="mmuted">Illustrative preview</span></div>
+              </div>
+
+              <div class="toast" id="toast" aria-hidden="true"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#check"></use></svg>Link copied</div>
+
+              <div class="cur" id="cur" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z" fill="#F4F7FB" stroke="#06080C" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="chip">OpenDive</span></div>
+
+              <div class="task" aria-hidden="true">
+                <span class="task-left"></span>
+                <span class="task-center">
+                  <span class="tbi tstart"><svg viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-start"></use></svg></span>
+                  <span class="tbi" id="tb"><svg viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-browser"></use></svg></span>
+                  <span class="tbi" id="te"><svg viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-explorer"></use></svg></span>
+                  <span class="tbi" id="tm"><svg viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-mail"></use></svg></span>
+                </span>
+                <span class="task-right">
+                  <span class="tray">
+                    <svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-tray"></use></svg>
+                    <svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-wifi"></use></svg>
+                    <svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-volume"></use></svg>
+                    <svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#ui-battery"></use></svg>
+                  </span>
+                  <span class="clk"><b>9:41 AM</b><small>12/21/2026</small></span>
+                </span>
+              </div>
             </div>
+            <div class="demo-foot">
+              <button class="pause" id="demo-pause" type="button" aria-pressed="false" aria-label="Pause demo animation">Pause demo</button>
+            </div>
+            <p class="demo-note">Illustrative walkthrough of one example task, animated in your browser — no email is sent and no file is saved. The video shown uses real YouTube content: <a href="https://www.youtube.com/watch?v=sLOjYaYUaQc" rel="noopener">Windows 11 Tips &amp; Tricks</a> by Kevin Stratvert.</p>
           </div>
-        </figure>
+        </div>
       </div>
     </section>
 
     <section class="section" id="app" aria-labelledby="app-title">
       <div class="container">
-        <div class="section-heading" data-reveal>
+        <div class="section-heading reveal">
           <p class="section-kicker">The app</p>
           <h2 id="app-title">Three views. One clear workspace.</h2>
           <p class="section-lede">Live, Workflows and Settings share one flat, quiet interface, with nothing to configure before you start.</p>
         </div>
-        <div class="grid grid-3">
-          <article class="card app-card" data-reveal data-delay="1">
-            <div class="card-preview live-preview">
-              <div class="preview-sidebar"><img src="/assets/images/opendive-mark.png" width="22" height="22" alt=""></div>
-              <div class="preview-main">
-                <span class="preview-title"><i></i>Live</span>
-                <div class="preview-screen"><span></span><span></span></div>
-                <div class="preview-command"><span>Double-tap Space</span><b>Stop</b></div>
+        <div class="grid grid-3" data-stagger>
+          <article class="card app-card">
+            <div class="card-preview app-scene" aria-hidden="true">
+              <div class="desk">
+                <img class="wall" src="/assets/wallpaper.png" width="1920" height="1200" alt="" loading="lazy" decoding="async">
+                <div class="isl" data-s="work">
+                  <div class="il il-work">
+                    <span class="gl"><img src="/assets/images/opendive-mark.png" width="16" height="16" alt=""></span>
+                    <span class="tx"><b>Playing the video</b><small>Step 3 of 7</small></span>
+                    <svg class="ring" viewBox="0 0 24 24"><circle class="ring-track" cx="12" cy="12" r="9" pathLength="100"></circle><circle class="ring-value" cx="12" cy="12" r="9" pathLength="100" transform="rotate(-90 12 12)"></circle></svg>
+                  </div>
+                </div>
+                <div class="win wb on is-watch">
+                  <div class="wt">
+                    <div class="tab"><svg class="ui tab-ico" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#youtube"></use></svg><span>Windows 11 Tips &amp; Tricks - YouTube</span></div>
+                    <div class="wc"><span class="wcb"><svg class="ui" viewBox="0 0 12 12"><use href="/assets/icons/sprite.svg#ui-win-min"></use></svg></span><span class="wcb"><svg class="ui" viewBox="0 0 12 12"><use href="/assets/icons/sprite.svg#ui-win-max"></use></svg></span><span class="wcb wcb-x"><svg class="ui" viewBox="0 0 12 12"><use href="/assets/icons/sprite.svg#ui-win-close"></use></svg></span></div>
+                  </div>
+                  <div class="pg">
+                    <div class="yt yt-watch">
+                      <div class="yt-watch-grid">
+                        <div class="yt-main">
+                          <div class="yt-player play">
+                            <img class="poster" data-thumb src="https://i.ytimg.com/vi/sLOjYaYUaQc/maxresdefault.jpg" width="1280" height="720" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                            <span class="yt-fallback"><svg class="ui" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#i-info"></use></svg>Preview unavailable</span>
+                            <div class="yt-ctrl"><span class="yt-line"><i></i></span></div>
+                          </div>
+                          <div class="yt-info"><b class="yt-title">Windows 11 Tips &amp; Tricks</b><div class="yt-channel"><span class="yt-av ks">K</span><span class="yt-cname">Kevin Stratvert</span><span class="yt-sub">Subscribe</span></div></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="task">
+                  <span class="task-left"></span>
+                  <span class="task-center">
+                    <span class="tbi tstart"><svg viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-start"></use></svg></span>
+                    <span class="tbi run"><svg viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-browser"></use></svg></span>
+                    <span class="tbi"><svg viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-explorer"></use></svg></span>
+                    <span class="tbi"><svg viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#win-mail"></use></svg></span>
+                  </span>
+                  <span class="task-right"><span class="clk"><b>9:41 AM</b><small>12/21/2026</small></span></span>
+                </div>
               </div>
             </div>
             <h3>Live</h3>
             <p>Talk, hold to talk or type. See the task, current activity and controls in one place.</p>
           </article>
 
-          <article class="card app-card" data-reveal data-delay="2">
+          <article class="card app-card">
             <div class="card-preview workflows-preview">
               <div class="preview-header"><span>Workflows</span><b>New workflow</b></div>
               <div class="workflow-row"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-workflow"></use></svg><span><b>Flight watch</b><small>Every weekday · 9:00</small></span><i></i></div>
               <div class="workflow-row"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-clock"></use></svg><span><b>Daily notes</b><small>Every day · 18:00</small></span><i class="on"></i></div>
             </div>
             <h3>Workflows</h3>
-            <p>Run a saved task on a schedule, once or at an interval while Opendive is open.</p>
+            <p>Run a saved task on a schedule, once or at an interval while OpenDive is open.</p>
           </article>
 
-          <article class="card app-card" data-reveal data-delay="3">
+          <article class="card app-card">
             <div class="card-preview settings-preview">
               <aside><b>Settings</b><span>General</span><span class="selected">AI Providers</span><span>Safety</span></aside>
               <div class="settings-main">
@@ -346,28 +612,28 @@
 
     <section class="section section-graphite" id="safety" aria-labelledby="safety-title">
       <div class="container">
-        <div class="section-heading" data-reveal>
+        <div class="section-heading reveal">
           <p class="section-kicker">Safety</p>
           <h2 id="safety-title">Useful motion. Clear boundaries.</h2>
           <p class="section-lede">Two safety modes, one stop key. Normal runs everyday actions and asks before irreversible ones. Max never asks.</p>
         </div>
         <div class="safety-layout">
-          <div class="mode-list">
-            <article class="mode-item" data-reveal data-delay="1">
+          <div class="mode-list" data-stagger>
+            <article class="mode-item">
               <span class="mode-symbol"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-shield-check"></use></svg></span>
               <div>
                 <h3>Normal <span class="mode-tag">Default</span></h3>
                 <p>Everyday actions run. Bulk deletes, drive wipes, system uninstalls, money transfers and security changes ask first.</p>
               </div>
             </article>
-            <article class="mode-item" data-reveal data-delay="2">
+            <article class="mode-item">
               <span class="mode-symbol"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-lock"></use></svg></span>
               <div>
                 <h3>Max</h3>
                 <p>No prompts and no restrictions. The Island shows a small MAX tag while it is on.</p>
               </div>
             </article>
-            <article class="mode-item" data-reveal data-delay="3">
+            <article class="mode-item">
               <span class="mode-symbol"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-keyboard"></use></svg></span>
               <div>
                 <h3>Esc, Esc</h3>
@@ -376,7 +642,7 @@
             </article>
           </div>
 
-          <div class="safety-panel" data-reveal data-delay="2">
+          <div class="safety-panel reveal">
             <div class="safety-panel-head">
               <span class="safety-panel-title"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-shield-check"></use></svg>Normal asks only for</span>
               <div class="segmented" aria-hidden="true"><span class="is-active">Normal</span><span>Max</span></div>
@@ -394,38 +660,38 @@
 
     <section class="section" id="island" aria-labelledby="island-title">
       <div class="container">
-        <div class="section-heading" data-reveal>
+        <div class="section-heading reveal">
           <p class="section-kicker">Island</p>
           <h2 id="island-title">One capsule. Always in view.</h2>
           <p class="section-lede">The Dynamic Island morphs with the task. Blue marks live activity and progress; Cloud marks the action that matters.</p>
         </div>
-        <div class="island-states">
-          <article class="island-state" data-reveal data-delay="1">
+        <div class="island-states" data-stagger>
+          <article class="island-state">
             <div class="island-demo idle-demo" aria-hidden="true">
               <img src="/assets/images/opendive-mark.png" width="16" height="16" alt="">
               <span class="flat-bars"><i></i><i></i><i></i></span>
             </div>
             <h3>Idle</h3>
           </article>
-          <article class="island-state" data-reveal data-delay="2">
+          <article class="island-state">
             <div class="island-demo listening-demo" aria-hidden="true">
               <img src="/assets/images/opendive-mark.png" width="16" height="16" alt="">
               <span class="live-bars"><i></i><i></i><i></i><i></i><i></i></span>
             </div>
             <h3>Listening</h3>
           </article>
-          <article class="island-state" data-reveal data-delay="3">
+          <article class="island-state">
             <div class="island-demo working-demo" aria-hidden="true">
               <div class="working-logo"><img src="/assets/images/opendive-mark.png" width="14" height="14" alt=""></div>
-              <span class="working-copy"><b>Working</b><small>Opening Chrome · step 3 of 7</small></span>
+              <span class="working-copy"><b>Playing the video</b><small>Step 3 of 7</small></span>
               <svg class="working-ring" viewBox="0 0 24 24" aria-hidden="true">
-                <circle class="ring-track" cx="12" cy="12" r="10"></circle>
-                <circle class="ring-value" cx="12" cy="12" r="10" transform="rotate(-90 12 12)"></circle>
+                <circle class="ring-track" cx="12" cy="12" r="9" pathLength="100"></circle>
+                <circle class="ring-value" cx="12" cy="12" r="9" pathLength="100" transform="rotate(-90 12 12)"></circle>
               </svg>
             </div>
             <h3>Working</h3>
           </article>
-          <article class="island-state" data-reveal data-delay="4">
+          <article class="island-state">
             <div class="island-demo approval-demo" aria-hidden="true">
               <b>Delete 214 files?</b>
               <small>Say or tap Yes · 8 s</small>
@@ -436,31 +702,85 @@
       </div>
     </section>
 
+    <section class="section section-graphite" id="capabilities" aria-labelledby="capabilities-title">
+      <div class="container">
+        <div class="section-heading reveal">
+          <p class="section-kicker">Capabilities</p>
+          <h2 id="capabilities-title">Voice, screen awareness and desktop automation.</h2>
+          <p class="section-lede">OpenDive works inside your Windows desktop and the apps you already use, with limits you choose.</p>
+        </div>
+        <ul class="cap-list" data-stagger>
+          <li class="cap-item">
+            <span class="cap-icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-mic"></use></svg></span>
+            <div>
+              <h3>Voice control and wake word</h3>
+              <p>Double-tap Space to talk, or say “OpenDive”, “Open Drive” or “Open Dive”. Wake-word listening runs locally on your PC and can be turned off in Settings.</p>
+            </div>
+          </li>
+          <li class="cap-item">
+            <span class="cap-icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-monitor"></use></svg></span>
+            <div>
+              <h3>Screen-aware tasks</h3>
+              <p>OpenDive sees the screen while a task runs, plans each step and works in your apps within the active safety mode. You can follow the task and activity in Live view.</p>
+            </div>
+          </li>
+          <li class="cap-item">
+            <span class="cap-icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-workflow"></use></svg></span>
+            <div>
+              <h3>Scheduled workflows</h3>
+              <p>Save a task and run it once, daily, weekly or at an interval while OpenDive is open.</p>
+            </div>
+          </li>
+          <li class="cap-item">
+            <span class="cap-icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-settings"></use></svg></span>
+            <div>
+              <h3>Your choice of AI provider</h3>
+              <p>Starts with a rate-limited Google Gemini connection. Add your own provider, including local Ollama or an OpenAI-compatible endpoint, to change where requests go.</p>
+            </div>
+          </li>
+          <li class="cap-item">
+            <span class="cap-icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-shield-check"></use></svg></span>
+            <div>
+              <h3>Normal and Max safety modes</h3>
+              <p>Normal asks before bulk deletes, drive wipes, system uninstalls, payments and security changes. Max removes prompts. Press Esc twice to stop everything instantly.</p>
+            </div>
+          </li>
+          <li class="cap-item">
+            <span class="cap-icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-lock"></use></svg></span>
+            <div>
+              <h3>Private and open source</h3>
+              <p>Free under GNU GPL v3.0 with no telemetry and no account. API keys are encrypted with Windows DPAPI and data stays in <code>%APPDATA%\Opendive</code>.</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
     <section class="section" id="leaves" aria-labelledby="leaves-title">
       <div class="container">
-        <div class="section-heading" data-reveal>
+        <div class="section-heading reveal">
           <p class="section-kicker">Privacy</p>
           <h2 id="leaves-title">What leaves your computer.</h2>
-          <p class="section-lede">Opendive sends data only to the model provider configured for the request. It sends no telemetry or analytics to its authors.</p>
+          <p class="section-lede">OpenDive sends data only to the model provider configured for the request. It sends no telemetry or analytics to its authors.</p>
         </div>
-        <div class="grid grid-3 disclosure-grid">
-          <article class="card disclosure-card" data-reveal data-delay="1">
+        <div class="grid grid-3 disclosure-grid" data-stagger>
+          <article class="card disclosure-card">
             <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-mic"></use></svg></span>
             <h3>Sent to your provider</h3>
             <p>Screen frames, task text and conversation context go to the planner model when a task runs, and speech goes to the voice provider when voice mode is active. With the default connection these requests go to Google Gemini, with rate limits.</p>
           </article>
-          <article class="card disclosure-card" data-reveal data-delay="2">
+          <article class="card disclosure-card">
             <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-hard-drive"></use></svg></span>
             <h3>Stays on your PC</h3>
             <p>Settings, chats, workflows and the action log stay in <code>%APPDATA%\Opendive</code>; logs stay in <code>%LOCALAPPDATA%\Opendive</code>. API keys are encrypted with Windows DPAPI.</p>
           </article>
-          <article class="card disclosure-card" data-reveal data-delay="3">
+          <article class="card disclosure-card">
             <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-shield-check"></use></svg></span>
             <h3>No telemetry</h3>
             <p>There is no analytics or usage tracking of our own. Choose a local provider such as Ollama, or an OpenAI-compatible loopback endpoint, to keep supported requests on your computer.</p>
           </article>
         </div>
-        <div class="disclosure-links" data-reveal data-delay="2">
+        <div class="disclosure-links reveal">
           <a href="/what-leaves-your-computer">What leaves your computer <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-arrow-right"></use></svg></a>
           <a href="/privacy">Privacy Policy <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-arrow-right"></use></svg></a>
         </div>
@@ -469,78 +789,22 @@
 
     <section class="section section-graphite" id="download" aria-labelledby="download-title">
       <div class="container">
-        <div class="section-heading" data-reveal>
+        <div class="section-heading reveal">
           <p class="section-kicker">Download</p>
           <h2 id="download-title">Ready for Windows.</h2>
           <p class="section-lede">One PowerShell command verifies the release checksum, then opens the setup wizard. Prefer a manual download? Both builds are below.</p>
         </div>
 
         <div class="install-wrap">
-          <div class="install-panel" id="install" data-reveal>
-            <div class="install-head">
-              <span class="install-label"><svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-terminal"></use></svg>Install in PowerShell</span>
-              <button class="copy-btn" type="button" data-copy="irm https://opendive-ai.vercel.app/install.ps1 | iex" aria-label="Copy PowerShell install command">
-                <svg class="icon icon-copy" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-copy"></use></svg>
-                <svg class="icon icon-check" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-check"></use></svg>
-                <span class="copy-label" aria-live="polite">Copy</span>
-              </button>
-            </div>
-            <pre class="install-code"><code>irm https://opendive-ai.vercel.app/install.ps1 | iex</code></pre>
-
-            <div class="install-variants">
-              <div class="variant">
-                <span class="variant-label">Portable</span>
-                <code>$env:OPENDIVE_PORTABLE = "1"; irm https://opendive-ai.vercel.app/install.ps1 | iex</code>
-                <button class="copy-btn" type="button" data-copy='$env:OPENDIVE_PORTABLE = "1"; irm https://opendive-ai.vercel.app/install.ps1 | iex' aria-label="Copy portable install command">
-                  <svg class="icon icon-copy" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-copy"></use></svg>
-                  <svg class="icon icon-check" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-check"></use></svg>
-                  <span class="copy-label" aria-live="polite">Copy</span>
-                </button>
-              </div>
-              <div class="variant">
-                <span class="variant-label">Download only</span>
-                <code>$env:OPENDIVE_NOLAUNCH = "1"; irm https://opendive-ai.vercel.app/install.ps1 | iex</code>
-                <button class="copy-btn" type="button" data-copy='$env:OPENDIVE_NOLAUNCH = "1"; irm https://opendive-ai.vercel.app/install.ps1 | iex' aria-label="Copy download-only command">
-                  <svg class="icon icon-copy" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-copy"></use></svg>
-                  <svg class="icon icon-check" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-check"></use></svg>
-                  <span class="copy-label" aria-live="polite">Copy</span>
-                </button>
-              </div>
-            </div>
-
-            <details class="install-help">
-              <summary>
-                <span>What does this do?</span>
-                <svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg>
-              </summary>
-              <div class="collapse">
-                <div class="help-body">
-                  <p>The script downloads the official v2.5.0 release file, checks its SHA-256 sum against <code>SHA256SUMS.txt</code>, and starts nothing if the check fails.</p>
-                  <ul>
-                    <li><strong>Install in PowerShell</strong> downloads <code>Opendive-2.5.0-Setup.exe</code> and opens the setup wizard.</li>
-                    <li><strong>Portable</strong> downloads <code>Opendive-2.5.0-x64.exe</code>, saves a copy to <code>%LOCALAPPDATA%\Programs\Opendive\Opendive.exe</code> and launches it.</li>
-                    <li><strong>Download only</strong> downloads the installer to your Downloads folder without starting it.</li>
-                  </ul>
-                  <p>It needs Windows PowerShell 5 or later on 64-bit Windows 10 or 11.</p>
-                  <div class="help-links">
-                    <a href="/install.ps1">Read /install.ps1 <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-external-link"></use></svg></a>
-                    <a href="https://github.com/Alshahriar-07/OpenDive/releases/latest/download/SHA256SUMS.txt">SHA-256 checksums <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-external-link"></use></svg></a>
-                    <a href="/release-notes/v2.5.0.md">Release notes <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-arrow-right"></use></svg></a>
-                  </div>
-                </div>
-              </div>
-            </details>
-          </div>
-
-          <div class="download-cards">
-            <article class="download-card" data-reveal data-delay="1">
+          <div class="download-cards" data-stagger>
+            <article class="download-card">
               <span class="download-label">Installer</span>
               <h3>Opendive-2.5.0-Setup.exe</h3>
               <p>117.7 MB. One setup wizard for Windows 10 and 11. Creates Start menu and desktop shortcuts. Recommended for most users.</p>
               <div class="download-meta"><span>Windows 10/11 x64</span><span>GNU GPL v3.0</span><span>118 MB</span></div>
               <a class="btn btn-block" href="https://github.com/Alshahriar-07/OpenDive/releases/latest/download/Opendive-2.5.0-Setup.exe">Download installer</a>
             </article>
-            <article class="download-card" data-reveal data-delay="2">
+            <article class="download-card">
               <span class="download-label">Portable</span>
               <h3>Opendive-2.5.0-x64.exe</h3>
               <p>55.1 MB. Run without installation. Put the executable wherever you keep tools.</p>
@@ -549,61 +813,118 @@
             </article>
           </div>
 
-          <div class="download-links">
+          <div class="download-links reveal">
             <a href="https://github.com/Alshahriar-07/OpenDive/releases/latest">All releases</a>
             <a href="https://github.com/Alshahriar-07/OpenDive/releases/latest/download/SHA256SUMS.txt">SHA-256 checksums</a>
             <a href="/release-notes/v2.5.0.md">Release notes</a>
             <a href="/install.ps1">/install.ps1</a>
           </div>
 
-          <div class="sha-list" aria-label="SHA-256 checksums for v2.5.0">
+          <div class="sha-list reveal" aria-label="SHA-256 checksums for v2.5.0">
             <div class="sha-row"><span>Opendive-2.5.0-Setup.exe</span><code>eb6f655881c7a8b41443d8c40a9a146cad5c35a57fa72c6ee3c7a938e59fe47e</code></div>
             <div class="sha-row"><span>Opendive-2.5.0-x64.exe</span><code>667fd04b576521c6d6a90a8c24ce41aa14b085ba409cf896138b5bac519570c0</code></div>
           </div>
-          <p class="smart-screen">Not code-signed yet: Windows SmartScreen may warn. Choose <strong>More info</strong>, then <strong>Run anyway</strong> only after verifying the download against <code>SHA256SUMS.txt</code>.</p>
+          <p class="smart-screen reveal">Not code-signed yet: Windows SmartScreen may warn. Choose <strong>More info</strong>, then <strong>Run anyway</strong> only after verifying the download against <code>SHA256SUMS.txt</code>.</p>
         </div>
       </div>
     </section>
 
     <section class="section" id="faq" aria-labelledby="faq-title">
       <div class="container">
-        <div class="section-heading" data-reveal>
+        <div class="section-heading reveal">
           <p class="section-kicker">FAQ</p>
           <h2 id="faq-title">Questions, answered plainly.</h2>
         </div>
-        <div class="faq-list">
-          <details class="faq-item" open data-reveal>
-            <summary>Is Opendive free?<svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg></summary>
-            <div class="collapse"><div class="faq-body"><p>Yes. Opendive is free and open source under GNU GPL v3.0. No account or subscription is required.</p></div></div>
+        <div class="faq-list" data-stagger>
+          <details class="faq-item" open>
+            <summary>Is OpenDive free?<svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg></summary>
+            <div class="collapse"><div class="faq-body"><p>Yes. OpenDive is free and open source under GNU GPL v3.0. No account or subscription is required.</p></div></div>
           </details>
-          <details class="faq-item" data-reveal>
-            <summary>How do I install Opendive with PowerShell?<svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg></summary>
-            <div class="collapse"><div class="faq-body"><p>Open PowerShell and run <code>irm https://opendive-ai.vercel.app/install.ps1 | iex</code>. The script downloads the installer, checks its SHA-256 sum, then opens the setup wizard.</p></div></div>
+          <details class="faq-item">
+            <summary>How do I install OpenDive with PowerShell?<svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg></summary>
+            <div class="collapse"><div class="faq-body">
+              <p>Open PowerShell and run <code>irm https://opendive-ai.vercel.app/install.ps1 | iex</code>. The script downloads the official v2.5.0 release file, checks its SHA-256 sum against <code>SHA256SUMS.txt</code>, and starts nothing if the check fails.</p>
+              <div class="faq-variants">
+                <div class="variant">
+                  <span class="variant-label">Portable</span>
+                  <code>$env:OPENDIVE_PORTABLE = "1"; irm https://opendive-ai.vercel.app/install.ps1 | iex</code>
+                  <button class="copy-btn" type="button" data-copy='$env:OPENDIVE_PORTABLE = "1"; irm https://opendive-ai.vercel.app/install.ps1 | iex' aria-label="Copy portable install command">
+                    <svg class="icon icon-copy" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-copy"></use></svg>
+                    <svg class="icon icon-check" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-check"></use></svg>
+                    <span class="copy-label" aria-live="polite">Copy</span>
+                  </button>
+                </div>
+                <div class="variant">
+                  <span class="variant-label">Download only</span>
+                  <code>$env:OPENDIVE_NOLAUNCH = "1"; irm https://opendive-ai.vercel.app/install.ps1 | iex</code>
+                  <button class="copy-btn" type="button" data-copy='$env:OPENDIVE_NOLAUNCH = "1"; irm https://opendive-ai.vercel.app/install.ps1 | iex' aria-label="Copy download-only command">
+                    <svg class="icon icon-copy" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-copy"></use></svg>
+                    <svg class="icon icon-check" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-check"></use></svg>
+                    <span class="copy-label" aria-live="polite">Copy</span>
+                  </button>
+                </div>
+              </div>
+              <p class="faq-what"><strong>What it does:</strong></p>
+              <ul>
+                <li><strong>Install in PowerShell</strong> downloads <code>Opendive-2.5.0-Setup.exe</code> and opens the setup wizard.</li>
+                <li><strong>Portable</strong> downloads <code>Opendive-2.5.0-x64.exe</code>, saves a copy to <code>%LOCALAPPDATA%\Programs\Opendive\Opendive.exe</code> and launches it.</li>
+                <li><strong>Download only</strong> downloads the installer to your Downloads folder without starting it.</li>
+              </ul>
+              <p>It needs Windows PowerShell 5 or later on 64-bit Windows 10 or 11.</p>
+              <div class="help-links">
+                <a href="/install.ps1">Read /install.ps1 <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-external-link"></use></svg></a>
+                <a href="https://github.com/Alshahriar-07/OpenDive/releases/latest/download/SHA256SUMS.txt">SHA-256 checksums <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-external-link"></use></svg></a>
+                <a href="/release-notes/v2.5.0.md">Release notes <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-arrow-right"></use></svg></a>
+              </div>
+            </div></div>
           </details>
-          <details class="faq-item" data-reveal>
+          <details class="faq-item">
             <summary>Which Windows versions are supported?<svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg></summary>
             <div class="collapse"><div class="faq-body"><p>64-bit Windows 10 and Windows 11. Linux and macOS are not supported by this release.</p></div></div>
           </details>
-          <details class="faq-item" data-reveal>
+          <details class="faq-item">
             <summary>How do I control the voice hotkey?<svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg></summary>
             <div class="collapse"><div class="faq-body"><p>Double-tap Space is the default. You choose the key during installation, and you can change it in Settings &gt; Voice &amp; Speech.</p></div></div>
           </details>
-          <details class="faq-item" data-reveal>
-            <summary>Does Opendive listen for a wake word?<svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg></summary>
-            <div class="collapse"><div class="faq-body"><p>A local wake-word listener for “Opendive”, “Open Drive” and “Open Dive” is on by default and can be turned off in Settings. Wake-word audio is processed on your PC and never sent to a server. While Live Voice Mode is on, your voice goes to the provider you selected.</p></div></div>
+          <details class="faq-item">
+            <summary>Does OpenDive listen for a wake word?<svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg></summary>
+            <div class="collapse"><div class="faq-body"><p>A local wake-word listener for “OpenDive”, “Open Drive” and “Open Dive” is on by default and can be turned off in Settings. Wake-word audio is processed on your PC and never sent to a server. While Live Voice Mode is on, your voice goes to the provider you selected.</p></div></div>
           </details>
-          <details class="faq-item" data-reveal>
-            <summary>What does closing Opendive do?<svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg></summary>
-            <div class="collapse"><div class="faq-body"><p>Closing Opendive (Exit) stops every process it owns, including workflows, hotkeys, the Island, the overlay and the desktop engine.</p></div></div>
+          <details class="faq-item">
+            <summary>What does closing OpenDive do?<svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg></summary>
+            <div class="collapse"><div class="faq-body"><p>Closing OpenDive (Exit) stops every process it owns, including workflows, hotkeys, the Island, the overlay and the desktop engine.</p></div></div>
           </details>
-          <details class="faq-item" data-reveal>
-            <summary>Does Opendive collect telemetry?<svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg></summary>
-            <div class="collapse"><div class="faq-body"><p>No. Opendive has no remote telemetry or analytics. With the default connection, screen and voice requests go to Google Gemini, with rate limits. Adding your own provider changes that connection.</p></div></div>
+          <details class="faq-item">
+            <summary>Does OpenDive collect telemetry?<svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg></summary>
+            <div class="collapse"><div class="faq-body"><p>No. OpenDive has no remote telemetry or analytics. With the default connection, screen and voice requests go to Google Gemini, with rate limits. Adding your own provider changes that connection.</p></div></div>
           </details>
-          <details class="faq-item" data-reveal>
+          <details class="faq-item">
             <summary>Is the download code-signed?<svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg></summary>
             <div class="collapse"><div class="faq-body"><p>Not yet. Windows may show SmartScreen. Choose More info, then Run anyway only after verifying the downloaded file against <code>SHA256SUMS.txt</code>.</p></div></div>
           </details>
+          <details class="faq-item">
+            <summary>Is OpenDive a good fit if I am comparing Windows AI assistants?<svg class="icon summary-chevron" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-chevron-down"></use></svg></summary>
+            <div class="collapse"><div class="faq-body"><p>OpenDive is a free, open-source AI desktop assistant built for Windows 10 and 11. If you are comparing Windows AI assistants or looking for a Windows alternative to tools such as Skydive, OpenDive provides voice control, screen-aware automation, scheduled workflows, Normal and Max safety modes, and a choice of local or hosted model providers under GPL-3.0, with no account required.</p></div></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="creator" id="creator" aria-labelledby="creator-title">
+      <div class="container">
+        <div class="creator-strip reveal">
+          <div class="creator-id">
+            <span class="creator-mark" aria-hidden="true">AS</span>
+            <div>
+              <p class="section-kicker">Creator</p>
+              <h2 id="creator-title">Created by Al Shahriar Sowan</h2>
+              <p>Designer and developer of OpenDive. Find more projects and ways to get in touch on the portfolio.</p>
+            </div>
+          </div>
+          <div class="creator-links">
+            <a class="btn btn-small btn-secondary" href="https://alshahriarsowan.runs-on.dev/" rel="noopener">Portfolio <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-external-link"></use></svg></a>
+            <a class="btn btn-small btn-secondary" href="https://github.com/Alshahriar-07" rel="noopener"><img src="/assets/brand/github.svg" width="16" height="16" alt="">GitHub</a>
+          </div>
         </div>
       </div>
     </section>
@@ -613,12 +934,13 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand" href="/" aria-label="Opendive home"><img src="/assets/images/opendive-logo.png" width="148" height="38" alt="Opendive"></a>
+          <a class="brand" href="/" aria-label="OpenDive home"><img src="/assets/images/opendive-logo.png" width="148" height="38" alt="OpenDive"></a>
           <p>The Windows-first, open-source AI desktop assistant. Version 2.5.0.</p>
         </div>
         <div>
           <h2>Product</h2>
           <a href="#app">The app</a>
+          <a href="#capabilities">Capabilities</a>
           <a href="#safety">Safety</a>
           <a href="#island">Island</a>
           <a href="#download">Download</a>
@@ -642,12 +964,13 @@
           <a href="/privacy">Privacy Policy</a>
           <a href="/terms">Terms of Service</a>
           <a href="https://github.com/Alshahriar-07/OpenDive/blob/main/LICENSE">GPL-3.0 license</a>
+          <a href="https://alshahriarsowan.runs-on.dev/contact" rel="noopener">Contact</a>
           <a href="/sitemap.xml">Sitemap</a>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© 2026 Eagox Studio · GNU GPL v3.0 · Windows 10/11 x64 · WebView2</span>
-        <span>Not affiliated with OpenAI, Anthropic, Google or Microsoft. Version 2.5.0.</span>
+        <span>© 2026 Eagox Studio · Created by Al Shahriar Sowan · GNU GPL v3.0</span>
+        <span>OpenDive 2.5.0 · Windows 10/11 x64 · WebView2 · Not affiliated with OpenAI, Anthropic, Google or Microsoft.</span>
       </div>
     </div>
   </footer>
