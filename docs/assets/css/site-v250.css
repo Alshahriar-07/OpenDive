@@ -328,9 +328,10 @@ body.menu-open { overflow: hidden; }
   width: min(640px, 100%);
   margin: clamp(24px, 3vw, 32px) auto 0;
   overflow: hidden;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-card);
-  background: var(--graphite);
+  border: 1px solid rgba(244, 247, 251, 0.15);
+  border-radius: 8px;
+  background: #080B10;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.045);
   text-align: left;
 }
 .term-bar {
@@ -338,50 +339,89 @@ body.menu-open { overflow: hidden; }
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 44px;
-  padding: 0 8px 0 14px;
-  border-bottom: 1px solid var(--hairline);
+  height: 46px;
+  padding: 0 7px 0 14px;
+  border-bottom: 1px solid rgba(244, 247, 251, 0.09);
+  background: #10141B;
   color: var(--text-2);
-  font-size: 12px;
+}
+.term-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.term-app-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--accent-soft);
+}
+.term-shell-name {
+  color: var(--cloud);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.term-tab-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 7px;
+  border-left: 1px solid rgba(244, 247, 251, 0.12);
+  color: var(--text-2);
+  font-size: 11px;
 }
 .term-body {
-  min-height: 4.6em;
+  min-height: 82px;
   margin: 0;
-  padding: 16px;
-  color: var(--cloud);
-  font: 13.5px/1.6 var(--mono);
-  white-space: pre-wrap;
-  word-break: break-all;
+  padding: 20px 18px 18px;
+  overflow-x: auto;
+  background: #080B10;
+  color: #E7EDF7;
+  font: 14px/1.75 "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  tab-size: 4;
+  white-space: pre;
 }
+.term-body code { display: block; min-width: 0; }
+.term-prompt { display: inline-flex; align-items: center; gap: 5px; margin-right: 8px; }
+.ps-label { color: #79B8FF; font-weight: 700; }
+.ps-path { color: #B8C2D1; }
 .pr { color: var(--text-2); }
 .caret {
   display: inline-block;
-  width: 0.55em;
-  height: 1.1em;
-  margin-left: 2px;
-  vertical-align: -0.2em;
-  background: var(--blue);
+  width: 8px;
+  height: 1.12em;
+  margin-left: 3px;
+  vertical-align: -0.18em;
+  border-radius: 1px;
+  background: #8EC5FF;
   animation: blink 1.06s steps(1) infinite;
 }
 .copy {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 11px;
-  border: 1px solid var(--hairline);
-  border-radius: 7px;
+  justify-content: center;
+  gap: 7px;
+  height: 32px;
+  min-width: 78px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
   background: transparent;
-  color: var(--cloud);
-  font: 500 12px var(--font);
+  color: var(--text-2);
+  font: 600 12px var(--font);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--dur-2) ease, transform var(--dur-2) var(--spring), border-color var(--dur-2) ease;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
 }
-.copy:hover { background: var(--hover); }
+.copy:hover {
+  border-color: rgba(244, 247, 251, 0.12);
+  background: rgba(244, 247, 251, 0.055);
+  color: var(--cloud);
+}
 .copy:active { transform: scale(0.96); }
-.copy.is-copied { border-color: var(--hairline-strong); }
-.copy .i { width: 14px; height: 14px; }
+.copy:focus-visible { border-color: rgba(142, 197, 255, 0.72); outline: 2px solid rgba(142, 197, 255, 0.22); outline-offset: 2px; }
+.copy.is-copied { border-color: rgba(142, 197, 255, 0.22); color: var(--cloud); }
+.copy .i { width: 15px; height: 15px; }
+.copy .check-icon { display: none; }
+.copy.is-copied .copy-icon { display: none; }
+.copy.is-copied .check-icon { display: block; color: #79B8FF; }
 @keyframes blink { 50% { opacity: 0; } }
 
 /* ---------- Windows desktop demo ---------- */
@@ -1710,13 +1750,37 @@ details.is-closing > .collapse { grid-template-rows: 0fr; animation: none; }
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .creator-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.creator-avatar {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--graphite);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 10px 24px rgba(0, 0, 0, 0.28);
+  transition: transform 220ms var(--spring), box-shadow 220ms ease;
+}
+.creator-avatar:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 14px 30px rgba(0, 0, 0, 0.34);
+}
+.creator-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 38%;
+}
+.creator-avatar.is-fallback img { display: none; }
 .creator-mark {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  flex: none;
-  border: 1px solid var(--glass-border);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
   background: var(--graphite);
   color: var(--cloud);
@@ -1766,6 +1830,7 @@ details.is-closing > .collapse { grid-template-rows: 0fr; animation: none; }
 @media (max-width: 720px) {
   .cap-list { grid-template-columns: 1fr; }
   .creator-strip { align-items: flex-start; flex-direction: column; }
+  .creator-avatar { width: 64px; height: 64px; }
   .creator-links { width: 100%; }
   .creator-links .btn { flex: 1; justify-content: center; }
 }
@@ -1784,7 +1849,11 @@ details.is-closing > .collapse { grid-template-rows: 0fr; animation: none; }
   .variant { grid-template-columns: minmax(0, 1fr) auto; }
   .variant-label { grid-column: 1 / -1; }
   .copy-btn { min-height: 44px; padding: 0 14px; }
-  .term-bar { height: 52px; }
+  .term-bar { height: 48px; }
+  .term-tab-label { display: none; }
+  .term-body { min-height: 76px; padding: 16px 14px; font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+  .term-body code { width: 100%; }
+  .term-prompt { margin-right: 6px; }
   .term .copy { height: 44px; padding-inline: 14px; }
   .term-body { padding: 13px; font-size: 13px; }
   .pause { min-height: 44px; }

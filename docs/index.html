@@ -273,12 +273,18 @@
 
           <div class="term intro" data-i="4" role="group" aria-label="One-line install command">
             <div class="term-bar">
-              <span>PowerShell</span>
+              <div class="term-title" aria-hidden="true">
+                <svg class="term-app-icon" viewBox="0 0 24 24"><use href="/assets/icons/sprite.svg#i-terminal"></use></svg>
+                <span class="term-shell-name">PowerShell</span>
+                <span class="term-tab-label">Local</span>
+              </div>
               <button class="copy" type="button" data-copy="irm https://opendive-ai.vercel.app/install.ps1 | iex" aria-label="Copy install command">
-                <svg class="i" aria-hidden="true"><use href="/assets/icons/sprite.svg#copy"></use></svg><span aria-live="polite">Copy</span>
+                <svg class="i copy-icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-copy"></use></svg>
+                <svg class="i check-icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-check"></use></svg>
+                <span class="copy-label" aria-live="polite">Copy</span>
               </button>
             </div>
-            <pre class="term-body"><code><span class="pr" aria-hidden="true">PS&gt;</span> <span id="tcmd" aria-hidden="true" data-text="irm https://opendive-ai.vercel.app/install.ps1 | iex">irm https://opendive-ai.vercel.app/install.ps1 | iex</span><span class="caret" aria-hidden="true"></span><span class="sr-only">irm https://opendive-ai.vercel.app/install.ps1 | iex</span></code></pre>
+            <pre class="term-body"><code><span class="term-prompt" aria-hidden="true"><span class="ps-label">PS</span><span class="ps-path">C:\&gt;</span></span> <span id="tcmd" aria-hidden="true" data-text="irm https://opendive-ai.vercel.app/install.ps1 | iex">irm https://opendive-ai.vercel.app/install.ps1 | iex</span><span class="caret" aria-hidden="true"></span><span class="sr-only">irm https://opendive-ai.vercel.app/install.ps1 | iex</span></code></pre>
           </div>
 
           <p class="release-line intro" data-i="5">v2.5.0 &middot; Windows 10 and 11 &middot; Free, GPL-3.0 &middot; No telemetry</p>
@@ -914,7 +920,10 @@
       <div class="container">
         <div class="creator-strip reveal">
           <div class="creator-id">
-            <span class="creator-mark" aria-hidden="true">AS</span>
+            <span class="creator-avatar" id="creator-avatar">
+              <img id="creator-photo" src="https://raw.githubusercontent.com/Alshahriar-07/Portfolio--test-2/refs/heads/main/assets/me.png" width="1024" height="1024" loading="lazy" decoding="async" alt="Al Shahriar Sowan">
+              <span class="creator-mark" aria-hidden="true">AS</span>
+            </span>
             <div>
               <p class="section-kicker">Creator</p>
               <h2 id="creator-title">Created by Al Shahriar Sowan</h2>

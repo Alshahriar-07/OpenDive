@@ -188,6 +188,7 @@
 
 			button.addEventListener('click', function () {
 				var text = button.getAttribute('data-copy') || '';
+				mark(true);
 				if (navigator.clipboard && navigator.clipboard.writeText) {
 					navigator.clipboard.writeText(text).then(function () {
 						mark(true);
@@ -230,6 +231,15 @@
 			});
 		}, { rootMargin: '0px 0px -10% 0px', threshold: 0.12 });
 		each(items, function (el) { io.observe(el); });
+	}
+
+	function initCreatorImage() {
+		var avatar = doc.getElementById('creator-avatar');
+		var photo = doc.getElementById('creator-photo');
+		if (!avatar || !photo) return;
+		function failed() { avatar.classList.add('is-fallback'); }
+		photo.addEventListener('error', failed);
+		if (photo.complete && photo.naturalWidth === 0) failed();
 	}
 
 	function initTerm() {
@@ -658,6 +668,7 @@
 	try { initCopy(); } catch (error) {}
 	try { initReveal(); } catch (error) {}
 	try { initTerm(); } catch (error) {}
+	try { initCreatorImage(); } catch (error) {}
 	try { initNavCurrent(); } catch (error) {}
 	try { initThumbs(); } catch (error) {}
 	try { initDemo(); } catch (error) {}
