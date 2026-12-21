@@ -4,45 +4,62 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>What leaves your computer — Opendive</title>
-  <meta name="description" content="Screen, voice and task data in Opendive v2.5.0, with the default Gemini connection and user-added providers.">
-  <link rel="canonical" href="https://opendive-ai.vercel.app/what-leaves-your-computer/">
+  <meta name="description" content="Screen, voice and task data in Opendive v2.5.0, with the default Gemini connection, local storage and user-added providers.">
+  <link rel="canonical" href="https://opendive-ai.vercel.app/what-leaves-your-computer">
   <meta name="robots" content="index, follow">
+  <meta name="author" content="Eagox Studio">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#06080C">
+
   <meta property="og:type" content="article">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:site_name" content="Opendive">
   <meta property="og:title" content="What leaves your computer — Opendive">
-  <meta property="og:description" content="Screen, voice and task data in Opendive v2.5.0.">
-  <meta property="og:url" content="https://opendive-ai.vercel.app/what-leaves-your-computer/">
-  <meta property="og:image" content="https://opendive-ai.vercel.app/assets/og.png">
+  <meta property="og:description" content="Screen, voice and task data in Opendive v2.5.0, with the default Gemini connection and user-added providers.">
+  <meta property="og:url" content="https://opendive-ai.vercel.app/what-leaves-your-computer">
+  <meta property="og:image" content="https://opendive-ai.vercel.app/assets/images/og.png">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Opendive v2.5.0 — Talk to your PC. It gets to work.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="What leaves your computer — Opendive">
   <meta name="twitter:description" content="Screen, voice and task data in Opendive v2.5.0.">
-  <meta name="twitter:image" content="https://opendive-ai.vercel.app/assets/og.png">
+  <meta name="twitter:image" content="https://opendive-ai.vercel.app/assets/images/og.png">
   <meta name="twitter:image:alt" content="Opendive v2.5.0 — Talk to your PC. It gets to work.">
-  <meta name="author" content="Eagox Studio">
+
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png" sizes="180x180">
+  <link rel="manifest" href="/site.webmanifest">
   <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/assets/css/site-v250.css">
+  <script src="/assets/js/site-v250.js" defer></script>
+
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
+    "@graph": [
       {
-        "@type": "ListItem",
-        "position": 1,
-        "name": "Opendive",
-        "item": "https://opendive-ai.vercel.app/"
+        "@type": "WebPage",
+        "@id": "https://opendive-ai.vercel.app/what-leaves-your-computer#webpage",
+        "url": "https://opendive-ai.vercel.app/what-leaves-your-computer",
+        "name": "What leaves your computer — Opendive",
+        "description": "Screen, voice and task data in Opendive v2.5.0, with the default Gemini connection, local storage and user-added providers.",
+        "dateModified": "2026-12-21",
+        "inLanguage": "en",
+        "isPartOf": { "@id": "https://opendive-ai.vercel.app/#website" },
+        "about": { "@id": "https://opendive-ai.vercel.app/#app" },
+        "breadcrumb": { "@id": "https://opendive-ai.vercel.app/what-leaves-your-computer#breadcrumb" }
       },
       {
-        "@type": "ListItem",
-        "position": 2,
-        "name": "What leaves your computer",
-        "item": "https://opendive-ai.vercel.app/what-leaves-your-computer/"
+        "@type": "BreadcrumbList",
+        "@id": "https://opendive-ai.vercel.app/what-leaves-your-computer#breadcrumb",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Opendive", "item": "https://opendive-ai.vercel.app/" },
+          { "@type": "ListItem", "position": 2, "name": "What leaves your computer", "item": "https://opendive-ai.vercel.app/what-leaves-your-computer" }
+        ]
       }
     ]
   }
@@ -50,60 +67,176 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header">
-    <div class="nav-shell">
-      <a class="brand" href="/" aria-label="Opendive home"><img src="/assets/opendive-icon-128.png" width="28" height="28" alt=""><span>Opendive</span></a>
-      <nav class="nav-links" aria-label="Primary"><a href="/#app">The app</a><a href="/#safety">Safety</a><a href="/#island">Island</a><a href="/#faq">FAQ</a><a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub</a></nav>
-      <a class="btn btn-small nav-download" href="/#download">Download</a>
+
+  <header class="site-header" data-header>
+    <div class="container nav-shell">
+      <a class="brand" href="/" aria-label="Opendive home">
+        <img src="/assets/images/opendive-mark.png" width="24" height="24" alt="">
+        <span>Opendive</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/#app">The app</a>
+        <a href="/#safety">Safety</a>
+        <a href="/#island">Island</a>
+        <a href="/#faq">FAQ</a>
+        <a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener"><img src="/assets/brand/github.svg" width="16" height="16" alt="">GitHub</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-small nav-download" href="/#download">Download</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-sheet" aria-label="Open menu">
+          <svg class="icon icon-menu" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-menu"></use></svg>
+          <svg class="icon icon-close" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-x"></use></svg>
+        </button>
+      </div>
+    </div>
+    <div class="nav-sheet" id="nav-sheet" hidden>
+      <nav aria-label="Mobile">
+        <a href="/#app">The app</a>
+        <a href="/#safety">Safety</a>
+        <a href="/#island">Island</a>
+        <a href="/#faq">FAQ</a>
+        <a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-external-link"></use></svg></a>
+        <a class="sheet-cta" href="/#download">Download for Windows</a>
+      </nav>
+      <p class="sheet-meta">Version 2.5.0 · Windows 10/11 x64</p>
     </div>
   </header>
 
-  <main id="main" class="privacy-page">
-    <article>
-      <p class="section-kicker">Privacy</p>
-      <h1>What leaves your computer</h1>
-      <p class="privacy-lede">Opendive sends data only to the model provider configured for the request. It sends no telemetry or analytics to its authors.</p>
+  <main id="main" class="what-leaves">
+    <section class="page-hero">
+      <div class="container">
+        <div class="page-hero-inner">
+          <p class="section-kicker">Privacy</p>
+          <h1>What leaves your computer</h1>
+          <p class="page-lede">Opendive sends data only to the model provider configured for the request. It sends no telemetry or analytics to its authors.</p>
+          <p class="page-meta">Last updated: 21 December 2026 · Opendive v2.5.0</p>
+        </div>
+      </div>
+    </section>
 
-      <section>
-        <h2>Default connection</h2>
-        <p>With the default connection, screen and voice requests go to Google Gemini, with rate limits. Adding your own provider changes that connection. A hosted provider can receive screen frames, task text, speech, or output when those features are active.</p>
-      </section>
+    <section class="legal-section">
+      <div class="container">
+        <div class="legal-layout">
+          <aside class="legal-toc" aria-label="On this page">
+            <h2>On this page</h2>
+            <ol>
+              <li><a href="#default">Default connection</a></li>
+              <li><a href="#local">What stays on the PC</a></li>
+              <li><a href="#microphone">Microphone and wake word</a></li>
+              <li><a href="#screen">Screen frames</a></li>
+              <li><a href="#local-models">Local providers</a></li>
+              <li><a href="#passwords">Password fields</a></li>
+              <li><a href="#telemetry">No telemetry</a></li>
+              <li><a href="#controls">Your controls</a></li>
+            </ol>
+          </aside>
 
-      <section>
-        <h2>What stays on the PC</h2>
-        <ul>
-          <li>Chat, workflows, settings and the local action log stay under <code>%APPDATA%\Opendive</code>.</li>
-          <li>API keys are encrypted with Windows DPAPI and are not displayed in the interface or written to normal app logs.</li>
-          <li>Closing Opendive stops every process it owns.</li>
-        </ul>
-      </section>
+          <article class="prose">
+            <section id="default">
+              <h2>Default connection</h2>
+              <p>Opendive v2.5.0 starts with a default Google Gemini connection (<code>gemini-3.1-flash-lite</code>) that has rate limits. When a request uses this connection, screen frames, task text, conversation context and, when voice is active, speech go to Google Gemini. If the default connection is at its limit, the app shows “The Opendive default connection is at its limit right now.”</p>
+              <p>Adding your own provider or API key in Settings &gt; AI Providers changes that connection. A hosted provider can receive screen frames, task text, speech or output when those features are active. Other providers receive data only if you choose them.</p>
+              <div class="provider-row" aria-label="Providers you can configure">
+                <span class="provider-chip"><img src="/assets/brand/googlegemini.svg" width="16" height="16" alt="">Google Gemini</span>
+                <span class="provider-chip"><img src="/assets/brand/openai.svg" width="16" height="16" alt="">OpenAI</span>
+                <span class="provider-chip"><img src="/assets/brand/anthropic.svg" width="16" height="16" alt="">Anthropic</span>
+                <span class="provider-chip"><img src="/assets/brand/deepseek.svg" width="16" height="16" alt="">DeepSeek</span>
+                <span class="provider-chip"><img src="/assets/brand/openrouter.svg" width="16" height="16" alt="">OpenRouter</span>
+                <span class="provider-chip"><img src="/assets/brand/ollama.svg" width="16" height="16" alt="">Ollama (local)</span>
+              </div>
+            </section>
 
-      <section>
-        <h2>Screen and voice</h2>
-        <p>Screen frames are sent only while a task needs screen awareness. The microphone is used only when voice mode or the voice hotkey is active. Type a request or use a local model when you want to keep supported data on the PC.</p>
-      </section>
+            <section id="local">
+              <h2>What stays on the PC</h2>
+              <ul>
+                <li>Settings, chat history (<code>chat.db</code>), workflows (<code>workflows.db</code>), the action log (<code>action_log.jsonl</code>) and the encrypted key file stay under <code>%APPDATA%\Opendive</code>.</li>
+                <li>Logs and WebView or Edge app caches stay under <code>%LOCALAPPDATA%\Opendive</code>.</li>
+                <li>API keys are encrypted with Windows DPAPI for your Windows user account and are not displayed in the interface or written to normal app logs.</li>
+                <li>The local UI server listens only on <code>127.0.0.1</code> with a per-launch token and is never exposed to the network.</li>
+                <li>Closing Opendive (Exit) stops every process it owns. Uninstalling keeps the data folders unless you remove them yourself.</li>
+              </ul>
+            </section>
 
-      <section>
-        <h2>Local providers</h2>
-        <p>Ollama, LM Studio, vLLM and OpenAI-compatible endpoints can keep requests on a local endpoint. A loopback endpoint such as <code>127.0.0.1</code> keeps supported traffic on the computer.</p>
-      </section>
+            <section id="microphone">
+              <h2>Microphone and wake word</h2>
+              <p>The microphone is used when Live Voice Mode (“Go Live”) is on, when you use the mic control or voice hotkey, and when the wake-word listener is enabled. Double-tap Space is the default voice hotkey; you can change it during installation or in Settings &gt; Voice &amp; Speech.</p>
+              <p>The wake-word listener is on by default. It listens for “Opendive”, “Open Drive” and “Open Dive” using an offline model on this PC. Wake-word audio is processed locally and is not sent to any server. You can turn the wake word off in Settings.</p>
+              <p>While Live Voice Mode is on, your voice is sent to the provider you selected (Google Gemini by default) so it can answer you. Push-to-talk speech-to-text is off by default; if you configure a hosted speech provider, audio goes to that provider for transcription.</p>
+            </section>
 
-      <section>
-        <h2>Password fields</h2>
-        <p>Avoid exposing passwords or sensitive fields to hosted providers. Captured pixels are screen images, not a redacted document; use a local provider or remove the sensitive window before starting a task.</p>
-      </section>
-    </article>
+            <section id="screen">
+              <h2>Screen frames</h2>
+              <p>Screen frames are sent only while a task needs screen awareness. Frames are sent as JPEG images, normally only when the screen changes, with a default long edge of up to 1280 pixels, quality 70 and an adaptive rate of 1 to 4 frames per second while a task is active.</p>
+              <p>Private mode limits capture and control to one selected app’s window region. Type a request, or use a local model, when you want to keep supported data on the PC.</p>
+            </section>
+
+            <section id="local-models">
+              <h2>Local providers</h2>
+              <p>Ollama, LM Studio, vLLM and OpenAI-compatible endpoints can keep requests on a local endpoint. A loopback endpoint such as <code>127.0.0.1</code> keeps supported traffic on the computer, and no data for that request leaves it.</p>
+            </section>
+
+            <section id="passwords">
+              <h2>Password fields</h2>
+              <p>Screen captures are images of pixels, not a redacted document or a structured reading of app controls. Opendive does not mask password fields in captured pixels. Avoid exposing passwords or sensitive fields to hosted providers. Use a local provider or remove the sensitive window before starting a task.</p>
+            </section>
+
+            <section id="telemetry">
+              <h2>No telemetry</h2>
+              <p>Opendive has no remote telemetry, analytics or usage tracking of its own. The local action log records actions and confirmations on this PC only and is never uploaded. This website also sets no cookies and loads no analytics or third-party trackers.</p>
+            </section>
+
+            <section id="controls">
+              <h2>Your controls</h2>
+              <p>Choose Normal or Max in Settings &gt; Safety. Normal asks only for bulk deletes, wiping a drive, uninstalling system software, sending money and changing system security settings; an unanswered confirmation counts as No after 8 seconds. Press Esc twice from any app to stop everything.</p>
+              <p>Read the full <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms of Service</a>, or review the <a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">source code on GitHub</a>.</p>
+            </section>
+          </article>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
-    <div class="footer-grid">
-      <div class="footer-brand"><a class="brand" href="/"><img src="/assets/opendive-logo-cloud.png" width="148" height="38" alt="Opendive"></a><p>The Windows-first, open-source AI desktop assistant.</p></div>
-      <div><h2>Product</h2><a href="/#app">The app</a><a href="/#safety">Safety</a><a href="/#island">Island</a><a href="/#download">Download</a></div>
-      <div><h2>Project</h2><a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub</a><a href="https://github.com/Alshahriar-07/OpenDive/releases" rel="noopener">Releases</a><a href="https://github.com/Alshahriar-07/OpenDive/issues" rel="noopener">Issues</a></div>
-      <div><h2>Resources</h2><a href="/what-leaves-your-computer/">What leaves your computer</a><a href="/install.ps1">install.ps1</a><a href="/release-notes/v2.5.0.md">Release notes</a><a href="/llms.txt">llms.txt</a><a href="/sitemap.xml">Sitemap</a></div>
-      <div><h2>Requirements</h2><span>Windows 10 or 11</span><span>64-bit (x64)</span><span>WebView2 Runtime</span><span>Not code-signed yet</span></div>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/" aria-label="Opendive home"><img src="/assets/images/opendive-logo.png" width="148" height="38" alt="Opendive"></a>
+          <p>The Windows-first, open-source AI desktop assistant. Version 2.5.0.</p>
+        </div>
+        <div>
+          <h2>Product</h2>
+          <a href="/#app">The app</a>
+          <a href="/#safety">Safety</a>
+          <a href="/#island">Island</a>
+          <a href="/#download">Download</a>
+        </div>
+        <div>
+          <h2>Project</h2>
+          <a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub</a>
+          <a href="https://github.com/Alshahriar-07/OpenDive/releases" rel="noopener">Releases</a>
+          <a href="https://github.com/Alshahriar-07/OpenDive/issues" rel="noopener">Issues</a>
+          <a href="/release-notes/v2.5.0.md">Release notes</a>
+        </div>
+        <div>
+          <h2>Resources</h2>
+          <a href="/what-leaves-your-computer">What leaves your computer</a>
+          <a href="/install.ps1">install.ps1</a>
+          <a href="https://github.com/Alshahriar-07/OpenDive/releases/latest/download/SHA256SUMS.txt">SHA-256 checksums</a>
+          <a href="/llms.txt">llms.txt</a>
+        </div>
+        <div>
+          <h2>Legal</h2>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="https://github.com/Alshahriar-07/OpenDive/blob/main/LICENSE">GPL-3.0 license</a>
+          <a href="/sitemap.xml">Sitemap</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Eagox Studio · GNU GPL v3.0 · Windows 10/11 x64 · WebView2</span>
+        <span>Not affiliated with OpenAI, Anthropic, Google or Microsoft. Version 2.5.0.</span>
+      </div>
     </div>
-    <div class="footer-bottom"><span>© 2026 Eagox Studio · GNU GPL v3.0</span><span>Not affiliated with OpenAI, Anthropic or Google. Version 2.5.0.</span></div>
   </footer>
 </body>
 </html>

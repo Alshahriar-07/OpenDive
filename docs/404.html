@@ -8,36 +8,106 @@
   <meta name="robots" content="noindex, follow">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#06080C">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png" sizes="180x180">
+  <link rel="manifest" href="/site.webmanifest">
   <link rel="preload" href="/assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/assets/css/site-v250.css">
+  <script src="/assets/js/site-v250.js" defer></script>
 </head>
-<body class="error-page">
+<body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header">
-    <div class="nav-shell">
-      <a class="brand" href="/" aria-label="Opendive home"><img src="/assets/opendive-icon-128.png" width="28" height="28" alt=""><span>Opendive</span></a>
-      <nav class="nav-links" aria-label="Primary"><a href="/#app">The app</a><a href="/#safety">Safety</a><a href="/#island">Island</a><a href="/#faq">FAQ</a><a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub</a></nav>
-      <a class="btn btn-small nav-download" href="/#download">Download</a>
+
+  <header class="site-header" data-header>
+    <div class="container nav-shell">
+      <a class="brand" href="/" aria-label="Opendive home">
+        <img src="/assets/images/opendive-mark.png" width="24" height="24" alt="">
+        <span>Opendive</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/#app">The app</a>
+        <a href="/#safety">Safety</a>
+        <a href="/#island">Island</a>
+        <a href="/#faq">FAQ</a>
+        <a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener"><img src="/assets/brand/github.svg" width="16" height="16" alt="">GitHub</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-small nav-download" href="/#download">Download</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-sheet" aria-label="Open menu">
+          <svg class="icon icon-menu" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-menu"></use></svg>
+          <svg class="icon icon-close" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-x"></use></svg>
+        </button>
+      </div>
+    </div>
+    <div class="nav-sheet" id="nav-sheet" hidden>
+      <nav aria-label="Mobile">
+        <a href="/#app">The app</a>
+        <a href="/#safety">Safety</a>
+        <a href="/#island">Island</a>
+        <a href="/#faq">FAQ</a>
+        <a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub <svg class="icon" aria-hidden="true"><use href="/assets/icons/sprite.svg#i-external-link"></use></svg></a>
+        <a class="sheet-cta" href="/">Back to the home page</a>
+      </nav>
+      <p class="sheet-meta">Version 2.5.0 · Windows 10/11 x64</p>
     </div>
   </header>
-  <main id="main" class="error-page">
-    <div>
-      <span class="error-code">404</span>
-      <h1>This page slipped away.</h1>
-      <p>The address is not on this site, or it moved.</p>
-      <div class="error-actions"><a class="btn" href="/">Back to the home page</a><a class="btn btn-secondary" href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">View source</a></div>
+
+  <main id="main" class="error-main">
+    <div class="container">
+      <div class="error-inner">
+        <p class="error-code" aria-hidden="true">404</p>
+        <h1>This page slipped away.</h1>
+        <p>The address is not on this site, or it moved.</p>
+        <div class="error-actions">
+          <a class="btn" href="/">Back to the home page</a>
+          <a class="btn btn-secondary" href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">View source</a>
+        </div>
+      </div>
     </div>
   </main>
+
   <footer class="site-footer">
-    <div class="footer-grid">
-      <div class="footer-brand"><a class="brand" href="/"><img src="/assets/opendive-logo-cloud.png" width="148" height="38" alt="Opendive"></a><p>The Windows-first, open-source AI desktop assistant.</p></div>
-      <div><h2>Product</h2><a href="/#app">The app</a><a href="/#safety">Safety</a><a href="/#island">Island</a><a href="/#download">Download</a></div>
-      <div><h2>Project</h2><a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub</a><a href="https://github.com/Alshahriar-07/OpenDive/releases" rel="noopener">Releases</a><a href="https://github.com/Alshahriar-07/OpenDive/issues" rel="noopener">Issues</a></div>
-      <div><h2>Resources</h2><a href="/what-leaves-your-computer/">What leaves your computer</a><a href="/install.ps1">install.ps1</a><a href="/release-notes/v2.5.0.md">Release notes</a><a href="/llms.txt">llms.txt</a><a href="/sitemap.xml">Sitemap</a></div>
-      <div><h2>Requirements</h2><span>Windows 10 or 11</span><span>64-bit (x64)</span><span>WebView2 Runtime</span><span>Not code-signed yet</span></div>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/" aria-label="Opendive home"><img src="/assets/images/opendive-logo.png" width="148" height="38" alt="Opendive"></a>
+          <p>The Windows-first, open-source AI desktop assistant. Version 2.5.0.</p>
+        </div>
+        <div>
+          <h2>Product</h2>
+          <a href="/#app">The app</a>
+          <a href="/#safety">Safety</a>
+          <a href="/#island">Island</a>
+          <a href="/#download">Download</a>
+        </div>
+        <div>
+          <h2>Project</h2>
+          <a href="https://github.com/Alshahriar-07/OpenDive" rel="noopener">GitHub</a>
+          <a href="https://github.com/Alshahriar-07/OpenDive/releases" rel="noopener">Releases</a>
+          <a href="https://github.com/Alshahriar-07/OpenDive/issues" rel="noopener">Issues</a>
+          <a href="/release-notes/v2.5.0.md">Release notes</a>
+        </div>
+        <div>
+          <h2>Resources</h2>
+          <a href="/what-leaves-your-computer">What leaves your computer</a>
+          <a href="/install.ps1">install.ps1</a>
+          <a href="https://github.com/Alshahriar-07/OpenDive/releases/latest/download/SHA256SUMS.txt">SHA-256 checksums</a>
+          <a href="/llms.txt">llms.txt</a>
+        </div>
+        <div>
+          <h2>Legal</h2>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="https://github.com/Alshahriar-07/OpenDive/blob/main/LICENSE">GPL-3.0 license</a>
+          <a href="/sitemap.xml">Sitemap</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Eagox Studio · GNU GPL v3.0 · Windows 10/11 x64 · WebView2</span>
+        <span>Not affiliated with OpenAI, Anthropic, Google or Microsoft. Version 2.5.0.</span>
+      </div>
     </div>
-    <div class="footer-bottom"><span>© 2026 Eagox Studio · GNU GPL v3.0</span><span>Not affiliated with OpenAI, Anthropic or Google. Version 2.5.0.</span></div>
   </footer>
 </body>
 </html>

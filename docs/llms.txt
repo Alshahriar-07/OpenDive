@@ -1,6 +1,6 @@
 # Opendive
 
-> Opendive is a free, open-source AI desktop assistant for Windows 10/11 x64. It sees the screen, accepts typed or voiced requests, runs workflows and acts in apps only within safety controls.
+> Opendive is a free, open-source AI desktop assistant for Windows 10/11 x64. It sees the screen while a task runs, accepts typed or voiced requests, runs workflows and acts in apps only within its safety controls.
 
 Repository: https://github.com/Alshahriar-07/OpenDive
 Website: https://opendive-ai.vercel.app/
@@ -15,9 +15,17 @@ Open PowerShell and run:
 
 The script downloads the official v2.5.0 installer, verifies its SHA-256 sum against SHA256SUMS.txt, then opens the setup wizard. It refuses to run a file that fails the check.
 
+Portable install (saves to %LOCALAPPDATA%\Programs\Opendive and launches):
+
+    $env:OPENDIVE_PORTABLE = "1"; irm https://opendive-ai.vercel.app/install.ps1 | iex
+
+Download only (saves the installer to Downloads without starting it):
+
+    $env:OPENDIVE_NOLAUNCH = "1"; irm https://opendive-ai.vercel.app/install.ps1 | iex
+
 Direct downloads (Windows 10/11 x64):
-- Installer: https://github.com/Alshahriar-07/OpenDive/releases/latest/download/Opendive-2.5.0-Setup.exe (118 MB)
-- Portable: https://github.com/Alshahriar-07/OpenDive/releases/latest/download/Opendive-2.5.0-x64.exe (55 MB)
+- Installer: https://github.com/Alshahriar-07/OpenDive/releases/latest/download/Opendive-2.5.0-Setup.exe (117.7 MB)
+- Portable: https://github.com/Alshahriar-07/OpenDive/releases/latest/download/Opendive-2.5.0-x64.exe (55.1 MB)
 - Checksums: https://github.com/Alshahriar-07/OpenDive/releases/latest/download/SHA256SUMS.txt
 
 SHA-256 for v2.5.0:
@@ -28,20 +36,20 @@ Both files are unsigned. Windows SmartScreen may show a warning: choose More inf
 
 ## Core behavior
 
-- Live: view the screen, activity and current task.
+- Live: view the screen, activity and current task; talk, hold to talk or type.
 - Workflows: schedule tasks to run once, daily, weekly or at an interval while Opendive is open.
 - Settings: choose providers, voice controls, capture and safety permissions.
-- Safety: Dry run plans only, Guide shows steps, and Drive acts only after explicit consent.
-- Normal and Max safety modes are available. Esc twice is the stop key.
-- Voice: double-tap Space is the default hotkey. Installation and Settings can choose or change it.
-- Closing Opendive stops every process it owns.
+- Safety: exactly two safety modes, Normal and Max. Normal is the default and asks only for bulk deletes, formatting or wiping a drive, uninstalling system software, sending money and changing system security settings. Those show an inline Island confirmation; no answer in 8 seconds counts as No. Max has no prompts or restrictions.
+- Emergency stop: press Esc twice from any app to stop actions, voice and running tasks. Opendive never bypasses UAC.
+- Voice: double-tap Space is the default hotkey. Installation and Settings can choose or change it. A local, offline wake-word listener for "Opendive", "Open Drive" and "Open Dive" is on by default and can be turned off in Settings.
+- Closing Opendive (Exit) stops every process it owns, including workflows, hotkeys, the Island, the overlay and the desktop engine.
 - The app collects no telemetry.
 
 ## Privacy
 
-With the default connection, screen and voice requests go to Google Gemini, with rate limits. Adding your own provider changes that connection. Screen frames, voice audio and task text go to the provider configured for those tasks. Local providers keep supported data on the local endpoint.
+With the default connection, screen and voice requests go to Google Gemini (gemini-3.1-flash-lite), with rate limits. Adding your own provider changes that connection. Screen frames, voice audio and task text go to the provider configured for those tasks. Local providers keep supported data on the local endpoint. Wake-word audio is processed locally and never sent to a server. While Live Voice Mode is on, your voice goes to the selected provider.
 
-API keys are encrypted with Windows DPAPI and stored locally. Chat, workflows and settings remain on the Windows PC.
+API keys are encrypted with Windows DPAPI and stored locally in %APPDATA%\Opendive\secrets.dat. Settings, chat history, workflows and the action log stay under %APPDATA%\Opendive; logs stay under %LOCALAPPDATA%\Opendive. Screen captures are pixel images and password fields are not masked. There is no telemetry or analytics.
 
 ## Requirements
 
@@ -53,6 +61,8 @@ API keys are encrypted with Windows DPAPI and stored locally. Chat, workflows an
 ## Pages
 
 - Home: https://opendive-ai.vercel.app/
-- What leaves your computer: https://opendive-ai.vercel.app/what-leaves-your-computer/
+- What leaves your computer: https://opendive-ai.vercel.app/what-leaves-your-computer
+- Privacy Policy: https://opendive-ai.vercel.app/privacy
+- Terms of Service: https://opendive-ai.vercel.app/terms
 - Release notes: https://opendive-ai.vercel.app/release-notes/v2.5.0.md
 - Install script: https://opendive-ai.vercel.app/install.ps1
